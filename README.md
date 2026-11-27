@@ -19,4 +19,10 @@ Data lives in the artifact's own database (`items`, `trends/current`, `config/ap
 
 A Claude session refreshes the Heat tab and item prices every Monday.
 
+## Sole Index
+
+[Sole Index](https://sole-index-app.netlify.app/?view=mine) (code on Kris's Mac in `~/Documents/sneaker-prices`) exports shoes in Stockroom's item format (`format: "sole-index/stockroom-items"`, `version: 1`). Stockroom's Add tab has **Import from Sole Index**: paste the export and the shoes land in the Stash. A re-import matches on style code + size and refreshes only the price data (`est`, `comps`, `suggest`, `market`, `soleIndex`). It fills `price`, `floor` and `cost` only when they're empty, so Kris's own numbers stay.
+
+The artifact can't call other sites, so the page can't pull from Sole Index itself. A Claude session can: read `https://sole-index-app.netlify.app/api/export?status=own` and write the items with the same matching rules.
+
 Fees in the Sites tab were checked Nov 26, 2026.

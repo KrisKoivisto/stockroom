@@ -231,6 +231,8 @@ input[type=range]{width:100%;accent-color:var(--act)}
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3L12 4z M12 10v5 M12 17.5v.5"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11 M7 11l5 5 5-5 M5 20h14"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-shoe" viewBox="0 0 24 24"><path d="M2.5 16.5V13c0-1 .7-1.8 1.7-2l3-.6L10 7.2l2 1 1.2 2.3 5.3 1.9c1.9.7 3 2.2 3 4.1z M2.5 16.5h19v1.8a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1z M9.5 10.5l1.5 1.5 M11.5 9.5l1.3 1.6"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 3v12 M7 10l5 5 5-5 M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
 </svg>
 
 <header class="top"><div class="wrap">
@@ -250,7 +252,7 @@ input[type=range]{width:100%;accent-color:var(--act)}
     <div id="chips" class="chips"></div>
     <div id="shelfnote" class="note" hidden></div>
     <div id="list"></div>
-    <div class="row"><button id="csv" class="btn sm" hidden></button></div>
+    <div class="row"><button id="csv" class="btn sm" hidden></button><a class="btn sm" href="#add" id="sole-jump"><svg class="ic" width="16" height="16"><use href="#i-shoe"/></svg>Import from Sole Index</a></div>
   </section>
 
   <section id="v-add" class="stack" hidden>
@@ -281,6 +283,19 @@ input[type=range]{width:100%;accent-color:var(--act)}
       <button id="add-stop" class="btn" hidden>Stop</button>
     </div>
     <div id="add-status" class="note info" hidden></div>
+    <details class="sec" id="sole-box">
+      <summary><span class="sico"><svg class="ic" width="18" height="18"><use href="#i-shoe"/></svg></span><h3>Import from Sole Index</h3><span class="chev" style="margin-left:auto"><svg class="ic" width="16" height="16"><use href="#i-chev"/></svg></span></summary>
+      <div class="inner">
+        <p class="fh">In Sole Index, open MINE, pick Own, tap COPY. Then paste it here. Importing again updates prices without making duplicates.</p>
+        <textarea id="sole-paste" class="in" rows="4" placeholder="Paste the Sole Index export here" autocomplete="off" spellcheck="false"></textarea>
+        <label class="check" for="sole-own"><input type="checkbox" id="sole-own" checked> Only shoes marked Own</label>
+        <div class="row">
+          <button id="sole-go" class="btn pri" type="button"><svg class="ic" width="18" height="18"><use href="#i-in"/></svg>Import</button>
+          <a class="btn sm" href="https://sole-index-app.netlify.app/?view=mine" target="_blank" rel="noopener">Open Sole Index <svg class="ic" width="14" height="14"><use href="#i-out"/></svg></a>
+        </div>
+        <div id="sole-status" class="note info" hidden></div>
+      </div>
+    </details>
   </section>
 
   <section id="v-trends" class="stack" hidden></section>
@@ -603,7 +618,8 @@ function renderShelf() {
       h("span", { class: "sico", style: "width:64px;height:64px;border-radius:20px" }, ic("cam", 32)),
       h("h2", null, S.loaded ? "Stash is empty" : "Loading your stash…"),
       S.loaded && h("p", null, "Snap it or type it. Claude writes the listing and prices it."),
-      S.loaded && h("a", { class: "btn pri", href: "#add" }, ic("cam", 18), "Add your first item")));
+      S.loaded && h("a", { class: "btn pri", href: "#add" }, ic("cam", 18), "Add your first item"),
+      S.loaded && h("a", { class: "btn sm", href: "#add", onclick: openSole }, ic("shoe", 16), "Import from Sole Index")));
     return;
   }
   if (!rows.length) {
@@ -639,7 +655,7 @@ function itemCard(it) {
   if (it.market && it.market.signal === "down") sub.append(h("span", { class: "pill stale" }, ic("down", 12), "brick"));
   return h("button", { class: "card", type: "button", onclick: () => openItem(it.id) },
     h("div", { class: "pic" },
-      photo ? h("img", { src: "/_blob/" + encodeURIComponent(photo), alt: "", loading: "lazy" }) : ic("tag", 44),
+      photo ? h("img", { src: "/_blob/" + encodeURIComponent(photo), alt: "", loading: "lazy" }) : ic(/sneaker|shoe/i.test(str(it.category)) || it.soleIndex ? "shoe" : "tag", 48),
       h("span", { class: "pill " + st }, st === "sold" && ic("check", 12), STATUS_LABEL[st]),
       price ? h("span", { class: "sticker" }, money(price)) : null),
     h("div", { class: "meta" }, h("span", { class: "ititle" }, it.title || "Untitled item"), sub));
@@ -792,7 +808,9 @@ function section(icon, title, open, ...inner) {
     h("div", { class: "inner" }, ...inner));
   return { el, sum };
 }
+let soleSec = null;
 function renderSheet() {
+  soleSec = null;
   const sh = $("#sheet"); sh.replaceChildren();
   saveEl = h("span", { class: "small muted", role: "status" }, "Saved");
   sh.append(h("div", { class: "shead" }, h("div", { class: "wrap" },
@@ -935,7 +953,7 @@ function renderSheet() {
     if (cur.floor) gauge.append(h("div", { class: "g-floor", style: "left:" + lab(cur.floor) }, h("span", null, "low " + money(cur.floor))));
     if (cur.price) gauge.append(h("div", { class: "g-ask", style: "left:" + lab(cur.price) }, h("span", null, money(cur.price))));
     gauge.setAttribute("aria-label", [cur.price && "Asking " + money(cur.price), cur.floor && "lowest " + money(cur.floor), est && "Claude's guess " + money(est.low) + " to " + money(est.high)].filter(Boolean).join(", "));
-    if (est) gLegend.append(h("span", null, h("i", { class: "dot", style: "background:var(--good);border-radius:3px;width:16px;height:6px" }), "Claude's guess", h("b", null, money(est.low) + "–" + money(est.high))));
+    if (est) gLegend.append(h("span", null, h("i", { class: "dot", style: "background:var(--good);border-radius:3px;width:16px;height:6px" }), (/sole index/i.test(str(est.note)) ? "Sole Index range" : "Claude's guess"), h("b", null, money(est.low) + "–" + money(est.high))));
     if (cur.comps.length) gLegend.append(h("span", null, h("i", { class: "dot", style: "background:var(--s1)" }), "What you found", h("b", null, cur.comps.length)));
   };
   drawGauge();
@@ -950,7 +968,7 @@ function renderSheet() {
       fld("Lowest", "floor", { money: true, ph: "$0", after: drawGauge }),
       fld("You paid", "cost", { money: true, ph: "$0" })),
     gauge, gLegend,
-    cur.est && cur.est.note && h("p", { class: "fh" }, cur.est.note + " A guess from memory, so check sold prices."),
+    cur.est && cur.est.note && h("p", { class: "fh" }, cur.est.note + (/sole index/i.test(cur.est.note) ? "" : " A guess from memory, so check sold prices.")),
     cur.market && cur.market.note && note("good", "trend", h("strong", null, "Checked " + day(cur.market.at) + ". "), cur.market.note),
     h("div", { class: "f" }, h("span", { class: "fl" }, "Check real prices"), links),
     h("div", { class: "f" }, h("span", { class: "fl" }, "Saw a price? Log it"),
@@ -962,6 +980,27 @@ function renderSheet() {
           queueSave({ comps: cur.comps }); cLow.value = cHigh.value = ""; drawGauge();
         } }, "Log"))),
     fld("Search words", "search", { ph: "patagonia better sweater mens medium" }));
+
+  /* Sole Index */
+  const si = cur.soleIndex && typeof cur.soleIndex === "object" ? cur.soleIndex : null;
+  if (si) {
+    const pays = (Array.isArray(si.payouts) ? si.payouts : []).map(x => ({ name: str(x && x.platform), payout: num(x && x.payout), fees: num(x && x.fees) || 0, sell: num(x && x.sell), est: !!(x && x.estimate) }))
+      .filter(x => x.name && x.payout != null).sort((a, b) => b.payout - a.payout).slice(0, 9);
+    const max = Math.max(1, ...pays.map(x => x.payout));
+    const chart = h("div", { class: "fee", role: "img", "aria-label": "Payout after fees by platform" });
+    pays.forEach((x, i) => chart.append(
+      h("span", { class: "nm" }, x.name, x.est ? h("span", { class: "muted small" }, "~") : null),
+      h("div", { class: "trk", title: "Sell " + money(x.sell) + ", fees " + money(x.fees) }, h("i", { style: "width:" + (x.payout / max * 100) + "%;background:" + (i === 0 ? "var(--act)" : "var(--line)") })),
+      h("span", { class: "val" }, money(Math.round(x.payout * 100) / 100))));
+    const open = httpsOnly(si.openUrl);
+    const facts = [si.retail && "Retail " + money(num(si.retail)), si.lowestAsk && num(si.lowestAsk.price) && "Lowest ask " + money(num(si.lowestAsk.price)) + (str(si.lowestAsk.platform) ? " on " + str(si.lowestAsk.platform) : ""), si.lastSale && num(si.lastSale.price) && "Last sale " + money(num(si.lastSale.price))].filter(Boolean);
+    const sec = section("shoe", "Sole Index", false,
+      facts.length ? h("div", { class: "chips wrapc" }, facts.map(f => h("span", { class: "pill" }, f))) : null,
+      pays.length ? h("div", { class: "f" }, h("span", { class: "fl" }, "You keep, by platform" + (num(pays[0].sell) ? " at " + money(pays[0].sell) : "")), chart, h("p", { class: "fh" }, "~ means an estimate. From Sole Index.")) : null,
+      open && h("div", { class: "row" }, h("a", { class: "btn sm", href: open, target: "_blank", rel: "noopener" }, "Open in Sole Index", ic("out", 14))));
+    sec.sum.textContent = pays.length ? "best " + pays[0].name + " " + money(Math.round(pays[0].payout)) : "";
+    soleSec = sec.el;
+  }
 
   /* post */
   const posts = h("div", { id: "it-posts" });
@@ -1037,7 +1076,9 @@ function renderSheet() {
     fld("Notes", "notes", { area: true, rows: 3 }),
     h("div", { class: "row" }, confirmBtn("Delete item", "Delete for good?", deleteItem, "btn sm danger")));
 
-  body.append(listing.el, price.el, post.el, sold.el, moreSec.el);
+  body.append(listing.el, price.el);
+  if (soleSec) body.append(soleSec);
+  body.append(post.el, sold.el, moreSec.el);
 
   meta = () => {
     if (!cur) return;
@@ -1102,6 +1143,93 @@ async function refine() {
   } catch (e) { saveState("Saved"); toast(sampleMsg(e)); if (btn) { btn.disabled = false; btn.lastChild.textContent = "Get my price"; } }
   finally { refining = false; }
 }
+
+/* ---------- Sole Index import ---------- */
+const normSize = v => str(v).toLowerCase().replace(/men'?s|women'?s|wmns|\bus\b|size|\s/g, "");
+function soleKey(it) {
+  const si = it.soleIndex && typeof it.soleIndex === "object" ? it.soleIndex : {};
+  const model = str(it.model || si.sku).toUpperCase();
+  return model ? model + "|" + normSize(si.size || it.size) : "";
+}
+function parseSole(text) {
+  let d;
+  try { d = JSON.parse(String(text || "").trim()); } catch { throw new Error("That isn't a Sole Index export. In Sole Index, open MINE and tap COPY, then paste."); }
+  if (!d || typeof d !== "object" || d.format !== "sole-index/stockroom-items") throw new Error("That isn't a Sole Index export. In Sole Index, open MINE and tap COPY, then paste.");
+  if (d.version !== 1) throw new Error("This export is from a newer Sole Index. Ask Claude to update Stockroom's import.");
+  return (Array.isArray(d.items) ? d.items : []).filter(x => x && typeof x === "object" && str(x.title));
+}
+function cleanSole(x) {
+  const n = v => num(v);
+  const at = v => str(v).slice(0, 40);
+  const comps = (Array.isArray(x.comps) ? x.comps : []).slice(0, 40)
+    .map(c => ({ at: at(c && c.at), low: n(c && c.low), high: n(c && c.high) ?? n(c && c.low), note: str(c && c.note).slice(0, 120) }))
+    .filter(c => c.low != null);
+  const est = x.est && n(x.est.low) != null ? { low: n(x.est.low), high: n(x.est.high) ?? n(x.est.low), note: str(x.est.note).slice(0, 200), at: at(x.est.at) } : null;
+  const suggest = x.suggest && n(x.suggest.price) ? { price: n(x.suggest.price), floor: n(x.suggest.floor), note: "From Sole Index.", at: at(x.suggest.at) } : null;
+  const sig = x.market && ["up", "down", "steady"].includes(x.market.signal) ? x.market.signal : "";
+  const market = x.market && str(x.market.note) ? { signal: sig, note: str(x.market.note).slice(0, 300), at: at(x.market.at) } : null;
+  return {
+    title: str(x.title).slice(0, 80), brand: str(x.brand), model: str(x.model), category: str(x.category) || "Sneakers",
+    size: str(x.size), color: str(x.color), condition: CONDITIONS.includes(x.condition) ? x.condition : "",
+    flaws: strs(x.flaws), unsure: strs(x.unsure), description: str(x.description).slice(0, 2000),
+    keywords: strs(x.keywords).slice(0, 8), search: str(x.search), est, bestSites: strs(x.bestSites).filter(k => SITES[k]).slice(0, 3),
+    confidence: str(x.confidence), cost: n(x.cost), price: n(x.price), floor: n(x.floor), comps, suggest, market,
+    link: httpsOnly(x.link), soleIndex: x.soleIndex && typeof x.soleIndex === "object" ? clone(x.soleIndex) : null,
+  };
+}
+async function importSole(list, ownOnly) {
+  const rows = list.filter(x => !ownOnly || (x.soleIndex && x.soleIndex.status === "own"));
+  const byKey = new Map();
+  for (const i of S.items) { const k = !i.sold && soleKey(i); if (k) byKey.set(k, i); }
+  let added = 0, updated = 0;
+  for (const raw of rows) {
+    const x = cleanSole(raw), key = soleKey(x), hit = key && byKey.get(key), t = nowISO();
+    if (hit) {
+      const patch = { est: x.est, comps: x.comps, suggest: x.suggest, market: x.market, soleIndex: x.soleIndex, updatedAt: t };
+      if (hit.price == null && x.price) patch.price = x.price;
+      if (hit.floor == null && x.floor) patch.floor = x.floor;
+      if (hit.cost == null && x.cost != null) patch.cost = x.cost;
+      if (!hit.link && x.link) patch.link = x.link;
+      await S.db.doc("items/" + hit.id).update(patch);
+      updated++;
+    } else {
+      const item = { ...x, ask: [], picks: [], pick: "", facts: [], photos: [], posts: {}, sold: null, spot: "", notes: "", createdAt: t, updatedAt: t };
+      item.status = statusOf(item);
+      const ref = S.db.collection("items").doc();
+      await ref.set(item);
+      byKey.set(key, { ...item, id: ref.id });
+      added++;
+    }
+  }
+  return { added, updated, skipped: list.length - rows.length };
+}
+function openSole(e) {
+  const box = $("#sole-box"); if (box) box.open = true;
+  setTimeout(() => { const t = $("#sole-paste"); if (t) { t.scrollIntoView({ block: "center" }); t.focus(); } }, 60);
+}
+$("#sole-jump").addEventListener("click", openSole);
+$("#sole-go").addEventListener("click", async () => {
+  const st = $("#sole-status"), btn = $("#sole-go");
+  const say = (m, kind) => { st.hidden = !m; st.className = "note " + (kind || "info"); st.textContent = m || ""; };
+  if (!S.db) { say("Your stash isn't connected, so nothing can be saved. Open this page inside Claude.", ""); return; }
+  let list;
+  try { list = parseSole($("#sole-paste").value); } catch (e) { say(e.message, ""); return; }
+  if (!list.length) { say("That export is empty. In Sole Index, tag some shoes Own first.", ""); return; }
+  btn.disabled = true; say("Importing " + list.length + " shoe" + (list.length === 1 ? "" : "s") + "…");
+  try {
+    const r = await importSole(list, $("#sole-own").checked);
+    const bits = [];
+    if (r.added) bits.push(r.added + " added");
+    if (r.updated) bits.push(r.updated + " updated");
+    if (r.skipped) bits.push(r.skipped + " skipped (not marked Own)");
+    if (!r.added && !r.updated) { say(bits.join(", ") + ". Untick \u201cOnly shoes marked Own\u201d to bring them all in, or tag them Own in Sole Index.", ""); return; }
+    say(bits.join(", ") + ".", "good");
+    $("#sole-paste").value = "";
+    toast("Sole Index: " + bits.join(", "));
+  } catch (e) {
+    say("Some shoes didn't save. Check your connection and import again. Nothing will duplicate.", "");
+  } finally { btn.disabled = false; }
+});
 
 /* ---------- trends ---------- */
 function renderTrends() {
