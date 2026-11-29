@@ -14,6 +14,8 @@ Kris's stash for flipping sneakers and electronics. Snap or type an item, Claude
 | `og.png` | Link preview image |
 | `app/index.html` | The app itself, published to the Claude artifact above |
 | `app/thumb.png` | The app's gallery cover |
+| `extension/` | **Stockroom Autofill**, a Chrome add-on. Stockroom's Publish button opens a site's sell page with `#stockroom=<base64url JSON listing>`; the add-on saves it, waits for the form, and fills title, description, price, brand, size, color and model by matching field labels. It never clicks Post. |
+| `stockroom-autofill.zip`, `autofill.html` | Download and install page for the add-on |
 
 Data lives in the artifact's own database (`items`, `trends/current`, `config/app`) and photos in its file storage. Only the owner can read it.
 
@@ -25,4 +27,14 @@ A Claude session refreshes the Heat tab and item prices every Monday.
 
 The artifact can't call other sites, so the page can't pull from Sole Index itself. A Claude session can: read `https://sole-index-app.netlify.app/api/export?status=own` and write the items with the same matching rules.
 
-Fees in the Sites tab were checked Nov 26, 2026.
+## Selling accounts
+
+| How | Sites |
+|---|---|
+| Official account connection | eBay (needs Kris's eBay developer account), StockX (API by approval), Whatnot (seller API preview) |
+| Stockroom Autofill | Facebook Marketplace, Mercari, Depop, Grailed, Vinted, Swappa, Poshmark, Craigslist |
+| Phone app only | GOAT, OfferUp |
+
+Facebook, Mercari, Depop (partner-only API), Grailed and Vinted have no posting API for personal accounts.
+
+Fees in the Accounts tab were checked Nov 29, 2026.

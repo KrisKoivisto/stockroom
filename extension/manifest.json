@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Stockroom Autofill",
+  "version": "1.0.0",
+  "description": "Fills in sell forms on Facebook Marketplace, eBay, Mercari, Depop, Grailed, Vinted, Swappa, Poshmark and Craigslist with your Stockroom listing.",
+  "icons": { "16": "icon-16.png", "48": "icon-48.png", "128": "icon-128.png" },
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.facebook.com/*",
+        "https://www.ebay.com/*",
+        "https://www.mercari.com/*",
+        "https://www.depop.com/*",
+        "https://www.grailed.com/*",
+        "https://www.vinted.com/*",
+        "https://swappa.com/*",
+        "https://poshmark.com/*",
+        "https://*.craigslist.org/*",
+        "https://stockx.com/*"
+      ],
+      "js": ["autofill.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
