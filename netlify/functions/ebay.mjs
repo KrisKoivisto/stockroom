@@ -1,0 +1,195 @@
+// Stockroom's eBay connector. One person's tool: Kris's own eBay account only.
+// Env: EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, EBAY_RUNAME, STOCKROOM_KEY, EBAY_ZIP, EBAY_SHIP (flat USD, 0 = free)
+import { getStore } from "@netlify/blobs";
+
+export const config = { path: "/api/ebay/:action" };
+
+const API = "https://api.ebay.com";
+const MEDIA = "https://apim.ebay.com/commerce/media/v1_beta";
+const MKT = "EBAY_US";
+const SCOPES = [
+  "https://api.ebay.com/oauth/api_scope",
+  "https://api.ebay.com/oauth/api_scope/sell.inventory",
+  "https://api.ebay.com/oauth/api_scope/sell.account",
+  "https://api.ebay.com/oauth/api_scope/sell.fulfillment",
+].join(" ");
+const COND = { 1000: "NEW", 1500: "NEW_OTHER", 1750: "NEW_WITH_DEFECTS", 2000: "CERTIFIED_REFURBISHED", 2010: "EXCELLENT_REFURBISHED",
+  2020: "VERY_GOOD_REFURBISHED", 2030: "GOOD_REFURBISHED", 2500: "SELLER_REFURBISHED", 2750: "LIKE_NEW", 2990: "PRE_OWNED_EXCELLENT",
+  3000: "USED_EXCELLENT", 3010: "PRE_OWNED_FAIR", 4000: "USED_VERY_GOOD", 5000: "USED_GOOD", 6000: "USED_ACCEPTABLE", 7000: "FOR_PARTS_OR_NOT_WORKING" };
+
+const env = k => (process.env[k] || "").trim();
+const store = () => getStore("ebay");
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+const page = (title, body, status = 200) => new Response(`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>body{margin:0;background:#0B0B0D;color:#F5F5F4;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:24px}main{max-width:460px;display:flex;flex-direction:column;gap:16px}h1{margin:0;font-size:1.6rem;text-transform:uppercase;letter-spacing:-.01em}a{display:inline-flex;justify-content:center;padding:14px 18px;border-radius:12px;background:#FF5B1F;color:#0B0B0D;font-weight:800;text-decoration:none}.m{color:#8E8E97}</style><main>${body}</main>`, { status, headers: { "content-type": "text/html; charset=utf-8" } });
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const basic = () => "Basic " + Buffer.from(env("EBAY_CLIENT_ID") + ":" + env("EBAY_CLIENT_SECRET")).toString("base64");
+
+async function tokenReq(params) {
+  const r = await fetch(API + "/identity/v1/oauth2/token", { method: "POST", headers: { authorization: basic(), "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error("eBay sign-in failed: " + (d.error_description || d.error || r.status));
+  return d;
+}
+async function userToken() {
+  const s = store(); const t = await s.get("tokens", { type: "json" });
+  if (!t || !t.refresh) throw Object.assign(new Error("eBay isn't connected yet."), { code: 401 });
+  if (t.access && t.exp > Date.now() + 60000) return t.access;
+  const d = await tokenReq({ grant_type: "refresh_token", refresh_token: t.refresh, scope: SCOPES });
+  const next = { ...t, access: d.access_token, exp: Date.now() + d.expires_in * 1000 };
+  await s.setJSON("tokens", next);
+  return next.access;
+}
+async function appToken() {
+  const s = store(); const t = await s.get("app", { type: "json" });
+  if (t && t.exp > Date.now() + 60000) return t.access;
+  const d = await tokenReq({ grant_type: "client_credentials", scope: "https://api.ebay.com/oauth/api_scope" });
+  await s.setJSON("app", { access: d.access_token, exp: Date.now() + d.expires_in * 1000 });
+  return d.access_token;
+}
+async function call(method, url, body, { token, ok404 = false, lang = true } = {}) {
+  const headers = { authorization: "Bearer " + (token || await userToken()), accept: "application/json" };
+  if (body !== undefined) headers["content-type"] = "application/json";
+  if (lang) { headers["content-language"] = "en-US"; headers["accept-language"] = "en-US"; }
+  const r = await fetch(url.startsWith("http") ? url : API + url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await r.text(); let d = null; try { d = text ? JSON.parse(text) : null; } catch { d = { raw: text }; }
+  if (!r.ok && !(ok404 && r.status === 404)) {
+    const e = new Error(((d && d.errors && d.errors[0]) ? d.errors.map(x => x.longMessage || x.message).join(" ") : "eBay error " + r.status));
+    e.status = r.status; e.ebay = d; throw e;
+  }
+  return { status: r.status, data: d, headers: r.headers };
+}
+
+/* first connect: business policies, a ship-from location, and default shipping/payment/returns */
+async function ensureSetup() {
+  const s = store();
+  try { await call("POST", "/sell/account/v1/program/opt_in", { programType: "SELLING_POLICY_MANAGEMENT" }); } catch (e) { /* already opted in */ }
+  const zip = env("EBAY_ZIP") || "97201";
+  const loc = "stockroom-home";
+  const have = await call("GET", "/sell/inventory/v1/location/" + loc, undefined, { ok404: true });
+  if (have.status === 404) await call("POST", "/sell/inventory/v1/location/" + loc, {
+    location: { address: { postalCode: zip, country: "US" } }, locationTypes: ["WAREHOUSE"], merchantLocationStatus: "ENABLED", name: "Home" });
+  const pick = async (kind, listKey) => {
+    const r = await call("GET", `/sell/account/v1/${kind}?marketplace_id=${MKT}`);
+    const list = (r.data && r.data[listKey]) || [];
+    return (list.find(p => /stockroom/i.test(p.name)) || list[0] || {})[kind.replace("_policy", "PolicyId").replace(/_(\w)/g, (_, c) => c.toUpperCase())] || null;
+  };
+  let fulfillment = await pick("fulfillment_policy", "fulfillmentPolicies");
+  let payment = await pick("payment_policy", "paymentPolicies");
+  let ret = await pick("return_policy", "returnPolicies");
+  const cats = [{ name: "ALL_EXCLUDING_MOTORS_VEHICLES" }];
+  if (!fulfillment) {
+    const cost = Number(env("EBAY_SHIP") || "0");
+    const r = await call("POST", "/sell/account/v1/fulfillment_policy", { name: "Stockroom shipping", marketplaceId: MKT, categoryTypes: cats, handlingTime: { value: 2, unit: "DAY" },
+      shippingOptions: [{ optionType: "DOMESTIC", costType: "FLAT_RATE", shippingServices: [{ sortOrder: 1, shippingCarrierCode: "USPS", shippingServiceCode: "USPSPriority",
+        freeShipping: cost === 0, shippingCost: { value: cost.toFixed(2), currency: "USD" } }] }] });
+    fulfillment = r.data.fulfillmentPolicyId;
+  }
+  if (!payment) payment = (await call("POST", "/sell/account/v1/payment_policy", { name: "Stockroom payment", marketplaceId: MKT, categoryTypes: cats, immediatePay: true })).data.paymentPolicyId;
+  if (!ret) ret = (await call("POST", "/sell/account/v1/return_policy", { name: "Stockroom returns", marketplaceId: MKT, categoryTypes: cats, returnsAccepted: true,
+    returnPeriod: { value: 30, unit: "DAY" }, returnShippingCostPayer: "BUYER", refundMethod: "MONEY_BACK" })).data.returnPolicyId;
+  const setup = { location: loc, fulfillment, payment, ret, at: new Date().toISOString() };
+  await s.setJSON("setup", setup);
+  return setup;
+}
+
+async function uploadImage(req) {
+  const type = req.headers.get("content-type") || "image/jpeg";
+  const buf = await req.arrayBuffer();
+  if (!buf.byteLength || buf.byteLength > 12e6) throw Object.assign(new Error("Photo is empty or over 12 MB."), { code: 400 });
+  const fd = new FormData(); fd.append("image", new Blob([buf], { type }), "photo." + (type.split("/")[1] || "jpg"));
+  const token = await userToken();
+  const r = await fetch(MEDIA + "/image/create_image_from_file", { method: "POST", headers: { authorization: "Bearer " + token }, body: fd });
+  const text = await r.text(); let d = null; try { d = JSON.parse(text); } catch { d = null; }
+  if (!r.ok) throw new Error("Photo upload failed: " + ((d && d.errors && d.errors[0] && (d.errors[0].longMessage || d.errors[0].message)) || r.status));
+  if (d && d.imageUrl) return d.imageUrl;
+  const loc = r.headers.get("location");
+  if (!loc) throw new Error("eBay didn't return the photo link.");
+  const g = await fetch(loc.startsWith("http") ? loc : MEDIA + loc, { headers: { authorization: "Bearer " + token } });
+  const gd = await g.json().catch(() => ({}));
+  if (!gd.imageUrl) throw new Error("eBay didn't return the photo link.");
+  return gd.imageUrl;
+}
+
+async function publish(b) {
+  const setup = (await store().get("setup", { type: "json" })) || await ensureSetup();
+  const sku = String(b.sku || ("SR-" + Date.now())).replace(/[^A-Za-z0-9-_]/g, "").slice(0, 50);
+  const price = Number(b.price);
+  if (!b.title || !(price > 0) || !b.categoryId || !(b.imageUrls || []).length) throw Object.assign(new Error("Need a title, price, category and at least one photo."), { code: 400 });
+  const condition = COND[b.conditionId] || b.condition || "USED_EXCELLENT";
+  const aspects = {};
+  for (const [k, v] of Object.entries(b.aspects || {})) { const vals = (Array.isArray(v) ? v : [v]).map(x => String(x).trim()).filter(Boolean); if (vals.length) aspects[k] = vals.slice(0, 30); }
+  await call("PUT", "/sell/inventory/v1/inventory_item/" + encodeURIComponent(sku), {
+    availability: { shipToLocationAvailability: { quantity: 1 } }, condition,
+    conditionDescription: b.conditionNote ? String(b.conditionNote).slice(0, 1000) : undefined,
+    product: { title: String(b.title).slice(0, 80), description: String(b.description || b.title).slice(0, 4000), aspects, imageUrls: b.imageUrls.slice(0, 24) } });
+  const offerBody = { sku, marketplaceId: MKT, format: "FIXED_PRICE", availableQuantity: 1, categoryId: String(b.categoryId),
+    listingDescription: String(b.description || b.title).replace(/\n/g, "<br>").slice(0, 500000),
+    listingPolicies: { fulfillmentPolicyId: setup.fulfillment, paymentPolicyId: setup.payment, returnPolicyId: setup.ret },
+    pricingSummary: { price: { value: price.toFixed(2), currency: "USD" } }, merchantLocationKey: setup.location };
+  let offerId;
+  const existing = await call("GET", "/sell/inventory/v1/offer?sku=" + encodeURIComponent(sku), undefined, { ok404: true });
+  const prev = existing.data && existing.data.offers && existing.data.offers[0];
+  if (prev) { offerId = prev.offerId; await call("PUT", "/sell/inventory/v1/offer/" + offerId, offerBody); }
+  else offerId = (await call("POST", "/sell/inventory/v1/offer", offerBody)).data.offerId;
+  const pub = await call("POST", "/sell/inventory/v1/offer/" + offerId + "/publish", {});
+  const listingId = pub.data && pub.data.listingId;
+  return { sku, offerId, listingId, url: listingId ? "https://www.ebay.com/itm/" + listingId : "" };
+}
+
+export default async (req, context) => {
+  const action = context.params.action;
+  const url = new URL(req.url);
+  const key = req.headers.get("x-stockroom-key") || url.searchParams.get("key") || "";
+  const authed = env("STOCKROOM_KEY") && key === env("STOCKROOM_KEY");
+  try {
+    if (action === "connect") {
+      if (!authed) return page("Stockroom", "<h1>Wrong link</h1><p class=m>Open Connect eBay from Stockroom.</p>", 403);
+      const u = new URL("https://auth.ebay.com/oauth2/authorize");
+      u.search = new URLSearchParams({ client_id: env("EBAY_CLIENT_ID"), response_type: "code", redirect_uri: env("EBAY_RUNAME"), scope: SCOPES, state: key, prompt: "login" }).toString();
+      return Response.redirect(u.toString(), 302);
+    }
+    if (action === "callback") {
+      if (url.searchParams.get("state") !== env("STOCKROOM_KEY")) return page("Stockroom", "<h1>Link expired</h1><p class=m>Start again from Connect eBay.</p>", 403);
+      const code = url.searchParams.get("code");
+      if (!code) return page("Stockroom", "<h1>Not connected</h1><p class=m>eBay didn't send a sign-in code. Try Connect eBay again.</p>", 400);
+      const d = await tokenReq({ grant_type: "authorization_code", code, redirect_uri: env("EBAY_RUNAME") });
+      await store().setJSON("tokens", { access: d.access_token, exp: Date.now() + d.expires_in * 1000, refresh: d.refresh_token, refreshExp: Date.now() + (d.refresh_token_expires_in || 0) * 1000, at: new Date().toISOString() });
+      let note = "";
+      try { await ensureSetup(); } catch (e) { note = "<p class=m>Heads up: " + esc(e.message) + "</p>"; }
+      return page("eBay connected", "<h1>eBay connected ✓</h1><p>Stockroom can post to your eBay account now. Close this and hit Publish on any item.</p>" + note);
+    }
+    if (!authed) return json({ error: "Not allowed." }, 403);
+    if (action === "status") {
+      const t = await store().get("tokens", { type: "json" });
+      return json({ connected: !!(t && t.refresh), since: t && t.at, setup: await store().get("setup", { type: "json" }) });
+    }
+    if (action === "suggest") {
+      const tok = await appToken();
+      const r = await call("GET", "/commerce/taxonomy/v1/category_tree/0/get_category_suggestions?q=" + encodeURIComponent(url.searchParams.get("q") || ""), undefined, { token: tok, lang: false });
+      return json({ categories: ((r.data && r.data.categorySuggestions) || []).slice(0, 6).map(c => ({ id: c.category.categoryId, name: c.category.categoryName,
+        path: (c.categoryTreeNodeAncestors || []).map(a => a.categoryName).reverse().join(" › ") })) });
+    }
+    if (action === "details") {
+      const cat = url.searchParams.get("cat") || "";
+      const tok = await appToken();
+      const a = await call("GET", "/commerce/taxonomy/v1/category_tree/0/get_item_aspects_for_category?category_id=" + encodeURIComponent(cat), undefined, { token: tok, lang: false });
+      const aspects = ((a.data && a.data.aspects) || []).filter(x => x.aspectConstraint && (x.aspectConstraint.aspectRequired || x.aspectConstraint.aspectUsage === "RECOMMENDED"))
+        .slice(0, 14).map(x => ({ name: x.localizedAspectName, required: !!x.aspectConstraint.aspectRequired, mode: x.aspectConstraint.aspectMode,
+          values: (x.aspectValues || []).slice(0, 60).map(v => v.localizedValue) }));
+      let conditions = [];
+      try {
+        const c = await call("GET", "/sell/metadata/v1/marketplace/" + MKT + "/get_item_condition_policies?filter=" + encodeURIComponent("categoryIds:{" + cat + "}"), undefined, { lang: false });
+        const p = c.data && c.data.itemConditionPolicies && c.data.itemConditionPolicies[0];
+        conditions = ((p && p.itemConditions) || []).map(x => ({ id: Number(x.conditionId), name: x.conditionDescription })).filter(x => COND[x.id]);
+      } catch (e) { conditions = []; }
+      return json({ aspects, conditions });
+    }
+    if (action === "image" && req.method === "POST") return json({ imageUrl: await uploadImage(req) });
+    if (action === "publish" && req.method === "POST") return json(await publish(await req.json()));
+    if (action === "setup" && req.method === "POST") return json(await ensureSetup());
+    return json({ error: "Unknown action." }, 404);
+  } catch (e) {
+    return json({ error: e.message, details: e.ebay || null }, e.code || (e.status >= 400 && e.status < 500 ? 400 : 500));
+  }
+};
