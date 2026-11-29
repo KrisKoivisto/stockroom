@@ -1,10 +1,25 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stockroom Privacy</title>
-<style>body{margin:0;background:#0B0B0D;color:#F5F5F4;font:16px/1.55 system-ui,sans-serif;padding:40px 20px}main{max-width:620px;margin:0 auto}h1{font-size:1.6rem}a{color:#FF7A45}</style></head>
+<title>Garage Privacy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+:root{--bg:#1E1D1D;--ink:#141313;--line:#2f2d2d;--paper:#F3F1EC;--cement:#AEACAE;--muted:#8c8a8c;--red:#CF1920;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--paper);font:500 16px/1.5 Manrope,system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 28px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(16px,env(safe-area-inset-left,0px))}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.kicker{font:400 11px "JetBrains Mono",monospace;color:var(--cement);letter-spacing:.08em;text-transform:uppercase}
+h1{margin:0;font:400 38px/1 Anton,Impact,sans-serif;letter-spacing:.01em;text-transform:uppercase}
+h1 span,h1 b{color:var(--red);font-weight:400}
+h2{margin:0;font:700 11px "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--cement)}
+p{margin:0}.muted,.m,.st{color:var(--cement)}a{color:var(--paper)}
+code{font:700 .9rem "JetBrains Mono",monospace;background:var(--ink);border:1px solid var(--line);padding:2px 6px}
+.btn,a.go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:0;background:var(--red);color:var(--paper);font:400 20px Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;text-decoration:none;cursor:pointer;width:100%;padding:12px}
+.btn.g,button.cp{background:transparent;border:1px solid var(--line);color:var(--cement);font:700 13px "JetBrains Mono",monospace;letter-spacing:0;text-transform:none;min-height:40px}
+button.cp{width:auto;display:inline-flex;min-height:0;padding:3px 9px;margin-left:6px}
+</style></head>
 <body><main>
-<h1>Stockroom privacy</h1>
-<p>Stockroom is a personal tool used by one person, Kris Koivisto, to list his own items for sale. It is not offered to the public.</p>
-<p>When Kris connects his eBay account, Stockroom stores only the eBay access tokens needed to create listings on his own account. It does not collect, sell or share data about other eBay users, and it does not keep buyer information.</p>
-<p>Kris can disconnect at any time from his eBay account settings, which revokes Stockroom's access.</p>
+<div class="kicker">/// Garage</div><h1>Privacy</h1>
+<p>Garage is a personal tool used by one person, Kris Koivisto, to list his own items for sale. It is not offered to the public.</p>
+<p>When Kris connects his eBay account, Garage stores only the eBay access tokens needed to create listings on his own account. It does not collect, sell or share data about other eBay users, and it does not keep buyer information.</p>
+<p>Kris can disconnect at any time from his eBay account settings, which revokes Garage's access.</p>
 </main></body></html>

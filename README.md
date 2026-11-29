@@ -1,4 +1,4 @@
-# Stockroom
+# Garage
 
 Kris's stash for flipping sneakers and electronics. Snap or type an item, Claude writes and prices the listing, and the app tracks where it's posted, how long it's sat, and what sold.
 
@@ -9,13 +9,13 @@ Kris's stash for flipping sneakers and electronics. Snap or type an item, Claude
 
 | Path | What it is |
 |---|---|
-| `index.html` | Launcher page. Gives iPhone the Stockroom icon, then opens the app. Shortcuts saved from it carry `?go`, which jumps straight to the app. |
+| `index.html` | Launcher page. Gives iPhone the Garage icon, then opens the app. Shortcuts saved from it carry `?go`, which jumps straight to the app. |
 | `apple-touch-icon.png`, `icon-*.png` | App icon |
 | `og.png` | Link preview image |
 | `app/index.html` | The app itself, published to the Claude artifact above |
 | `app/thumb.png` | The app's gallery cover |
-| `extension/` | **Stockroom Autofill**, a Chrome add-on. Stockroom's Publish button opens a site's sell page with `#stockroom=<base64url JSON listing>`; the add-on saves it, waits for the form, and fills title, description, price, brand, size, color and model by matching field labels. It never clicks Post. |
-| `stockroom-autofill.zip`, `autofill.html` | Download and install page for the add-on |
+| `extension/` | **Garage Autofill**, a Chrome add-on. Garage's Publish button opens a site's sell page with `#garage=<base64url JSON listing>`; the add-on saves it, waits for the form, and fills title, description, price, brand, size, color and model by matching field labels. It never clicks Post. |
+| `garage-autofill.zip`, `autofill.html` | Download and install page for the add-on |
 
 Data lives in the artifact's own database (`items`, `trends/current`, `config/app`) and photos in its file storage. Only the owner can read it.
 
@@ -23,7 +23,7 @@ A Claude session refreshes the Heat tab and item prices every Monday.
 
 ## Sole Index
 
-[Sole Index](https://sole-index-app.netlify.app/?view=mine) (code on Kris's Mac in `~/Documents/sneaker-prices`) exports shoes in Stockroom's item format (`format: "sole-index/stockroom-items"`, `version: 1`). Stockroom's Add tab has **Import from Sole Index**: paste the export and the shoes land in the Stash. A re-import matches on style code + size and refreshes only the price data (`est`, `comps`, `suggest`, `market`, `soleIndex`). It fills `price`, `floor` and `cost` only when they're empty, so Kris's own numbers stay.
+[Sole Index](https://sole-index-app.netlify.app/?view=mine) (code on Kris's Mac in `~/Documents/sneaker-prices`) exports shoes in Garage's item format (`format: "sole-index/stockroom-items"`, `version: 1`). Garage's Add tab has **Import from Sole Index**: paste the export and the shoes land in the Stash. A re-import matches on style code + size and refreshes only the price data (`est`, `comps`, `suggest`, `market`, `soleIndex`). It fills `price`, `floor` and `cost` only when they're empty, so Kris's own numbers stay.
 
 The artifact can't call other sites, so the page can't pull from Sole Index itself. A Claude session can: read `https://sole-index-app.netlify.app/api/export?status=own` and write the items with the same matching rules.
 
@@ -32,7 +32,7 @@ The artifact can't call other sites, so the page can't pull from Sole Index itse
 | How | Sites |
 |---|---|
 | Official account connection | eBay (needs Kris's eBay developer account), StockX (API by approval), Whatnot (seller API preview) |
-| Stockroom Autofill | Facebook Marketplace, Mercari, Depop, Grailed, Vinted, Swappa, Poshmark, Craigslist |
+| Garage Autofill | Facebook Marketplace, Mercari, Depop, Grailed, Vinted, Swappa, Poshmark, Craigslist |
 | Phone app only | GOAT, OfferUp |
 
 Facebook, Mercari, Depop (partner-only API), Grailed and Vinted have no posting API for personal accounts.

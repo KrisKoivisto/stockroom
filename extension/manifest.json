@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Stockroom Autofill",
+  "name": "Garage Autofill",
   "version": "1.0.0",
-  "description": "Fills in sell forms on Facebook Marketplace, eBay, Mercari, Depop, Grailed, Vinted, Swappa, Poshmark and Craigslist with your Stockroom listing.",
+  "description": "Fills in sell forms on Facebook Marketplace, eBay, Mercari, Depop, Grailed, Vinted, Swappa, Poshmark and Craigslist with your Garage listing.",
   "icons": { "16": "icon-16.png", "48": "icon-48.png", "128": "icon-128.png" },
   "permissions": ["storage"],
   "content_scripts": [

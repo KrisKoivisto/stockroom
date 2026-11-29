@@ -1,8 +1,8 @@
-// Stockroom Autofill: Stockroom's Publish button opens a sell page with "#stockroom=<listing>".
+// Garage Autofill: Garage's Publish button opens a sell page with "#garage=<listing>".
 // This script saves that listing, waits for the sell form, fills the fields it can find, and leaves Post to you.
 (() => {
   "use strict";
-  const KEY = "stockroom_payload";
+  const KEY = "garage_payload";
   const MAX_AGE = 60 * 60 * 1000;
   const HOSTS = { ebay: "ebay.com", fb: "facebook.com", mercari: "mercari.com", depop: "depop.com", grailed: "grailed.com",
     vinted: "vinted.com", swappa: "swappa.com", poshmark: "poshmark.com", craigslist: "craigslist.org", stockx: "stockx.com" };
@@ -14,13 +14,13 @@
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  const m = location.hash.match(/stockroom=([A-Za-z0-9_-]+)/);
+  const m = location.hash.match(/garage=([A-Za-z0-9_-]+)/);
   if (m) {
     try {
       const data = decode(m[1]);
       chrome.storage.local.set({ [KEY]: { data, at: Date.now(), done: false } });
       history.replaceState(null, "", location.pathname + location.search);
-    } catch (e) { /* not a Stockroom link */ }
+    } catch (e) { /* not a Garage link */ }
   }
 
   const onSite = d => d && HOSTS[d.site] && location.hostname.endsWith(HOSTS[d.site]);
@@ -73,7 +73,7 @@
       el.dispatchEvent(new Event("change", { bubbles: true }));
     }
     el.blur();
-    el.style.outline = "2px solid #FF5B1F";
+    el.style.outline = "2px solid #CF1920";
   }
   const isEmpty = el => !(el.isContentEditable ? el.textContent.trim() : String(el.value || "").trim());
 
@@ -101,21 +101,21 @@
   /* ---------- panel ---------- */
   function panel(d) {
     const host = document.createElement("div");
-    host.id = "stockroom-autofill";
+    host.id = "garage-autofill";
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = `<style>
-      .p{position:fixed;right:16px;bottom:16px;z-index:2147483647;width:300px;background:#0B0B0D;color:#F5F5F4;border:1px solid #FF5B1F;border-radius:14px;
-        font:500 14px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 18px 40px rgba(0,0,0,.45);padding:14px;display:flex;flex-direction:column;gap:10px}
-      .h{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:12px}
-      .t{width:22px;height:22px;border-radius:6px;background:#FF5B1F;display:grid;place-items:center;color:#0B0B0D;font-size:13px}
+      .p{position:fixed;right:16px;bottom:16px;z-index:2147483647;width:300px;background:#141313;color:#F3F1EC;border:1px solid #2f2d2d;border-left:4px solid #CF1920;border-radius:0;
+        font:500 14px/1.4 Manrope,-apple-system,system-ui,sans-serif;box-shadow:0 18px 40px rgba(0,0,0,.45);padding:14px;display:flex;flex-direction:column;gap:10px}
+      .h{display:flex;align-items:center;gap:8px;font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#AEACAE}
+      .t{width:22px;height:22px;background:#CF1920;display:grid;place-items:center;color:#F3F1EC;font-size:13px}
       .x{margin-left:auto;background:none;border:0;color:#8E8E97;font-size:18px;cursor:pointer}
-      .n{font-weight:700}.s{color:#8E8E97;font-size:12.5px}
-      ul{margin:0;padding-left:18px;color:#cfcfd4;font-size:12.5px}
+      .n{font:400 20px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em}.s{color:#AEACAE;font:400 12px ui-monospace,Menlo,monospace}
+      ul{margin:0;padding-left:18px;color:#AEACAE;font-size:12.5px}
       .r{display:flex;gap:8px}
-      button.b{flex:1;font:700 13px system-ui;border-radius:10px;border:1px solid #2A2A31;background:#151518;color:#F5F5F4;padding:9px;cursor:pointer}
-      button.b.o{background:#FF5B1F;border-color:#FF5B1F;color:#0B0B0D}</style>
-      <div class="p" role="dialog" aria-label="Stockroom Autofill">
-        <div class="h"><span class="t">⌁</span>Stockroom<button class="x" aria-label="Close">×</button></div>
+      button.b{flex:1;font:700 12px ui-monospace,Menlo,monospace;border-radius:0;border:1px solid #2f2d2d;background:transparent;color:#AEACAE;padding:9px;cursor:pointer}
+      button.b.o{background:#CF1920;border-color:#CF1920;color:#F3F1EC;font:400 16px Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase}</style>
+      <div class="p" role="dialog" aria-label="Garage Autofill">
+        <div class="h"><span class="t">⌁</span>/// Garage<button class="x" aria-label="Close">×</button></div>
         <div class="n"></div><div class="s"></div>
         <ul><li>Add your photos</li><li>Pick the category and condition</li><li>Hit Post</li></ul>
         <div class="r"><button class="b o fill">Fill again</button><button class="b copy">Copy description</button></div>

@@ -1,44 +1,28 @@
-<title>Stockroom</title>
+<title>Garage</title>
 <link rel="artifact-thumbnail" href="thumb.png">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
 <style>
 /* Layout: a dark grid of product shots with orange price tags under a stat strip. Tabs sit at the thumb on phones, in the header on wide screens. */
 :root{
-  --bg:#0B0B0D; --surface:#151518; --raise:#1F1F24; --ink:#F5F5F4; --muted:#8E8E97; --line:#2A2A31;
-  --act:#FF5B1F; --act-ink:#0B0B0D; --act-fg:#FF7A45; --act-soft:#33190F;
-  --good:#34D27F; --good-soft:#12291D; --info:#79AEFF; --info-soft:#15223A; --warn:#FFB547; --warn-soft:#33260F; --bad:#FF7A7A;
-  --tag:#FF5B1F; --tag-ink:#0B0B0D;
+  /* Same family as Sole Index: charcoal, ink, red, cement, paper. Dark only, like Sole Index. */
+  --bg:#1E1D1D; --surface:#141313; --raise:#262424; --ink:#F3F1EC; --muted:#8c8a8c; --cement:#AEACAE; --line:#2f2d2d;
+  --act:#CF1920; --act-ink:#F3F1EC; --act-fg:#FF4D55; --act-soft:#2a1416;
+  --good:#F3F1EC; --good-soft:#262424; --info:#AEACAE; --info-soft:#262424; --warn:#CF1920; --warn-soft:#2a1416; --bad:#FF4D55;
+  --tag:#CF1920; --tag-ink:#F3F1EC;
   --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
-  --font-d:"Archivo","Inter",system-ui,sans-serif;
-  --font-b:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --font-m:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --asphalt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --font-d:"Anton",Impact,sans-serif;
+  --font-b:"Manrope",system-ui,-apple-system,sans-serif;
+  --font-m:"JetBrains Mono",ui-monospace,Menlo,monospace;
   color-scheme:dark;
-}
-@media (prefers-color-scheme: light){
-  :root:not([data-theme="dark"]){
-    --bg:#F2F2F0; --surface:#FFFFFF; --raise:#EAEAE7; --ink:#0B0B0D; --muted:#5E5E66; --line:#DCDCD8;
-    --act:#FF5B1F; --act-ink:#0B0B0D; --act-fg:#C2410C; --act-soft:#FFE6DA;
-    --good:#127A45; --good-soft:#DCF2E5; --info:#1E5FD1; --info-soft:#E0EAFC; --warn:#8F4E00; --warn-soft:#FBEBD0; --bad:#B3261E;
-    --tag:#FF5B1F; --tag-ink:#0B0B0D;
-    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
-    color-scheme:light;
-  }
-}
-:root[data-theme="light"]{
-  --bg:#F2F2F0; --surface:#FFFFFF; --raise:#EAEAE7; --ink:#0B0B0D; --muted:#5E5E66; --line:#DCDCD8;
-  --act:#FF5B1F; --act-ink:#0B0B0D; --act-fg:#C2410C; --act-soft:#FFE6DA;
-  --good:#127A45; --good-soft:#DCF2E5; --info:#1E5FD1; --info-soft:#E0EAFC; --warn:#8F4E00; --warn-soft:#FBEBD0; --bad:#B3261E;
-  --tag:#FF5B1F; --tag-ink:#0B0B0D;
-  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
-  color-scheme:light;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-b);font-size:15px;line-height:1.45;padding-bottom:88px;-webkit-font-smoothing:antialiased}
 h1,h2,h3{margin:0;text-wrap:balance;line-height:1.1}
-h1,h2{font-family:var(--font-d);font-stretch:125%;font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
+h1,h2{font-family:var(--font-d);font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
 h1{font-size:1.15rem;display:flex;align-items:center;gap:9px}
-h1 .logo{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:var(--act);color:var(--act-ink)}
+h1 .logo{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:0;background:var(--act);color:var(--act-ink)}
 h2{font-size:1.2rem}
 h3{font-family:var(--font-b);font-size:1rem;font-weight:700}
 p{margin:0}
@@ -56,10 +40,10 @@ a{color:var(--act-fg)}
 /* nav */
 #nav{position:fixed;inset:auto 0 0 0;z-index:20;display:flex;background:var(--surface);border-top:1px solid var(--line);
   padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
-#nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--muted);font-family:var(--font-d);font-stretch:112%;font-weight:700;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;padding:7px 4px;border-radius:10px}
+#nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--muted);font-family:var(--font-d);font-weight:700;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;padding:7px 4px;border-radius:0}
 #nav a[aria-current="page"]{color:var(--ink)}
 #nav a[aria-current="page"] .ic{color:var(--act)}
-#nav a.add .bub{display:flex;align-items:center;justify-content:center;width:46px;height:30px;border-radius:9px;background:var(--act);color:var(--act-ink)}
+#nav a.add .bub{display:flex;align-items:center;justify-content:center;width:46px;height:30px;border-radius:0;background:var(--act);color:var(--act-ink)}
 #nav a.add[aria-current="page"] .ic{color:var(--act-ink)}
 @media (min-width:720px){
   body{padding-bottom:32px}
@@ -71,14 +55,14 @@ a{color:var(--act-fg)}
 }
 
 /* controls */
-.btn{font:inherit;font-weight:600;font-size:.9rem;min-height:42px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center}
+.btn{font:inherit;font-weight:600;font-size:.9rem;min-height:42px;padding:8px 14px;border-radius:0;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center}
 .btn:hover{border-color:var(--muted)}
 .btn.pri{background:var(--act);border-color:var(--act);color:var(--act-ink);font-weight:700}
 .btn.sm{min-height:38px;padding:5px 12px;font-size:.84rem}
 .btn.danger{color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--act);outline-offset:2px}
-.in{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.in{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:0;background:var(--surface);color:var(--ink)}
 .in::placeholder{color:var(--muted)}
 textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 .f{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -87,19 +71,19 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .chips.wrapc{flex-wrap:wrap;overflow:visible}
-.chip{font:inherit;font-size:.84rem;font-weight:600;white-space:nowrap;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.chip{font:inherit;font-size:.84rem;font-weight:600;white-space:nowrap;padding:7px 13px;border-radius:0;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .chip b{font-family:var(--font-m);font-weight:700;margin-left:5px}
-.fchip{display:inline-flex;align-items:center;gap:6px;font-size:.86rem;padding:5px 6px 5px 11px;border-radius:999px;background:var(--warn-soft);color:var(--ink)}
+.fchip{display:inline-flex;align-items:center;gap:6px;font-size:.86rem;padding:5px 6px 5px 11px;border-radius:0;background:var(--warn-soft);color:var(--ink)}
 .fchip button{font:inherit;border:0;background:none;color:var(--muted);cursor:pointer;width:24px;height:24px;border-radius:50%;line-height:1}
-.pick{font:inherit;color:inherit;display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer}
+.pick{font:inherit;color:inherit;display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 13px;border:1px solid var(--line);border-radius:0;background:var(--surface);cursor:pointer}
 .pick[aria-pressed="true"]{border-color:var(--act);background:var(--act-soft)}
 .pick .mono{white-space:nowrap;font-size:.86rem}
-.note{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:11px 13px;font-size:.88rem}
+.note{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);color:var(--ink);border-radius:0;padding:11px 13px;font-size:.88rem}
 .note .ic{color:var(--warn);margin-top:1px}
 .note.info{background:var(--info-soft)} .note.info .ic{color:var(--info)}
 .note.good{background:var(--good-soft)} .note.good .ic{color:var(--good)}
-.pill{display:inline-flex;align-items:center;gap:4px;font-family:var(--font-m);font-size:.66rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:6px;background:var(--raise);color:var(--ink);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:4px;font-family:var(--font-m);font-size:.66rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:0;background:var(--raise);color:var(--ink);white-space:nowrap}
 .pill.listed{background:var(--info-soft);color:var(--info)}
 .pill.sold,.pill.good{background:var(--good-soft);color:var(--good)}
 .pill.ready,.pill.stale{background:var(--warn-soft);color:var(--warn)}
@@ -109,12 +93,12 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 
 /* dashboard */
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0;display:flex;flex-direction:column;gap:3px}
-.kpi b{font-family:var(--font-d);font-stretch:118%;font-size:clamp(1.2rem,5.6vw,1.9rem);font-weight:800;line-height:1.05;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:12px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.kpi b{font-family:var(--font-d);font-size:clamp(1.2rem,5.6vw,1.9rem);font-weight:800;line-height:1.05;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .kpi .fl{display:flex;align-items:center;gap:5px}
 .kpi small{font-size:.76rem;color:var(--muted)}
 .pipe{display:flex;gap:2px;height:8px}
-.pipe i{display:block;min-width:6px;border-radius:2px}
+.pipe i{display:block;min-width:6px;border-radius:0}
 .pipe .none{flex:1;background:var(--line)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.82rem;margin-top:8px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -122,7 +106,7 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 
 /* stash cards */
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;cursor:pointer;color:inherit;font:inherit;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:0;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;cursor:pointer;color:inherit;font:inherit;min-width:0}
 .card:hover{border-color:var(--muted)}
 .pic{position:relative;aspect-ratio:1/1;background:var(--raise);display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -137,13 +121,13 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 /* add */
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:.78rem;font-weight:600}
 .how div{display:flex;flex-direction:column;align-items:center;gap:6px}
-.how span{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:12px;background:var(--act-soft);color:var(--act-fg)}
-.drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 16px;border:1.5px dashed var(--muted);border-radius:16px;background:var(--surface);cursor:pointer;text-align:center}
-.drop strong{font-family:var(--font-d);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:1.05rem}
+.how span{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:0;background:var(--act-soft);color:var(--act-fg)}
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 16px;border:1.5px dashed var(--muted);border-radius:0;background:var(--surface);cursor:pointer;text-align:center}
+.drop strong{font-family:var(--font-d);font-weight:800;text-transform:uppercase;font-size:1.05rem}
 .drop .ic{color:var(--act)}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap}
 .ph{position:relative;width:86px}
-.ph img{width:86px;height:86px;object-fit:cover;border-radius:10px;background:var(--raise);display:block}
+.ph img{width:86px;height:86px;object-fit:cover;border-radius:0;background:var(--raise);display:block}
 .ph button{margin-top:4px;width:100%}
 
 /* sheet */
@@ -156,32 +140,32 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 .strip .ph img{width:132px;height:132px}
 .steps{display:flex;gap:4px}
 .step{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:var(--font-m);font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center}
-.step i{display:block;width:100%;height:4px;border-radius:2px;background:var(--line)}
+.step i{display:block;width:100%;height:4px;border-radius:0;background:var(--line)}
 .step.done{color:var(--ink)} .step.done i{background:var(--act)}
-.sec{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:16px;display:flex;flex-direction:column;gap:14px}
 details.sec{padding:0;display:block}
 details.sec>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer}
 details.sec>summary::-webkit-details-marker{display:none}
-.sico{width:34px;height:34px;border-radius:10px;background:var(--raise);color:var(--act-fg);display:flex;align-items:center;justify-content:center;flex:none}
+.sico{width:34px;height:34px;border-radius:0;background:var(--raise);color:var(--act-fg);display:flex;align-items:center;justify-content:center;flex:none}
 .ssum{margin-left:auto;font-size:.82rem;color:var(--muted);text-align:right;min-width:0;overflow-wrap:anywhere}
 .chev{color:var(--muted);transition:transform .15s}
 details[open]>summary .chev{transform:rotate(90deg)}
 .inner{padding:2px 16px 16px;display:flex;flex-direction:column;gap:14px}
 .site{display:flex;flex-direction:column;gap:9px;padding-top:14px;border-top:1px solid var(--line)}
 .site:first-child{border-top:0;padding-top:0}
-.bar{height:6px;border-radius:0 3px 3px 0;background:var(--line);position:relative}
-.bar i{display:block;height:100%;border-radius:0 3px 3px 0;background:var(--good)}
+.bar{height:6px;border-radius:0;background:var(--line);position:relative}
+.bar i{display:block;height:100%;border-radius:0;background:var(--good)}
 .check{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
 .check input{flex:none;width:20px;height:20px;accent-color:var(--act)}
 
 /* price gauge */
 .gauge{position:relative;height:78px;margin:0 6px}
-.g-track{position:absolute;left:0;right:0;top:35px;height:6px;border-radius:3px;background:var(--line)}
-.g-band{position:absolute;top:35px;height:6px;border-radius:3px;background:var(--good)}
+.g-track{position:absolute;left:0;right:0;top:35px;height:6px;border-radius:0;background:var(--line)}
+.g-band{position:absolute;top:35px;height:6px;border-radius:0;background:var(--good)}
 .g-comp{position:absolute;top:31px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--s1);border:2px solid var(--surface)}
 .g-ask{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
 .g-ask::after{content:"";width:2px;height:22px;background:var(--act)}
-.g-ask span{font-family:var(--font-m);font-weight:700;font-size:.8rem;background:var(--tag);color:var(--tag-ink);padding:2px 7px;border-radius:4px;white-space:nowrap}
+.g-ask span{font-family:var(--font-m);font-weight:700;font-size:.8rem;background:var(--tag);color:var(--tag-ink);padding:2px 7px;border-radius:0;white-space:nowrap}
 .g-floor{position:absolute;top:35px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
 .g-floor::before{content:"";width:2px;height:16px;background:var(--muted)}
 .g-floor span{font-family:var(--font-m);font-size:.74rem;color:var(--muted);white-space:nowrap;margin-top:3px}
@@ -191,18 +175,18 @@ details[open]>summary .chev{transform:rotate(90deg)}
 .fee .nm{display:flex;align-items:center;gap:7px;font-weight:600}
 .fee .val{font-family:var(--font-m);font-variant-numeric:tabular-nums;text-align:right}
 .fee .trk{height:12px}
-.fee .trk i{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0;background:var(--act)}
+.fee .trk i{display:block;height:100%;min-width:2px;border-radius:0;background:var(--act)}
 input[type=range]{width:100%;accent-color:var(--act)}
 
 /* item sheet */
-.ph.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:132px;height:132px;flex:none;border:1.5px dashed var(--muted);border-radius:10px;color:var(--muted);font-size:.8rem;font-weight:600;cursor:pointer}
-.htitle{font-family:var(--font-d);font-stretch:112%;font-weight:800;text-transform:none;font-size:1.35rem;letter-spacing:-.01em}
-.verdict{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.ph.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:132px;height:132px;flex:none;border:1.5px dashed var(--muted);border-radius:0;color:var(--muted);font-size:.8rem;font-weight:600;cursor:pointer}
+.htitle{font-family:var(--font-d);font-weight:800;text-transform:none;font-size:1.35rem;letter-spacing:-.01em}
+.verdict{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:0;padding:12px 14px}
 .verdict .vt{display:block;font-size:1rem}
 .ring{--p:0;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-m);font-weight:700;font-size:.82rem;
   background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--act) calc(var(--p)*1%),var(--line) 0)}
 .sec.flat{padding:14px 14px 8px}
-.caps{font-family:var(--font-d);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:1rem}
+.caps{font-family:var(--font-d);font-weight:800;text-transform:uppercase;font-size:1rem}
 .insp{display:flex;flex-direction:column}
 .irow{border-top:1px solid var(--line)}
 .irow:first-child{border-top:0}
@@ -218,7 +202,7 @@ input[type=range]{width:100%;accent-color:var(--act)}
 .phead{display:flex;align-items:center;gap:10px}
 .phead .caps{font-size:1.25rem}
 .plist{display:flex;flex-direction:column;gap:8px}
-.pcard{border:1px solid var(--line);border-radius:12px;padding:10px 10px 10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
+.pcard{border:1px solid var(--line);border-radius:0;padding:10px 10px 10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
 .pmain{display:flex;align-items:center;gap:10px}
 .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .strip .ph{position:relative}
@@ -243,24 +227,97 @@ input[type=range]{width:100%;accent-color:var(--act)}
 
 .tgroup{display:flex;flex-direction:column;gap:10px}
 .thead{display:flex;align-items:center;gap:8px}
-.thead h3{font-family:var(--font-d);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:1rem}
+.thead h3{font-family:var(--font-d);font-weight:800;text-transform:uppercase;font-size:1rem}
 .thead .sico.hot{background:var(--act-soft);color:var(--act-fg)}
 .thead .sico.soon{background:var(--info-soft);color:var(--info)}
 .thead .sico.glut{background:var(--raise);color:var(--muted)}
 .tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.tcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px;display:flex;flex-direction:column;gap:7px}
+.tcard{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:13px;display:flex;flex-direction:column;gap:7px}
 .tcard p{font-size:.88rem}
 
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:.9rem;max-width:min(92vw,460px);text-align:center}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:0;font-weight:600;font-size:.9rem;max-width:min(92vw,460px);text-align:center}
 #copybox{position:fixed;inset:auto 0 0 0;z-index:60;background:var(--surface);border-top:1px solid var(--line);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px}
 /* import from Sole Index */
 .pill.new{background:var(--act-soft);color:var(--act-fg)}
 .imp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .imp-row:first-child{border-top:0}
 .imp-row input{flex:none;width:20px;height:20px;accent-color:var(--act)}
-.imp-ph{flex:none;width:52px;height:52px;border-radius:9px;object-fit:cover;background:var(--raise);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.imp-ph{flex:none;width:52px;height:52px;border-radius:0;object-fit:cover;background:var(--raise);display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .pic img.stock,.ph img.stock,img.imp-ph.stock{object-fit:contain;background:#fff}
 .fee .top{font-weight:700;color:var(--act-fg)}
+
+/* ---- Sole Index family ---- */
+body{padding-bottom:40px}
+h1,h2,.caps,.htitle,.drop strong,.thead h3{font-family:var(--font-d);font-weight:400;letter-spacing:.01em;text-transform:uppercase}
+.top .wrap{flex-direction:column;align-items:stretch;gap:12px;padding-block:18px 8px}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.kicker{font:400 11px var(--font-m);color:var(--cement);letter-spacing:.08em;text-transform:uppercase}
+.word{font:400 34px/1 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
+.word b{font-weight:400;color:var(--act)}
+#nav{position:static;display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--ink);background:var(--surface);padding:0;gap:0}
+#nav a{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;color:var(--muted);text-decoration:none;border-radius:0;border-right:1px solid var(--line);text-transform:none;letter-spacing:0;font:inherit}
+#nav a:last-child{border-right:0}
+#nav a b{font:400 22px/1 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
+#nav a small{font:400 10px/1.3 var(--font-m);color:var(--muted)}
+#nav a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+#nav a[aria-current="page"] small{color:#4a4848}
+@media (min-width:720px){#nav a{flex-direction:column;padding:10px 14px}#nav a b{font-size:24px}}
+.btn{font:700 13px var(--font-m);border-radius:0;background:transparent;border:1px solid var(--line);color:var(--cement);min-height:40px}
+.btn:hover{border-color:var(--cement);color:var(--ink)}
+.btn.pri{font:400 17px var(--font-d);letter-spacing:.05em;text-transform:uppercase;background:var(--act);border-color:var(--act);color:var(--act-ink)}
+.btn.sm{font-size:12px;min-height:36px}
+.btn.pri.sm{font-size:15px}
+.btn.danger{color:var(--bad)}
+.in{border-radius:0;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-family:var(--font-b);font-weight:600}
+.in:focus{border-color:var(--act);outline:none}
+#q{background:var(--ink);color:var(--bg);border:2px solid var(--ink);height:52px}
+#q::placeholder{color:#6b6969}
+.fl{font:700 11px var(--font-m);letter-spacing:.1em;color:var(--cement)}
+.chip{font:700 12px var(--font-m);letter-spacing:.04em;text-transform:uppercase;border-radius:0;background:var(--surface);border:1px solid var(--line);color:var(--cement)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pill{font:700 10.5px var(--font-m);border-radius:0;background:var(--raise);color:var(--cement)}
+.pill.sold,.pill.good{background:var(--ink);color:var(--bg)}
+.pill.listed{background:var(--cement);color:var(--bg)}
+.pill.ready,.pill.stale,.pill.new{background:var(--act);color:var(--act-ink)}
+.pill.how-api{background:transparent;border:1px solid var(--cement);color:var(--cement)}
+.pill.how-fill{background:transparent;border:1px solid var(--act);color:var(--act-fg)}
+.note,.note.info,.note.good{background:var(--surface);border-left:4px solid var(--act);border-radius:0;color:var(--ink)}
+.note.info{border-left-color:var(--cement)} .note.good{border-left-color:var(--ink)}
+.note .ic,.note.info .ic,.note.good .ic{color:var(--cement)}
+.sec,.kpi,.card,.tcard,.verdict,.pcard{border-radius:0}
+.sec{background:var(--surface)}
+.kpi,.verdict{background:var(--surface) var(--asphalt)}
+.kpi b{font:400 clamp(1.5rem,7vw,2.2rem)/1 var(--font-d);letter-spacing:.01em}
+.pub{border:1px solid var(--line);border-left:4px solid var(--act)}
+.pcard{background:var(--bg)}
+.pcard.live{border-color:var(--ink)}
+.pname{font-family:var(--font-b);font-weight:800}
+.pic{background:var(--raise)}
+.pic img.stock,.ph img.stock{background:#fff}
+.sticker,.sticker.big{clip-path:none;border-radius:0;font:400 18px/1 var(--font-d);letter-spacing:.02em;padding:6px 9px;background:var(--tag);color:var(--tag-ink)}
+.sticker.big{font-size:28px;padding:8px 12px}
+.pic .sticker{right:0;bottom:0}
+.ring{background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--act) calc(var(--p)*1%),var(--line) 0);font:400 18px var(--font-d)}
+.mk{border-color:var(--act)}
+.irow.ok .mk{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.inum{font:400 11px var(--font-m)}
+.ilab{font-weight:800}
+.how span{background:var(--act);color:var(--act-ink);border-radius:0}
+.sico,.thead .sico.hot,.thead .sico.soon,.thead .sico.glut{border-radius:0;background:var(--raise);color:var(--cement)}
+.thead .sico.hot{background:var(--act);color:var(--act-ink)}
+.drop{border:2px dashed var(--line);border-radius:0}
+.drop .ic{color:var(--cement)}
+#toast{background:var(--ink);color:var(--bg);border-radius:0;font:700 13px var(--font-m)}
+.fee .trk i{background:var(--act)}
+.g-band{background:var(--ink)}
+.g-comp{background:var(--cement)}
+.legend b{font-family:var(--font-m)}
+.ph.add{border:2px dashed var(--line);border-radius:0}
+.strip .ph img{border-radius:0}
+.fchip{border-radius:0;background:var(--act-soft)}
+.pick{border-radius:0}
+.pick[aria-pressed="true"]{border-color:var(--act);background:var(--act-soft)}
+.empty .sico{border-radius:0}
 @media (prefers-reduced-motion:reduce){ .chev{transition:none} }
 </style>
 
@@ -290,12 +347,12 @@ input[type=range]{width:100%;accent-color:var(--act)}
 </svg>
 
 <header class="top"><div class="wrap">
-  <h1><span class="logo"><svg class="ic" width="18" height="18"><use href="#i-tag"/></svg></span>Stockroom</h1>
+  <h1 class="brand"><span class="kicker">/// Snap it. Price it. Flip it.</span><span class="word"><b>Garage</b></span></h1>
   <nav id="nav" aria-label="Sections">
-    <a href="#shelf" data-v="shelf"><svg class="ic" width="22" height="22"><use href="#i-box"/></svg>Stash</a>
-    <a href="#add" data-v="add" class="add"><span class="bub"><svg class="ic" width="20" height="20"><use href="#i-cam"/></svg></span>Add</a>
-    <a href="#trends" data-v="trends"><svg class="ic" width="22" height="22"><use href="#i-trend"/></svg>Heat</a>
-    <a href="#sites" data-v="sites"><svg class="ic" width="22" height="22"><use href="#i-store"/></svg>Accounts</a>
+    <a href="#shelf" data-v="shelf"><b>Stash</b><small>what you're flipping</small></a>
+    <a href="#add" data-v="add"><b>Add</b><small>snap it · type it</small></a>
+    <a href="#trends" data-v="trends"><b>Heat</b><small>heat · bricks</small></a>
+    <a href="#sites" data-v="sites"><b>Sites</b><small>accounts · fees</small></a>
   </nav>
 </div></header>
 
@@ -306,7 +363,7 @@ input[type=range]{width:100%;accent-color:var(--act)}
     <div id="chips" class="chips"></div>
     <div id="shelfnote" class="note" hidden></div>
     <div id="list"></div>
-    <div class="row"><button id="csv" class="btn sm" hidden></button><a class="btn sm" href="#import"><svg class="ic" width="16" height="16"><use href="#i-shoe"/></svg>Import from Sole Index</a></div>
+    <div class="row"><a id="sheet-link" class="btn sm pri" target="_blank" rel="noopener" hidden>Garage Log ↗</a><span id="sheet-status" class="small muted"></span><button id="csv" class="btn sm" hidden></button><a class="btn sm" href="#import"><svg class="ic" width="16" height="16"><use href="#i-shoe"/></svg>Import from Sole Index</a></div>
   </section>
 
   <section id="v-add" class="stack" hidden>
@@ -374,46 +431,47 @@ input[type=range]{width:100%;accent-color:var(--act)}
 
 /* ---------- selling sites. Fees checked Nov 29, 2026. ---------- */
 const FEES_CHECKED = "Nov 29, 2026";
-/* how: "api" = official account connection possible, "fill" = Stockroom Autofill fills the sell form, "app" = phone app only */
+/* how: "api" = official account connection possible, "fill" = Garage Autofill fills the sell form, "app" = phone app only */
+const isKicks = it => !!it && (/sneaker|shoe/i.test(str(it.category)) || !!it.soleIndex);
 const SITES = {
-  ebay: { name: "eBay", short: "eBay", color: "var(--s1)", open: "https://www.ebay.com/sl/sell", how: "api",
+  ebay: { name: "eBay", short: "eBay", color: "var(--s1)", open: "https://www.ebay.com/sl/sell", how: "api", mine: "https://www.ebay.com/sh/lst/active", orders: "https://www.ebay.com/sh/ord",
     find: q => "https://www.ebay.com/sch/i.html?_nkw=" + q + "&LH_Sold=1&LH_Complete=1", findLabel: "eBay sold",
-    fee: p => p * 0.136 + (p > 10 ? 0.40 : 0.30), feeText: "13.6% + $0.40" },
-  fb: { name: "Facebook Marketplace", short: "Facebook", color: "var(--s2)", open: "https://www.facebook.com/marketplace/create/item", how: "fill",
+    fee: (p, it) => isKicks(it) && p >= 150 ? p * 0.08 : p * 0.136 + (p > 10 ? 0.40 : 0.30), feeText: "13.6% + $0.40. Sneakers $150+: 8%" },
+  fb: { name: "Facebook Marketplace", short: "Facebook", color: "var(--s2)", open: "https://www.facebook.com/marketplace/create/item", how: "fill", mine: "https://www.facebook.com/marketplace/you/selling",
     find: q => "https://www.facebook.com/marketplace/search/?query=" + q, findLabel: "Facebook",
     fee: () => 0, feeShip: p => Math.max(0.80, p * 0.10), feeHint: "local", feeText: "Free local, 10% shipped" },
-  stockx: { name: "StockX", short: "StockX", color: "var(--s7)", open: "https://stockx.com/sell", how: "api",
+  stockx: { name: "StockX", short: "StockX", color: "var(--s7)", open: "https://stockx.com/sell", how: "api", mine: "https://stockx.com/selling",
     find: q => "https://stockx.com/search?s=" + q, findLabel: "StockX",
     fee: p => Math.max(5, p * 0.09) + p * 0.03, feeText: "9% (min $5) + 3%, + $5 label" },
-  goat: { name: "GOAT", short: "GOAT", color: "var(--s8)", open: "https://www.goat.com/", how: "app",
+  goat: { name: "GOAT", short: "GOAT", color: "var(--s8)", open: "https://www.goat.com/", how: "app", mine: "https://sell.alias.org/login",
     find: q => "https://www.goat.com/search?query=" + q, findLabel: "GOAT",
     fee: p => { const net = p - p * 0.095 - 5; return p * 0.095 + 5 + Math.max(0, net) * 0.029; }, feeText: "9.5% + $5, 2.9% cash-out" },
-  grailed: { name: "Grailed", short: "Grailed", color: "var(--s6)", open: "https://www.grailed.com/sell/new", how: "fill",
+  grailed: { name: "Grailed", short: "Grailed", color: "var(--s6)", open: "https://www.grailed.com/sell/new", how: "fill", mine: "https://www.grailed.com/sell/for-sale",
     find: q => "https://www.grailed.com/shop?query=" + q, findLabel: "Grailed",
     fee: p => (p >= 120 ? p * 0.09 : Math.max(1.99, p * 0.06)) + p * 0.0349 + 0.49, feeText: "9% ($120+) or 6%, + processing" },
-  whatnot: { name: "Whatnot", short: "Whatnot", color: "var(--s5)", open: "https://www.whatnot.com/sell", how: "api",
+  whatnot: { name: "Whatnot", short: "Whatnot", color: "var(--s5)", open: "https://www.whatnot.com/dashboard/inventory/new", how: "api", mine: "https://www.whatnot.com/dashboard/inventory",
     fee: p => p * 0.08 + p * 0.029 + 0.30, feeText: "8% + 2.9% + $0.30 (5% on electronics)" },
-  depop: { name: "Depop", short: "Depop", color: "var(--s5)", open: "https://www.depop.com/products/create/", how: "fill",
+  depop: { name: "Depop", short: "Depop", color: "var(--s5)", open: "https://www.depop.com/products/create/", how: "fill", mine: "https://www.depop.com/sellinghub/",
     find: q => "https://www.depop.com/search/?q=" + q, findLabel: "Depop",
     fee: p => p * 0.033 + 0.45, feeText: "No selling fee, ~3.3% + $0.45 processing" },
-  mercari: { name: "Mercari", short: "Mercari", color: "var(--s3)", open: "https://www.mercari.com/sell/", how: "fill",
+  mercari: { name: "Mercari", short: "Mercari", color: "var(--s3)", open: "https://www.mercari.com/sell/", how: "fill", mine: "https://www.mercari.com/mypage/listings/active/",
     find: q => "https://www.mercari.com/search/?keyword=" + q, findLabel: "Mercari",
     fee: p => p * 0.10, feeText: "10%" },
-  vinted: { name: "Vinted", short: "Vinted", color: "var(--s3)", open: "https://www.vinted.com/items/new", how: "fill",
+  vinted: { name: "Vinted", short: "Vinted", color: "var(--s3)", open: "https://www.vinted.com/items/new", how: "fill", orders: "https://www.vinted.com/my_orders?type=sold",
     fee: () => 0, feeText: "Free for sellers" },
   offerup: { name: "OfferUp", short: "OfferUp", color: "var(--s2)", open: "https://offerup.com/", how: "app",
-    fee: () => 0, feeShip: p => p * 0.129, feeHint: "local", feeText: "Free local, ~12.9% shipped" },
+    fee: () => 0, feeHint: "local", feeText: "Free. Local pickup only" },
   swappa: { name: "Swappa", short: "Swappa", color: "var(--s1)", open: "https://swappa.com/sell", how: "fill",
     fee: p => p * 0.03 + p * 0.0349 + 0.49, feeText: "3% + PayPal 3.49% + $0.49" },
   poshmark: { name: "Poshmark", short: "Poshmark", color: "var(--s4)", open: "https://poshmark.com/create-listing", how: "fill",
     find: q => "https://poshmark.com/search?query=" + q + "&availability=sold_out", findLabel: "Poshmark sold",
     fee: p => p < 15 ? 2.95 : p * 0.20, feeText: "20% ($2.95 under $15)" },
-  craigslist: { name: "Craigslist", short: "Craigslist", color: "var(--muted)", open: "https://post.craigslist.org/", how: "fill",
+  craigslist: { name: "Craigslist", short: "Craigslist", color: "var(--muted)", open: "https://post.craigslist.org/", how: "fill", mine: "https://accounts.craigslist.org/login/home",
     fee: () => 0, feeText: "Free" },
 };
 const HOW = {
   api: { label: "Can connect", tip: "Official account connection" },
-  fill: { label: "Autofill", tip: "Stockroom Autofill fills the form on your computer" },
+  fill: { label: "Autofill", tip: "Garage Autofill fills the form on your computer" },
   app: { label: "App", tip: "Sell in their phone app. Listing text is copied for you." },
 };
 const DEFAULT_ON = { ebay: true, fb: true };
@@ -657,7 +715,7 @@ function renderDash() {
   const stale = base.filter(i => isStale(i) && dropTo(i));
   if (stale.length) dash.append(h("button", { class: "note", type: "button", style: "border:0;font:inherit;text-align:left;cursor:pointer;width:100%", onclick: () => { S.filter = "stale"; renderShelf(); } },
     ic("clock", 18), h("span", { class: "grow" }, h("strong", null, stale.length + (stale.length === 1 ? " item has" : " items have") + " sat " + STALE_DAYS + "+ days. "), "Tap to drop prices."), ic("chev", 16)));
-  const parts = [["To post", n.todo, "var(--s2)"], ["Listed", n.listed, "var(--s1)"], ["Sold", n.sold, "var(--s3)"]];
+  const parts = [["To post", n.todo, "var(--act)"], ["Listed", n.listed, "var(--cement)"], ["Sold", n.sold, "var(--ink)"]];
   const total = n.todo + n.listed + n.sold;
   const pipe = h("div", { class: "pipe", role: "img", "aria-label": parts.map(p => p[1] + " " + p[0].toLowerCase()).join(", ") });
   for (const [label, count, color] of parts) if (count) pipe.append(h("i", { style: "flex:" + count + ";background:" + color, title: label + ": " + count }));
@@ -703,7 +761,7 @@ function renderShelf() {
   const typed = S.q.trim();
   if (!S.items.length && !(typed && S.loaded)) {
     list.append(h("div", { class: "empty" },
-      h("span", { class: "sico", style: "width:64px;height:64px;border-radius:20px" }, ic("cam", 32)),
+      h("span", { class: "sico", style: "width:64px;height:64px;border-radius:0" }, ic("cam", 32)),
       h("h2", null, S.loaded ? "Stash is empty" : "Loading your stash…"),
       S.loaded && h("p", null, "Snap it or type it. Claude writes the listing and prices it."),
       S.loaded && h("a", { class: "btn pri", href: "#add" }, ic("cam", 18), "Add your first item"),
@@ -712,7 +770,7 @@ function renderShelf() {
   }
   if (!rows.length) {
     list.append(typed
-      ? h("div", { class: "empty" }, h("span", { class: "sico", style: "width:56px;height:56px;border-radius:18px" }, ic("tag", 28)),
+      ? h("div", { class: "empty" }, h("span", { class: "sico", style: "width:56px;height:56px;border-radius:0" }, ic("tag", 28)),
           h("h2", null, "Not in your stash"),
           h("button", { class: "btn pri", type: "button", onclick: () => quickAdd(typed, true) }, ic("spark", 18), "Add \u201c" + typed + "\u201d"),
           h("button", { class: "btn sm", type: "button", onclick: () => quickAdd(typed, false) }, ic("cam", 16), "Add photos first"))
@@ -920,7 +978,7 @@ function keepOn(k, price) {
   const si = cur && cur.soleIndex && Array.isArray(cur.soleIndex.payouts) ? cur.soleIndex.payouts : [];
   const hit = si.find(p => str(p && p.platform).toLowerCase().startsWith(site.short.toLowerCase()) && num(p && p.sell) === price);
   if (hit && num(hit.payout) != null) return num(hit.payout);
-  return Math.max(0, price - site.fee(price));
+  return Math.max(0, price - site.fee(price, cur));
 }
 function b64url(obj) {
   const bytes = new TextEncoder().encode(JSON.stringify(obj));
@@ -929,9 +987,10 @@ function b64url(obj) {
 }
 function publishUrl(k) {
   const site = SITES[k];
-  const payload = { v: 1, site: k, title: str(cur.title), description: listingText(cur, k), price: cur.price || null, brand: str(cur.brand),
+  const eb = k === "ebay" && S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? S.cfg.ebay : null;
+  const payload = { k: eb ? str(eb.key) : undefined, sku: eb ? "GR-" + String(curId || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40) : undefined, v: 1, site: k, title: str(cur.title), description: listingText(cur, k), price: cur.price || null, brand: str(cur.brand),
     model: str(cur.model), size: str(cur.size), color: str(cur.color), condition: str(cur.condition), category: str(cur.category), at: Date.now() };
-  return site.open + "#stockroom=" + b64url(payload);
+  return (eb ? httpsOnly(eb.url) + "/ebay.html" : site.open) + "#garage=" + b64url(payload);
 }
 
 let pubWait = null;
@@ -1083,7 +1142,7 @@ function renderSheet() {
       const site = SITES[k], p = cur.posts[k] || {}, isLive = !!p.on;
       const keep = keepOn(k, price);
       const btn = isLive
-        ? h("a", { class: "btn sm", href: httpsOnly(p.url) || site.open, target: "_blank", rel: "noopener" }, "View", ic("out", 14))
+        ? h("a", { class: "btn sm", href: httpsOnly(p.url) || site.mine || site.open, target: "_blank", rel: "noopener" }, httpsOnly(p.url) || !site.mine ? "View" : "My listings", ic("out", 14))
         : h("a", { class: "btn pri pbtn", href: publishUrl(k), target: "_blank", rel: "noopener", onclick: e => {
             e.currentTarget.href = publishUrl(k);
             copy(listingText(cur, k), site.how === "fill" ? "Opening " + site.short + ". Autofill fills it in. Text copied too." : "Listing copied. Paste it on " + site.short + ".", "Opening " + site.short + ".");
@@ -1094,7 +1153,7 @@ function renderSheet() {
           h("div", { class: "pinfo" },
             h("div", { class: "prow" }, dot(k), h("span", { class: "pname" }, site.name)),
             h("div", { class: "prow" },
-              isLive ? h("span", { class: "pill sold" }, ic("check", 12), "Live " + daysSince(p.at) + "d") : h("span", { class: "pill how-" + site.how }, HOW[site.how].label),
+              isLive ? h("span", { class: "pill sold" }, ic("check", 12), "Live " + daysSince(p.at) + "d") : h("span", { class: "pill how-" + site.how }, k === "ebay" && S.cfg.ebay ? "Direct to eBay" : HOW[site.how].label),
               keep != null ? h("span", { class: "pkeep mono" }, money(Math.round(keep))) : null)),
           btn));
       if (pubWait === k && !isLive) {
@@ -1122,7 +1181,7 @@ function renderSheet() {
         S.cfg.sites = { ...S.cfg.sites, [k]: true }; drawPub();
         if (S.db) { try { await S.db.doc("config/app").set({ sites: S.cfg.sites, updatedAt: nowISO() }); } catch { /* stays on for this visit */ } }
       } }, "+ " + SITES[k].short)))));
-    pub.append(h("p", { class: "fh" }, "On your computer, Stockroom Autofill fills in each site's form. ", h("a", { href: "https://kriskoivisto.github.io/stockroom/autofill.html", target: "_blank", rel: "noopener" }, "Get it"), ". On your phone, the listing is copied so you just paste."));
+    pub.append(h("p", { class: "fh" }, "On your computer, Garage Autofill fills in each site's form. ", h("a", { href: "https://kriskoivisto.github.io/stockroom/autofill.html", target: "_blank", rel: "noopener" }, "Get it"), ". On your phone, the listing is copied so you just paste."));
 
     /* sold */
     const soldBox = h("div", { class: "stack", id: "it-sold" });
@@ -1135,7 +1194,10 @@ function renderSheet() {
         h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn sm", type: "button", onclick: () => {
           const patch = {}; for (const k of still) { cur.posts[k] = { ...cur.posts[k], on: false }; patch[k] = { on: false }; }
           queueSave({ posts: patch }); drawPub();
-        } }, ic("check", 16), "Done, pulled everywhere"))));
+        } }, ic("check", 16), "Done, pulled everywhere"),
+          still.map(k => h("a", { class: "btn sm", href: httpsOnly(cur.posts[k].url) || SITES[k].mine || SITES[k].open, target: "_blank", rel: "noopener" }, dot(k), "Open " + SITES[k].short, ic("out", 14))))));
+      const sold2 = SITES[s2.site], shipUrl = sold2 && (sold2.orders || httpsOnly((cur.posts[s2.site] || {}).url) || sold2.mine);
+      if (shipUrl) soldBox.append(h("div", { class: "row" }, h("a", { class: "btn sm", href: shipUrl, target: "_blank", rel: "noopener" }, dot(s2.site), "Open " + sold2.short + " to ship it", ic("out", 14))));
       soldBox.append(h("div", { class: "row" }, confirmBtn("Undo sold", "Back on the shelf?", () => { set("sold", null); drawPub(); paint(); })));
     } else {
       const where = h("select", { class: "in", id: "sold-site" }, Object.keys(SITES).map(k => h("option", { value: k }, SITES[k].name)), h("option", { value: "other" }, "In person / other"));
@@ -1148,7 +1210,7 @@ function renderSheet() {
         h("label", { class: "f" }, h("span", { class: "fl" }, "Shipping paid"), ship)),
         h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => {
           const pr = num(sp.value); if (pr == null) { toast("Put in what it sold for."); return; }
-          const site = where.value, fee = SITES[site] ? Math.round(SITES[site].fee(pr) * 100) / 100 : 0;
+          const site = where.value, fee = SITES[site] ? Math.round(SITES[site].fee(pr, cur) * 100) / 100 : 0;
           set("sold", { price: pr, site, ship: num(ship.value) || 0, fee, at: nowISO() }); drawPub(); paint();
         } }, ic("cash", 16), "Mark sold")));
     }
@@ -1234,7 +1296,7 @@ function priceBlock() {
     if (cur.floor) gauge.append(h("div", { class: "g-floor", style: "left:" + lab(cur.floor) }, h("span", null, "low " + money(cur.floor))));
     if (cur.price) gauge.append(h("div", { class: "g-ask", style: "left:" + lab(cur.price) }, h("span", null, money(cur.price))));
     gauge.setAttribute("aria-label", [cur.price && "Asking " + money(cur.price), est && "range " + money(est.low) + " to " + money(est.high)].filter(Boolean).join(", "));
-    if (est) gl.append(h("span", null, h("i", { class: "dot", style: "background:var(--good);border-radius:3px;width:16px;height:6px" }), /sole index/i.test(str(est.note)) ? "Sole Index" : "Claude's guess", h("b", null, money(est.low) + "–" + money(est.high))));
+    if (est) gl.append(h("span", null, h("i", { class: "dot", style: "background:var(--good);border-radius:0;width:16px;height:6px" }), /sole index/i.test(str(est.note)) ? "Sole Index" : "Claude's guess", h("b", null, money(est.low) + "–" + money(est.high))));
     if (cur.comps.length) gl.append(h("span", null, h("i", { class: "dot", style: "background:var(--s1)" }), "Prices seen", h("b", null, cur.comps.length)));
   };
   drawGauge();
@@ -1371,7 +1433,7 @@ function parseExport(text) {
   }
   if (!d || typeof d !== "object" || Array.isArray(d)) return { error: "That isn't a Sole Index export. In Sole Index, open MINE, tap COPY, then paste here." };
   if (d.format !== SI_FORMAT) return { error: "That JSON isn't from Sole Index's COPY button. Copy it again from the MINE tab." };
-  if (d.version !== 1) return { error: "This export is version " + str(d.version) + ". Stockroom reads version 1, so Stockroom needs an update first." };
+  if (d.version !== 1) return { error: "This export is version " + str(d.version) + ". Garage reads version 1, so Garage needs an update first." };
   const byKey = new Map();
   for (const x of Array.isArray(d.items) ? d.items : []) {
     if (!x || typeof x !== "object") continue;
@@ -1511,6 +1573,52 @@ $("#imp-file").addEventListener("change", async e => {
   catch { impStatus("Couldn't open that file. Try COPY in Sole Index instead.", ""); }
 });
 
+/* ---------- Garage Log (Google Sheet) ---------- */
+const SHEET = { mcp: null, timer: null, busy: false, again: false, at: "", err: "" };
+function sheetUi() {
+  const sh = S.cfg.sheet && /^[A-Za-z0-9_-]{20,}$/.test(str(S.cfg.sheet.id)) ? S.cfg.sheet : null;
+  const link = $("#sheet-link"), st = $("#sheet-status");
+  link.hidden = !sh; if (sh) link.href = "https://docs.google.com/spreadsheets/d/" + sh.id + "/edit";
+  st.textContent = !sh || !SHEET.mcp ? "" : SHEET.err ? SHEET.err : SHEET.busy ? "Syncing sheet…" : SHEET.at ? "Sheet synced " + new Date(SHEET.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+  if (SHEET.err && !$("#sheet-retry")) st.append(" ", h("button", { class: "btn sm", id: "sheet-retry", type: "button", onclick: () => syncSheet(true) }, "Sync now"));
+}
+function sheetRows() {
+  const keys = Object.keys(SITES);
+  const head = ["Item", "Brand", "Style code / model", "Size", "Condition", "Status", "Paid ($)", "Asking ($)", ...keys.map(k => SITES[k].short),
+    "Live on", "Sold for ($)", "Sold on", "Fees ($)", "Profit ($)", "Added", "Garage ID"];
+  const items = S.items.filter(i => !i.example).slice().sort((a, b) => str(a.createdAt).localeCompare(str(b.createdAt)));
+  const rows = items.map((it, n) => {
+    const r = n + 2, sold = it.sold || null;
+    return [str(it.title) || "Untitled item", str(it.brand), str(it.model), str(it.size), str(it.condition), STATUS_LABEL[statusOf(it)],
+      it.cost ?? "", it.price ?? "", ...keys.map(k => !!(it.posts && it.posts[k] && it.posts[k].on)),
+      `=IF(A${r}="","",COUNTIF(I${r}:U${r},TRUE))`, sold ? sold.price ?? "" : "", sold ? siteName(sold.site) : "", sold ? sold.fee ?? "" : "",
+      `=IF(W${r}="","",W${r}-Y${r}-G${r})`, str(it.createdAt).slice(0, 10), it.id];
+  });
+  const blank = head.map(() => "");
+  const pad = Math.max(0, (SHEET.last || rows.length + 25) - rows.length);
+  SHEET.last = rows.length;
+  return [head, ...rows, ...Array.from({ length: pad }, () => blank.slice())];
+}
+async function syncSheet(now) {
+  const sh = S.cfg.sheet;
+  if (!SHEET.mcp || !sh || !sh.id || !S.loaded) return;
+  if (SHEET.busy) { SHEET.again = true; return; }
+  clearTimeout(SHEET.timer);
+  if (!now) { SHEET.timer = setTimeout(() => syncSheet(true), 4000); return; }
+  SHEET.busy = true; SHEET.err = ""; sheetUi();
+  try {
+    const values = sheetRows();
+    await SHEET.mcp.callTool("Google Sheets", "update_values", { spreadsheetId: sh.id, range: "Items!A1:AB" + values.length, values }, { cache: false });
+    SHEET.at = nowISO();
+  } catch (e) {
+    const c = e && e.code;
+    SHEET.err = c === "approval_required" ? "Sheet sync needs your OK." : c === "server_not_connected" || c === "needs_reauth" ? "Connect Google Sheets in Claude settings to sync." : c === "not_in_manifest" ? "Sheet sync is off for this page." : "Sheet didn't sync.";
+  } finally {
+    SHEET.busy = false; sheetUi();
+    if (SHEET.again) { SHEET.again = false; syncSheet(false); }
+  }
+}
+
 /* ---------- trends ---------- */
 function renderTrends() {
   const v = $("#v-trends"); v.replaceChildren();
@@ -1539,7 +1647,7 @@ function renderTrends() {
 
 /* ---------- sites ---------- */
 function renderSites() {
-  const v = $("#v-sites"); v.replaceChildren(h("h2", null, "Your selling accounts"));
+  const v = $("#v-sites"); v.replaceChildren(h("h2", null, "Sites"));
 
   /* connections */
   const conn = h("div", { class: "sec" }, h("h3", { class: "caps" }, "Connections"));
@@ -1547,12 +1655,14 @@ function renderSites() {
   const pill = (cls, t) => h("span", { class: "pill " + cls }, t);
   const ext = h("a", { class: "btn sm pri", href: "https://kriskoivisto.github.io/stockroom/autofill.html", target: "_blank", rel: "noopener" }, "Get Autofill", ic("out", 14));
   conn.append(
-    line("ebay", pill("how-api", "Official"), h("a", { class: "btn sm", href: "https://developer.ebay.com/develop/guides/sell/get-started-with-ebay-apis", target: "_blank", rel: "noopener" }, "Waiting on your eBay dev account", ic("out", 14))),
+    line("ebay", pill("how-api", "Official"), S.cfg.ebay && httpsOnly(S.cfg.ebay.url)
+      ? h("a", { class: "btn sm pri", href: httpsOnly(S.cfg.ebay.url) + "/api/ebay/connect?key=" + encodeURIComponent(str(S.cfg.ebay.key)), target: "_blank", rel: "noopener" }, "Connect eBay", ic("out", 14))
+      : h("span", { class: "small muted" }, "Setting up")),
     line("stockx", pill("how-api", "Official, by approval"), h("a", { class: "btn sm", href: "https://developer.stockx.com/portal/api-introduction", target: "_blank", rel: "noopener" }, "Apply", ic("out", 14))),
     line("whatnot", pill("how-api", "Seller API preview"), h("a", { class: "btn sm", href: "https://developers.whatnot.com/", target: "_blank", rel: "noopener" }, "Apply", ic("out", 14))),
     h("div", { class: "site" }, h("div", { class: "row" }, h("span", { class: "grow" }, h("strong", null, "Autofill sites"), h("span", { class: "small muted", style: "display:block" },
       ["fb", "depop", "mercari", "grailed", "vinted", "swappa", "poshmark", "craigslist"].map(k => SITES[k].short).join(" · "),
-      ". No official door for personal accounts, so Stockroom Autofill fills the form in your logged-in Chrome. You hit Post.")), ext)),
+      ". No official door for personal accounts, so Garage Autofill fills the form in your logged-in Chrome. You hit Post.")), ext)),
     h("div", { class: "site" }, h("span", { class: "small muted" }, h("strong", null, "App only: "), "GOAT, OfferUp. Publish copies the listing, you paste in their app.")));
   v.append(conn);
 
@@ -1602,7 +1712,8 @@ route(); renderShelf();
   const c = window.claude;
   if (!c || !c.use) { S.loaded = true; S.dead = "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
   const use = n => c.use(n).catch(() => null);
-  const [db, assets, sample, downloads] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads")]);
+  const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
+  SHEET.mcp = mcp;
   Object.assign(S, { db, assets, sample, downloads });
   if (sample) { try { const lim = await sample.limits(); S.maxImages = lim && lim.images ? lim.images.maxCount : 0; } catch { S.maxImages = 0; } }
   $("#add-ai").hidden = !sample;
@@ -1614,10 +1725,13 @@ route(); renderShelf();
     else if (S.items.length) S.loaded = true;
     renderShelf(); if (!$("#v-trends").hidden) renderTrends();
     if (imp.rows.length && !imp.busy) drawImport();
+    if (!snap.metadata.hasPendingWrites) syncSheet(false);
   }, () => { clearTimeout(slowTimer); S.loaded = true; S.dead = "Lost the connection to your inventory. Reopen the page to try again."; renderShelf(); });
   db.doc("config/app").onSnapshot(snap => {
     const d = snap.exists ? snap.data() : null;
-    S.cfg = { sites: { ...DEFAULT_ON, ...((d && d.sites) || {}) } };
+    S.cfg = { sites: { ...DEFAULT_ON, ...((d && d.sites) || {}) }, ebay: d && d.ebay && typeof d.ebay === "object" ? d.ebay : null,
+      sheet: d && d.sheet && typeof d.sheet === "object" ? d.sheet : null };
+    sheetUi(); syncSheet(false);
     if (!$("#v-sites").hidden) renderSites();
   }, () => {});
   db.doc("stock/images").onSnapshot(snap => {

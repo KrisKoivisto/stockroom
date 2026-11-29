@@ -1,5 +1,5 @@
-// Stockroom's eBay connector. One person's tool: Kris's own eBay account only.
-// Env: EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, EBAY_RUNAME, STOCKROOM_KEY, EBAY_ZIP, EBAY_SHIP (flat USD, 0 = free)
+// Garage's eBay connector. One person's tool: Kris's own eBay account only.
+// Env: EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, EBAY_RUNAME, GARAGE_KEY, EBAY_ZIP, EBAY_SHIP (flat USD, 0 = free)
 import { getStore } from "@netlify/blobs";
 
 export const config = { path: "/api/ebay/:action" };
@@ -65,14 +65,14 @@ async function ensureSetup() {
   const s = store();
   try { await call("POST", "/sell/account/v1/program/opt_in", { programType: "SELLING_POLICY_MANAGEMENT" }); } catch (e) { /* already opted in */ }
   const zip = env("EBAY_ZIP") || "97201";
-  const loc = "stockroom-home";
+  const loc = "garage-home";
   const have = await call("GET", "/sell/inventory/v1/location/" + loc, undefined, { ok404: true });
   if (have.status === 404) await call("POST", "/sell/inventory/v1/location/" + loc, {
     location: { address: { postalCode: zip, country: "US" } }, locationTypes: ["WAREHOUSE"], merchantLocationStatus: "ENABLED", name: "Home" });
   const pick = async (kind, listKey) => {
     const r = await call("GET", `/sell/account/v1/${kind}?marketplace_id=${MKT}`);
     const list = (r.data && r.data[listKey]) || [];
-    return (list.find(p => /stockroom/i.test(p.name)) || list[0] || {})[kind.replace("_policy", "PolicyId").replace(/_(\w)/g, (_, c) => c.toUpperCase())] || null;
+    return (list.find(p => /garage/i.test(p.name)) || list[0] || {})[kind.replace("_policy", "PolicyId").replace(/_(\w)/g, (_, c) => c.toUpperCase())] || null;
   };
   let fulfillment = await pick("fulfillment_policy", "fulfillmentPolicies");
   let payment = await pick("payment_policy", "paymentPolicies");
@@ -80,13 +80,13 @@ async function ensureSetup() {
   const cats = [{ name: "ALL_EXCLUDING_MOTORS_VEHICLES" }];
   if (!fulfillment) {
     const cost = Number(env("EBAY_SHIP") || "0");
-    const r = await call("POST", "/sell/account/v1/fulfillment_policy", { name: "Stockroom shipping", marketplaceId: MKT, categoryTypes: cats, handlingTime: { value: 2, unit: "DAY" },
+    const r = await call("POST", "/sell/account/v1/fulfillment_policy", { name: "Garage shipping", marketplaceId: MKT, categoryTypes: cats, handlingTime: { value: 2, unit: "DAY" },
       shippingOptions: [{ optionType: "DOMESTIC", costType: "FLAT_RATE", shippingServices: [{ sortOrder: 1, shippingCarrierCode: "USPS", shippingServiceCode: "USPSPriority",
         freeShipping: cost === 0, shippingCost: { value: cost.toFixed(2), currency: "USD" } }] }] });
     fulfillment = r.data.fulfillmentPolicyId;
   }
-  if (!payment) payment = (await call("POST", "/sell/account/v1/payment_policy", { name: "Stockroom payment", marketplaceId: MKT, categoryTypes: cats, immediatePay: true })).data.paymentPolicyId;
-  if (!ret) ret = (await call("POST", "/sell/account/v1/return_policy", { name: "Stockroom returns", marketplaceId: MKT, categoryTypes: cats, returnsAccepted: true,
+  if (!payment) payment = (await call("POST", "/sell/account/v1/payment_policy", { name: "Garage payment", marketplaceId: MKT, categoryTypes: cats, immediatePay: true })).data.paymentPolicyId;
+  if (!ret) ret = (await call("POST", "/sell/account/v1/return_policy", { name: "Garage returns", marketplaceId: MKT, categoryTypes: cats, returnsAccepted: true,
     returnPeriod: { value: 30, unit: "DAY" }, returnShippingCostPayer: "BUYER", refundMethod: "MONEY_BACK" })).data.returnPolicyId;
   const setup = { location: loc, fulfillment, payment, ret, at: new Date().toISOString() };
   await s.setJSON("setup", setup);
@@ -113,7 +113,7 @@ async function uploadImage(req) {
 
 async function publish(b) {
   const setup = (await store().get("setup", { type: "json" })) || await ensureSetup();
-  const sku = String(b.sku || ("SR-" + Date.now())).replace(/[^A-Za-z0-9-_]/g, "").slice(0, 50);
+  const sku = String(b.sku || ("GR-" + Date.now())).replace(/[^A-Za-z0-9-_]/g, "").slice(0, 50);
   const price = Number(b.price);
   if (!b.title || !(price > 0) || !b.categoryId || !(b.imageUrls || []).length) throw Object.assign(new Error("Need a title, price, category and at least one photo."), { code: 400 });
   const condition = COND[b.conditionId] || b.condition || "USED_EXCELLENT";
@@ -140,24 +140,24 @@ async function publish(b) {
 export default async (req, context) => {
   const action = context.params.action;
   const url = new URL(req.url);
-  const key = req.headers.get("x-stockroom-key") || url.searchParams.get("key") || "";
-  const authed = env("STOCKROOM_KEY") && key === env("STOCKROOM_KEY");
+  const key = req.headers.get("x-garage-key") || url.searchParams.get("key") || "";
+  const authed = env("GARAGE_KEY") && key === env("GARAGE_KEY");
   try {
     if (action === "connect") {
-      if (!authed) return page("Stockroom", "<h1>Wrong link</h1><p class=m>Open Connect eBay from Stockroom.</p>", 403);
+      if (!authed) return page("Garage", "<h1>Wrong link</h1><p class=m>Open Connect eBay from Garage.</p>", 403);
       const u = new URL("https://auth.ebay.com/oauth2/authorize");
       u.search = new URLSearchParams({ client_id: env("EBAY_CLIENT_ID"), response_type: "code", redirect_uri: env("EBAY_RUNAME"), scope: SCOPES, state: key, prompt: "login" }).toString();
       return Response.redirect(u.toString(), 302);
     }
     if (action === "callback") {
-      if (url.searchParams.get("state") !== env("STOCKROOM_KEY")) return page("Stockroom", "<h1>Link expired</h1><p class=m>Start again from Connect eBay.</p>", 403);
+      if (url.searchParams.get("state") !== env("GARAGE_KEY")) return page("Garage", "<h1>Link expired</h1><p class=m>Start again from Connect eBay.</p>", 403);
       const code = url.searchParams.get("code");
-      if (!code) return page("Stockroom", "<h1>Not connected</h1><p class=m>eBay didn't send a sign-in code. Try Connect eBay again.</p>", 400);
+      if (!code) return page("Garage", "<h1>Not connected</h1><p class=m>eBay didn't send a sign-in code. Try Connect eBay again.</p>", 400);
       const d = await tokenReq({ grant_type: "authorization_code", code, redirect_uri: env("EBAY_RUNAME") });
       await store().setJSON("tokens", { access: d.access_token, exp: Date.now() + d.expires_in * 1000, refresh: d.refresh_token, refreshExp: Date.now() + (d.refresh_token_expires_in || 0) * 1000, at: new Date().toISOString() });
       let note = "";
       try { await ensureSetup(); } catch (e) { note = "<p class=m>Heads up: " + esc(e.message) + "</p>"; }
-      return page("eBay connected", "<h1>eBay connected ✓</h1><p>Stockroom can post to your eBay account now. Close this and hit Publish on any item.</p>" + note);
+      return page("eBay connected", "<h1>eBay connected ✓</h1><p>Garage can post to your eBay account now. Close this and hit Publish on any item.</p>" + note);
     }
     if (!authed) return json({ error: "Not allowed." }, 403);
     if (action === "status") {
