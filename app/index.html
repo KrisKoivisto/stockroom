@@ -1583,16 +1583,19 @@ function sheetUi() {
   if (SHEET.err && !$("#sheet-retry")) st.append(" ", h("button", { class: "btn sm", id: "sheet-retry", type: "button", onclick: () => syncSheet(true) }, "Sync now"));
 }
 function sheetRows() {
-  const keys = Object.keys(SITES);
-  const head = ["Item", "Brand", "Style code / model", "Size", "Condition", "Status", "Paid ($)", "Asking ($)", ...keys.map(k => SITES[k].short),
+  // Quick grab first: Item, then the big three sites, then the rest of the item, then the other sites.
+  const TOP = ["ebay", "fb", "stockx"], rest = Object.keys(SITES).filter(k => !TOP.includes(k));
+  const label = k => k === "fb" ? "Marketplace" : SITES[k].short;
+  const on = (it, k) => !!(it.posts && it.posts[k] && it.posts[k].on);
+  const head = ["Item", ...TOP.map(label), "Status", "Asking ($)", "Size", "Condition", "Brand", "Style code / model", "Paid ($)", ...rest.map(label),
     "Live on", "Sold for ($)", "Sold on", "Fees ($)", "Profit ($)", "Added", "Garage ID"];
   const items = S.items.filter(i => !i.example).slice().sort((a, b) => str(a.createdAt).localeCompare(str(b.createdAt)));
   const rows = items.map((it, n) => {
     const r = n + 2, sold = it.sold || null;
-    return [str(it.title) || "Untitled item", str(it.brand), str(it.model), str(it.size), str(it.condition), STATUS_LABEL[statusOf(it)],
-      it.cost ?? "", it.price ?? "", ...keys.map(k => !!(it.posts && it.posts[k] && it.posts[k].on)),
-      `=IF(A${r}="","",COUNTIF(I${r}:U${r},TRUE))`, sold ? sold.price ?? "" : "", sold ? siteName(sold.site) : "", sold ? sold.fee ?? "" : "",
-      `=IF(W${r}="","",W${r}-Y${r}-G${r})`, str(it.createdAt).slice(0, 10), it.id];
+    return [str(it.title) || "Untitled item", ...TOP.map(k => on(it, k)), STATUS_LABEL[statusOf(it)], it.price ?? "", str(it.size), str(it.condition),
+      str(it.brand), str(it.model), it.cost ?? "", ...rest.map(k => on(it, k)),
+      `=IF(A${r}="","",COUNTIF(B${r}:D${r},TRUE)+COUNTIF(L${r}:U${r},TRUE))`, sold ? sold.price ?? "" : "", sold ? siteName(sold.site) : "", sold ? sold.fee ?? "" : "",
+      `=IF(W${r}="","",W${r}-Y${r}-K${r})`, str(it.createdAt).slice(0, 10), it.id];
   });
   const blank = head.map(() => "");
   const pad = Math.max(0, (SHEET.last || rows.length + 25) - rows.length);
