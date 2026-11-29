@@ -240,7 +240,7 @@ input[type=range]{width:100%;accent-color:var(--act)}
 .foot{display:flex;flex-direction:column;gap:12px;opacity:.9}
 .shead .btn.pri{margin-left:4px}
 
-/* heat */
+
 .tgroup{display:flex;flex-direction:column;gap:10px}
 .thead{display:flex;align-items:center;gap:8px}
 .thead h3{font-family:var(--font-d);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:1rem}
@@ -253,6 +253,14 @@ input[type=range]{width:100%;accent-color:var(--act)}
 
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:.9rem;max-width:min(92vw,460px);text-align:center}
 #copybox{position:fixed;inset:auto 0 0 0;z-index:60;background:var(--surface);border-top:1px solid var(--line);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px}
+/* import from Sole Index */
+.pill.new{background:var(--act-soft);color:var(--act-fg)}
+.imp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.imp-row:first-child{border-top:0}
+.imp-row input{flex:none;width:20px;height:20px;accent-color:var(--act)}
+.imp-ph{flex:none;width:52px;height:52px;border-radius:9px;object-fit:cover;background:var(--raise);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.pic img.stock,.ph img.stock,img.imp-ph.stock{object-fit:contain;background:#fff}
+.fee .top{font-weight:700;color:var(--act-fg)}
 @media (prefers-reduced-motion:reduce){ .chev{transition:none} }
 </style>
 
@@ -298,7 +306,7 @@ input[type=range]{width:100%;accent-color:var(--act)}
     <div id="chips" class="chips"></div>
     <div id="shelfnote" class="note" hidden></div>
     <div id="list"></div>
-    <div class="row"><button id="csv" class="btn sm" hidden></button><a class="btn sm" href="#add" id="sole-jump"><svg class="ic" width="16" height="16"><use href="#i-shoe"/></svg>Import from Sole Index</a></div>
+    <div class="row"><button id="csv" class="btn sm" hidden></button><a class="btn sm" href="#import"><svg class="ic" width="16" height="16"><use href="#i-shoe"/></svg>Import from Sole Index</a></div>
   </section>
 
   <section id="v-add" class="stack" hidden>
@@ -329,19 +337,27 @@ input[type=range]{width:100%;accent-color:var(--act)}
       <button id="add-stop" class="btn" hidden>Stop</button>
     </div>
     <div id="add-status" class="note info" hidden></div>
-    <details class="sec" id="sole-box">
-      <summary><span class="sico"><svg class="ic" width="18" height="18"><use href="#i-shoe"/></svg></span><h3>Import from Sole Index</h3><span class="chev" style="margin-left:auto"><svg class="ic" width="16" height="16"><use href="#i-chev"/></svg></span></summary>
-      <div class="inner">
-        <p class="fh">In Sole Index, open MINE, pick Own, tap COPY. Then paste it here. Importing again updates prices without making duplicates.</p>
-        <textarea id="sole-paste" class="in" rows="4" placeholder="Paste the Sole Index export here" autocomplete="off" spellcheck="false"></textarea>
-        <label class="check" for="sole-own"><input type="checkbox" id="sole-own" checked> Only shoes marked Own</label>
-        <div class="row">
-          <button id="sole-go" class="btn pri" type="button"><svg class="ic" width="18" height="18"><use href="#i-in"/></svg>Import</button>
-          <a class="btn sm" href="https://sole-index-app.netlify.app/?view=mine" target="_blank" rel="noopener">Open Sole Index <svg class="ic" width="14" height="14"><use href="#i-out"/></svg></a>
-        </div>
-        <div id="sole-status" class="note info" hidden></div>
-      </div>
-    </details>
+    <a class="note info" href="#import" style="text-decoration:none;color:var(--ink)"><svg class="ic" width="18" height="18"><use href="#i-shoe"/></svg><span class="grow"><strong>Shoes already in Sole Index?</strong> Bring them in with prices, no typing.</span><svg class="ic" width="16" height="16"><use href="#i-chev"/></svg></a>
+  </section>
+
+  <section id="v-import" class="stack" hidden>
+    <div class="row"><a class="btn sm" href="#shelf"><svg class="ic" width="16" height="16"><use href="#i-back"/></svg>Stash</a></div>
+    <h2>Import from Sole Index</h2>
+    <div class="how">
+      <div><span><svg class="ic" width="24" height="24"><use href="#i-box"/></svg></span>Open MINE</div>
+      <div><span><svg class="ic" width="24" height="24"><use href="#i-copy"/></svg></span>Tap COPY</div>
+      <div><span><svg class="ic" width="24" height="24"><use href="#i-in"/></svg></span>Paste here</div>
+    </div>
+    <div class="row"><a class="btn sm" href="https://sole-index-app.netlify.app/?view=mine" target="_blank" rel="noopener">Open Sole Index<svg class="ic" width="14" height="14"><use href="#i-out"/></svg></a></div>
+    <label class="f"><span class="fl">Paste the export</span>
+      <textarea id="imp-text" class="in" rows="4" placeholder="Tap COPY in Sole Index, then paste here" spellcheck="false" autocomplete="off"></textarea></label>
+    <div class="row">
+      <label class="btn sm" for="imp-file"><svg class="ic" width="16" height="16"><use href="#i-in"/></svg>Open a saved file</label>
+      <input id="imp-file" type="file" accept=".json,application/json,text/plain" hidden>
+      <span class="fh">From SAVE FILE in Sole Index</span>
+    </div>
+    <div id="imp-status" class="note info" hidden></div>
+    <div id="imp-preview" class="stack"></div>
   </section>
 
   <section id="v-trends" class="stack" hidden></section>
@@ -408,7 +424,7 @@ const STALE_DAYS = 30;
 /* ---------- state ---------- */
 const S = { db: null, assets: null, sample: null, downloads: null, maxImages: 0,
   items: [], loaded: false, slow: false, dead: "", cfg: { sites: { ...DEFAULT_ON } }, trends: null, trendsLoaded: false,
-  filter: "all", q: "", picked: [], feePrice: 150 };
+  filter: "all", q: "", picked: [], feePrice: 150, stock: new Map() };
 let cur = null, curId = null;
 
 /* ---------- helpers ---------- */
@@ -469,6 +485,14 @@ function dropTo(it) {
   return next < it.price ? next : null;
 }
 const postedOn = it => Object.keys(SITES).filter(k => it.posts && it.posts[k] && it.posts[k].on);
+/* the page can't load outside images, so Sole Index product shots live here as assets */
+const baseUrl = u => str(u).split("?")[0].toLowerCase();
+function coverOf(it) {
+  const p = (it.photos || [])[0];
+  if (p) return { src: "/_blob/" + encodeURIComponent(p), stock: false };
+  const a = str(it.imageAsset) || (it.imageUrl ? S.stock.get(baseUrl(it.imageUrl)) : "");
+  return a ? { src: "/_blob/" + encodeURIComponent(a), stock: true } : null;
+}
 
 let toastTimer;
 function toast(msg) {
@@ -601,7 +625,7 @@ function listingText(it, key) {
 const searchWords = it => encodeURIComponent(str(it.search) || [it.brand, it.model].filter(Boolean).join(" ") || str(it.title));
 
 /* ---------- routing ---------- */
-const VIEWS = ["shelf", "add", "trends", "sites"];
+const VIEWS = ["shelf", "add", "trends", "sites", "import"];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "shelf";
   for (const name of VIEWS) $("#v-" + name).hidden = name !== v;
@@ -683,7 +707,7 @@ function renderShelf() {
       h("h2", null, S.loaded ? "Stash is empty" : "Loading your stash…"),
       S.loaded && h("p", null, "Snap it or type it. Claude writes the listing and prices it."),
       S.loaded && h("a", { class: "btn pri", href: "#add" }, ic("cam", 18), "Add your first item"),
-      S.loaded && h("a", { class: "btn sm", href: "#add", onclick: openSole }, ic("shoe", 16), "Import from Sole Index")));
+      S.loaded && h("a", { class: "btn sm", href: "#import" }, ic("shoe", 16), "Import from Sole Index")));
     return;
   }
   if (!rows.length) {
@@ -707,19 +731,20 @@ function quickAdd(name, go) {
 }
 function itemCard(it) {
   const st = statusOf(it);
-  const photo = (it.photos || [])[0];
+  const photo = coverOf(it);
   const price = st === "sold" ? it.sold.price : it.price;
   const sub = h("div", { class: "sub" });
   if (it.example) sub.append(h("span", { class: "pill" }, "sample"));
   if (st === "sold") sub.append(dot(it.sold.site), day(it.sold.at));
   else if (st === "listed") { for (const k of postedOn(it)) sub.append(dot(k)); sub.append(daysSince(listedSince(it)) + "d up"); }
   else if (it.condition) sub.append(it.condition);
+  if (st !== "sold" && it.soleIndex && it.size) sub.append(it.size);
   if (isStale(it)) sub.append(h("span", { class: "pill stale" }, ic("clock", 12), "sitting"));
   if (it.market && it.market.signal === "up") sub.append(h("span", { class: "pill good" }, ic("up", 12), "hot"));
   if (it.market && it.market.signal === "down") sub.append(h("span", { class: "pill stale" }, ic("down", 12), "brick"));
   return h("button", { class: "card", type: "button", onclick: () => openItem(it.id) },
     h("div", { class: "pic" },
-      photo ? h("img", { src: "/_blob/" + encodeURIComponent(photo), alt: "", loading: "lazy" }) : ic(/sneaker|shoe/i.test(str(it.category)) || it.soleIndex ? "shoe" : "tag", 48),
+      photo ? h("img", { src: photo.src, alt: "", loading: "lazy", class: photo.stock ? "stock" : null }) : ic(/sneaker|shoe/i.test(str(it.category)) || it.soleIndex ? "shoe" : "tag", 48),
       h("span", { class: "pill " + st }, st === "sold" && ic("check", 12), STATUS_LABEL[st]),
       price ? h("span", { class: "sticker" }, money(price)) : null),
     h("div", { class: "meta" }, h("span", { class: "ititle" }, it.title || "Untitled item"), sub));
@@ -872,7 +897,6 @@ function section(icon, title, open, ...inner) {
     h("div", { class: "inner" }, ...inner));
   return { el, sum };
 }
-
 /* ---------- 10-point inspection ---------- */
 const TESTS = ["Powers on", "Authenticated", "Receipt", "OG box", "All accessories", "Tried on"];
 const PREP = ["Cleaned", "Laces / cables bagged", "Box packed", "Weighed"];
@@ -933,6 +957,8 @@ function renderSheet() {
         cur.photos = cur.photos.filter(x => x !== pid); queueSave({ photos: cur.photos }); drawPhotos(); paint();
         try { await S.assets.delete(pid); } catch { /* file stays stored; the item no longer points at it */ }
       }, "btn sm phx"))));
+    const c = !cur.photos.length && coverOf(cur);
+    if (c) strip.append(h("div", { class: "ph" }, h("img", { src: c.src, alt: "Stock photo", class: "stock" }), h("span", { class: "fh" }, "Stock photo. Add your own.")));
     if (S.assets) strip.append(h("label", { class: "ph add", for: "it-more" }, ic("cam", 26), h("span", null, "Add")));
   };
   more.addEventListener("change", async () => {
@@ -1224,6 +1250,24 @@ function priceBlock() {
       Object.assign(cur, patch); queueSave(patch); wrap.replaceWith(priceBlock()); meta && meta();
     } }, ic("check", 16), "Use it")));
   if (cur.market && cur.market.note) wrap.append(note("good", "trend", h("strong", null, day(cur.market.at) + ": "), cur.market.note));
+  const si = cur.soleIndex && typeof cur.soleIndex === "object" ? cur.soleIndex : null;
+  if (si) {
+    const best = si.best && typeof si.best === "object" ? si.best : null;
+    const pays = (Array.isArray(si.payouts) ? si.payouts : []).filter(p => p && num(p.payout) != null).sort((a, b) => num(b.payout) - num(a.payout));
+    const payout = best ? num(best.payout) : pays.length ? num(pays[0].payout) : null;
+    const profit = payout != null && cur.cost != null ? payout - cur.cost : best && typeof best.profit === "number" ? best.profit : null;
+    const sold = si.sold && typeof si.sold === "object" && si.sold.count ? si.sold : null;
+    const kpi = (label, big, sub) => h("div", { class: "kpi" }, h("span", { class: "fl" }, label), h("b", null, big), sub && h("small", null, sub));
+    wrap.append(h("div", { class: "f" }, h("span", { class: "fl" }, "Sole Index"), h("div", { class: "kpis" },
+      kpi("Best payout", payout != null ? money(payout) : "–", best ? str(best.platform) : pays.length ? str(pays[0].platform) : ""),
+      kpi("Profit", profit != null ? money(Math.round(profit * 100) / 100) : "–", profit != null ? "after fees" : "add what you paid"),
+      kpi("Sold " + (num(sold && sold.days) || 30) + "d", sold ? String(num(sold.count) || 0) : "–", sold && num(sold.avg) ? "avg " + money(num(sold.avg)) : "no sales data")),
+      (() => { const facts = [si.pricesUpdated && "Prices from " + day(si.pricesUpdated), num(si.retail) && "Retail " + money(num(si.retail)),
+        si.lowestAsk && num(si.lowestAsk.price) && "Lowest ask " + money(num(si.lowestAsk.price)) + (str(si.lowestAsk.platform) ? " on " + str(si.lowestAsk.platform) : ""),
+        si.lastSale && num(si.lastSale.price) && "Last sale " + money(num(si.lastSale.price))].filter(Boolean);
+        return facts.length ? h("div", { class: "chips wrapc" }, facts.map(f => h("span", { class: "pill" }, f))) : null; })(),
+      httpsOnly(si.openUrl) && h("div", { class: "row" }, h("a", { class: "btn sm", href: httpsOnly(si.openUrl), target: "_blank", rel: "noopener" }, "Open in Sole Index", ic("out", 14)))));
+  }
   const links = h("div", { class: "row" });
   for (const k of ["ebay", "stockx", "goat", "grailed", "mercari"]) if (SITES[k].find)
     links.append(h("a", { class: "btn sm", target: "_blank", rel: "noopener", href: SITES[k].find(searchWords(cur)) }, dot(k), SITES[k].findLabel, ic("out", 14)));
@@ -1281,91 +1325,190 @@ async function refine() {
   finally { refining = false; }
 }
 
-/* ---------- Sole Index import ---------- */
+/* ---------- import from Sole Index ---------- */
+const SI_FORMAT = "sole-index/stockroom-items";
+const SI_STATUS = { own: "Own", target: "Hunting", browse: "Looked" };
+const imp = { rows: [], busy: false };
+/* "Men's US 11", "US 11" and "11" are the same size */
 const normSize = v => str(v).toLowerCase().replace(/men'?s|women'?s|wmns|\bus\b|size|\s/g, "");
-function soleKey(it) {
-  const si = it.soleIndex && typeof it.soleIndex === "object" ? it.soleIndex : {};
-  const model = str(it.model || si.sku).toUpperCase();
-  return model ? model + "|" + normSize(si.size || it.size) : "";
-}
-function parseSole(text) {
-  let d;
-  try { d = JSON.parse(String(text || "").trim()); } catch { throw new Error("That isn't a Sole Index export. In Sole Index, open MINE and tap COPY, then paste."); }
-  if (!d || typeof d !== "object" || d.format !== "sole-index/stockroom-items") throw new Error("That isn't a Sole Index export. In Sole Index, open MINE and tap COPY, then paste.");
-  if (d.version !== 1) throw new Error("This export is from a newer Sole Index. Ask Claude to update Stockroom's import.");
-  return (Array.isArray(d.items) ? d.items : []).filter(x => x && typeof x === "object" && str(x.title));
-}
-function cleanSole(x) {
-  const n = v => num(v);
-  const at = v => str(v).slice(0, 40);
-  const comps = (Array.isArray(x.comps) ? x.comps : []).slice(0, 40)
-    .map(c => ({ at: at(c && c.at), low: n(c && c.low), high: n(c && c.high) ?? n(c && c.low), note: str(c && c.note).slice(0, 120) }))
-    .filter(c => c.low != null);
-  const est = x.est && n(x.est.low) != null ? { low: n(x.est.low), high: n(x.est.high) ?? n(x.est.low), note: str(x.est.note).slice(0, 200), at: at(x.est.at) } : null;
-  const suggest = x.suggest && n(x.suggest.price) ? { price: n(x.suggest.price), floor: n(x.suggest.floor), note: "From Sole Index.", at: at(x.suggest.at) } : null;
-  const sig = x.market && ["up", "down", "steady"].includes(x.market.signal) ? x.market.signal : "";
-  const market = x.market && str(x.market.note) ? { signal: sig, note: str(x.market.note).slice(0, 300), at: at(x.market.at) } : null;
-  return {
+const keyOf = it => str(it.model).toLowerCase().replace(/\s+/g, "") + "|" + normSize(it.size);
+const slug = s => str(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70);
+const objOf = v => v && typeof v === "object" && !Array.isArray(v) ? clone(v) : null;
+const numOf = v => typeof v === "number" ? (Number.isFinite(v) ? v : null) : num(v);
+function fromSI(x) {
+  const t = nowISO();
+  const e = objOf(x.est), s = objOf(x.suggest), m = objOf(x.market);
+  const lo = e && numOf(e.low), hi = e && numOf(e.high);
+  const it = {
     title: str(x.title).slice(0, 80), brand: str(x.brand), model: str(x.model), category: str(x.category) || "Sneakers",
-    size: str(x.size), color: str(x.color), condition: CONDITIONS.includes(x.condition) ? x.condition : "",
-    flaws: strs(x.flaws), unsure: strs(x.unsure), description: str(x.description).slice(0, 2000),
-    keywords: strs(x.keywords).slice(0, 8), search: str(x.search), est, bestSites: strs(x.bestSites).filter(k => SITES[k]).slice(0, 3),
-    confidence: str(x.confidence), cost: n(x.cost), price: n(x.price), floor: n(x.floor), comps, suggest, market,
-    link: httpsOnly(x.link), soleIndex: x.soleIndex && typeof x.soleIndex === "object" ? clone(x.soleIndex) : null,
+    size: str(x.size), color: str(x.color), condition: CONDITIONS.includes(str(x.condition)) ? str(x.condition) : "",
+    flaws: strs(x.flaws), unsure: strs(x.unsure), description: str(x.description), keywords: strs(x.keywords).slice(0, 8),
+    search: str(x.search),
+    est: lo != null && hi != null ? { low: Math.min(lo, hi), high: Math.max(lo, hi), note: str(e.note), at: str(e.at) || t } : null,
+    bestSites: strs(x.bestSites).filter(k => SITES[k]).slice(0, 3), confidence: str(x.confidence).toLowerCase() || "high",
+    cost: numOf(x.cost), price: numOf(x.price), floor: numOf(x.floor),
+    comps: (Array.isArray(x.comps) ? x.comps : []).map(c => {
+      const a = numOf(c && c.low), b = numOf(c && c.high) ?? a;
+      return a == null ? null : { at: str(c.at) || t, low: Math.min(a, b), high: Math.max(a, b), note: str(c.note), src: "soleindex" };
+    }).filter(Boolean).slice(0, 30),
+    suggest: s && numOf(s.price) ? { price: numOf(s.price), floor: numOf(s.floor), at: str(s.at) || t } : null,
+    market: m ? { signal: m.signal === "up" || m.signal === "down" ? m.signal : "", note: str(m.note), at: str(m.at) || t } : null,
+    link: httpsOnly(x.link), imageUrl: httpsOnly(x.imageUrl), photos: [], notes: str(x.notes),
+    soleIndex: objOf(x.soleIndex), createdAt: str(x.createdAt) || t, updatedAt: t,
   };
+  if (!it.title) it.title = [it.brand, it.model, it.size].filter(Boolean).join(" ").slice(0, 80);
+  const d = str(x.imageData);
+  if (/^data:image\/(png|jpeg|webp|gif);base64,/i.test(d) && d.length < 4e6) it._imageData = d;
+  return it;
 }
-async function importSole(list, ownOnly) {
-  const rows = list.filter(x => !ownOnly || (x.soleIndex && x.soleIndex.status === "own"));
-  const byKey = new Map();
-  for (const i of S.items) { const k = !i.sold && soleKey(i); if (k) byKey.set(k, i); }
-  let added = 0, updated = 0;
-  for (const raw of rows) {
-    const x = cleanSole(raw), key = soleKey(x), hit = key && byKey.get(key), t = nowISO();
-    if (hit) {
-      const patch = { est: x.est, comps: x.comps, suggest: x.suggest, market: x.market, soleIndex: x.soleIndex, updatedAt: t };
-      if (hit.price == null && x.price) patch.price = x.price;
-      if (hit.floor == null && x.floor) patch.floor = x.floor;
-      if (hit.cost == null && x.cost != null) patch.cost = x.cost;
-      if (!hit.link && x.link) patch.link = x.link;
-      await S.db.doc("items/" + hit.id).update(patch);
-      updated++;
-    } else {
-      const item = { ...x, ask: [], picks: [], pick: "", facts: [], photos: [], posts: {}, sold: null, spot: "", notes: "", createdAt: t, updatedAt: t };
-      item.status = statusOf(item);
-      const ref = S.db.collection("items").doc();
-      await ref.set(item);
-      byKey.set(key, { ...item, id: ref.id });
-      added++;
-    }
+function parseExport(text) {
+  const raw = str(text);
+  if (!raw) return null;
+  let d = null;
+  try { d = JSON.parse(raw); } catch {
+    const a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+    if (a >= 0 && b > a) { try { d = JSON.parse(raw.slice(a, b + 1)); } catch { d = null; } }
   }
-  return { added, updated, skipped: list.length - rows.length };
+  if (!d || typeof d !== "object" || Array.isArray(d)) return { error: "That isn't a Sole Index export. In Sole Index, open MINE, tap COPY, then paste here." };
+  if (d.format !== SI_FORMAT) return { error: "That JSON isn't from Sole Index's COPY button. Copy it again from the MINE tab." };
+  if (d.version !== 1) return { error: "This export is version " + str(d.version) + ". Stockroom reads version 1, so Stockroom needs an update first." };
+  const byKey = new Map();
+  for (const x of Array.isArray(d.items) ? d.items : []) {
+    if (!x || typeof x !== "object") continue;
+    const it = fromSI(x);
+    if (it.model || it.title) byKey.set(it.model ? keyOf(it) : "t|" + it.title.toLowerCase(), it);
+  }
+  if (!byKey.size) return { error: "The export has no shoes in it. Pick a different filter in Sole Index and copy again." };
+  return { items: [...byKey.values()] };
 }
-function openSole(e) {
-  const box = $("#sole-box"); if (box) box.open = true;
-  setTimeout(() => { const t = $("#sole-paste"); if (t) { t.scrollIntoView({ block: "center" }); t.focus(); } }, 60);
+function findMatch(it) {
+  if (!str(it.model)) return null;
+  const k = keyOf(it), sku = str(it.soleIndex && it.soleIndex.sku).toLowerCase(), size = normSize(it.size);
+  return S.items.find(i => !i.example && (keyOf(i) === k ||
+    (sku && str(i.soleIndex && i.soleIndex.sku).toLowerCase() === sku && normSize(i.size) === size))) || null;
 }
-$("#sole-jump").addEventListener("click", openSole);
-$("#sole-go").addEventListener("click", async () => {
-  const st = $("#sole-status"), btn = $("#sole-go");
-  const say = (m, kind) => { st.hidden = !m; st.className = "note " + (kind || "info"); st.textContent = m || ""; };
-  if (!S.db) { say("Your stash isn't connected, so nothing can be saved. Open this page inside Claude.", ""); return; }
-  let list;
-  try { list = parseSole($("#sole-paste").value); } catch (e) { say(e.message, ""); return; }
-  if (!list.length) { say("That export is empty. In Sole Index, tag some shoes Own first.", ""); return; }
-  btn.disabled = true; say("Importing " + list.length + " shoe" + (list.length === 1 ? "" : "s") + "…");
-  try {
-    const r = await importSole(list, $("#sole-own").checked);
-    const bits = [];
-    if (r.added) bits.push(r.added + " added");
-    if (r.updated) bits.push(r.updated + " updated");
-    if (r.skipped) bits.push(r.skipped + " skipped (not marked Own)");
-    if (!r.added && !r.updated) { say(bits.join(", ") + ". Untick \u201cOnly shoes marked Own\u201d to bring them all in, or tag them Own in Sole Index.", ""); return; }
-    say(bits.join(", ") + ".", "good");
-    $("#sole-paste").value = "";
-    toast("Sole Index: " + bits.join(", "));
-  } catch (e) {
-    say("Some shoes didn't save. Check your connection and import again. Nothing will duplicate.", "");
-  } finally { btn.disabled = false; }
+/* re-import: refresh the market numbers, leave Kris's own edits alone */
+function mergeSI(old, it) {
+  const out = clone(old); delete out.id;
+  const st = statusOf(old), was = old.suggest || {};
+  /* a price or floor still matching the last suggestion was never touched by hand, so it can move */
+  const untouched = k => old[k] == null || old[k] === was[k === "price" ? "price" : "floor"];
+  out.comps = [...(old.comps || []).filter(c => c && c.src !== "soleindex"), ...it.comps].slice(-40);
+  out.soleIndex = it.soleIndex; out.market = it.market; out.est = it.est; out.suggest = it.suggest;
+  if (st !== "sold") {
+    if (it.floor != null && untouched("floor")) out.floor = it.floor;
+    if (st !== "listed" && it.price != null && untouched("price")) out.price = it.price;
+  }
+  if (out.cost == null && it.cost != null) out.cost = it.cost;
+  for (const k of ["brand", "color", "category", "search", "link", "imageUrl"]) if (!str(out[k]) && it[k]) out[k] = it[k];
+  if (it.imageUrl) out.imageUrl = it.imageUrl;
+  out.updatedAt = nowISO(); out.status = statusOf(out);
+  return out;
+}
+function newFromSI(it) {
+  const item = { ...clone(it), status: "", posts: {}, sold: null, spot: "", ask: [], picks: [], pick: "", facts: [] };
+  delete item._imageData;
+  item.status = statusOf(item);
+  return item;
+}
+function dataBlob(uri) {
+  const i = uri.indexOf(","), type = uri.slice(5, uri.indexOf(";"));
+  const bin = atob(uri.slice(i + 1)), a = new Uint8Array(bin.length);
+  for (let j = 0; j < bin.length; j++) a[j] = bin.charCodeAt(j);
+  return new Blob([a], { type });
+}
+const isOwn = it => !!(it.soleIndex && it.soleIndex.status === "own");
+function impStatus(msg, kind = "info") { const el = $("#imp-status"); el.hidden = !msg; el.className = "note " + kind; el.textContent = msg || ""; }
+function readExport(text) {
+  if (imp.busy) return;
+  const r = parseExport(text);
+  const items = r && r.items ? r.items : [];
+  const anyOwn = items.some(isOwn);
+  /* shoes marked Own come pre-ticked; if none are, tick everything */
+  imp.rows = items.map(it => ({ it, on: !anyOwn || isOwn(it), match: findMatch(it) }));
+  impStatus(r && r.error ? r.error : "", "");
+  drawImport();
+}
+function drawImport() {
+  const box = $("#imp-preview"); box.replaceChildren();
+  if (!imp.rows.length) return;
+  if (!imp.busy) for (const r of imp.rows) r.match = findMatch(r.it);
+  const on = imp.rows.filter(r => r.on), nNew = on.filter(r => !r.match).length, nUpd = on.length - nNew;
+  const all = imp.rows.every(r => r.on);
+  const list = h("div", { class: "sec", style: "gap:0;padding:6px 14px" });
+  imp.rows.forEach((r, i) => {
+    const it = r.it, st = r.match ? statusOf(r.match) : "", c = coverOf(it);
+    const cb = h("input", { type: "checkbox", id: "imp-on-" + i, checked: r.on, disabled: imp.busy });
+    cb.addEventListener("change", () => { r.on = cb.checked; drawImport(); });
+    const tag = it.soleIndex && SI_STATUS[it.soleIndex.status];
+    list.append(h("label", { class: "imp-row", for: "imp-on-" + i }, cb,
+      c ? h("img", { class: "imp-ph stock", src: c.src, alt: "" }) : h("span", { class: "imp-ph" }, ic("tag", 22)),
+      h("span", { class: "grow", style: "display:flex;flex-direction:column;gap:4px" },
+        h("span", { class: "ititle" }, it.title || it.model),
+        h("span", { class: "sub" }, it.size || "No size set",
+          tag && h("span", { class: "pill" }, tag),
+          r.match ? h("span", { class: "pill listed" }, "Update") : h("span", { class: "pill new" }, "New"),
+          r.match && st === "listed" ? "keeps your asking price" : r.match && st === "sold" ? "sold, market data only" : null)),
+      it.price ? h("span", { class: "sticker" }, money(it.price)) : h("span", { class: "small muted" }, "no price")));
+  });
+  const label = !on.length ? "Pick some shoes" : [nNew && "Add " + nNew, nUpd && (nNew ? "update " : "Update ") + nUpd].filter(Boolean).join(", ");
+  box.append(
+    h("div", { class: "row" }, h("h3", { class: "grow" }, imp.rows.length + (imp.rows.length === 1 ? " shoe" : " shoes") + " in this export"),
+      imp.rows.some(r => isOwn(r.it)) && !imp.rows.every(r => isOwn(r.it)) && h("button", { class: "btn sm", type: "button", disabled: imp.busy, onclick: () => { imp.rows.forEach(r => { r.on = isOwn(r.it); }); drawImport(); } }, "Only Own"),
+      h("button", { class: "btn sm", type: "button", disabled: imp.busy, onclick: () => { imp.rows.forEach(r => { r.on = !all; }); drawImport(); } }, all ? "Untick all" : "Tick all")),
+    list,
+    nUpd ? h("p", { class: "fh" }, "Updates refresh market data, plus your price and lowest if you haven't changed them. Your title, photos, condition, notes and posts stay as they are.") : null,
+    h("div", { class: "row" }, h("button", { class: "btn pri", type: "button", id: "imp-go", disabled: imp.busy || !on.length, onclick: runImport }, ic("in", 18), imp.busy ? "Saving…" : label)));
+}
+async function runImport() {
+  if (imp.busy) return;
+  if (!S.db) { impStatus("Your inventory isn't connected, so nothing can be saved. Open this page inside Claude.", ""); return; }
+  const rows = imp.rows.filter(r => r.on);
+  if (!rows.length) return;
+  imp.busy = true; drawImport();
+  let added = 0, updated = 0, failed = 0;
+  for (let n = 0; n < rows.length; n++) {
+    const it = rows[n].it;
+    impStatus("Saving " + (n + 1) + " of " + rows.length + "…");
+    try {
+      let asset = it.imageUrl ? S.stock.get(baseUrl(it.imageUrl)) || "" : "";
+      const old = findMatch(it);
+      if (!asset && it._imageData && S.assets && !(old && (old.imageAsset || (old.photos || []).length))) {
+        try { asset = (await S.assets.upload(dataBlob(it._imageData))).id; } catch { asset = ""; }
+      }
+      if (old) {
+        const out = mergeSI(old, it);
+        if (asset && !out.imageAsset) out.imageAsset = asset;
+        await S.db.doc("items/" + old.id).set(out);
+        Object.assign(old, out); updated++;
+      } else {
+        const item = newFromSI(it);
+        if (asset) item.imageAsset = asset;
+        const want = "si-" + slug(it.model) + (it.size ? "-" + slug(it.size) : "");
+        const ref = want.length > 3 && !S.items.some(i => i.id === want) ? S.db.collection("items").doc(want) : S.db.collection("items").doc();
+        await ref.set(item);
+        S.items.push({ ...item, id: ref.id }); added++;
+      }
+    } catch { failed++; }
+  }
+  imp.busy = false;
+  const bits = [added && added + " added", updated && updated + " updated"].filter(Boolean);
+  if (failed) {
+    impStatus((bits.length ? bits.join(", ") + ". " : "") + failed + (failed === 1 ? " shoe" : " shoes") + " didn't save. Check your connection and tap the button again.", "");
+    drawImport(); return;
+  }
+  imp.rows = []; $("#imp-text").value = ""; impStatus(""); drawImport();
+  S.filter = "all"; location.hash = "#shelf"; renderShelf();
+  toast("Sole Index: " + (bits.join(", ") || "nothing changed"));
+}
+let impTimer;
+$("#imp-text").addEventListener("input", e => { clearTimeout(impTimer); const v = e.target.value; impTimer = setTimeout(() => readExport(v), 250); });
+$("#imp-file").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  if (f.size > 8e6) { impStatus("That file is too big to be a Sole Index export.", ""); return; }
+  try { const text = await f.text(); $("#imp-text").value = text; readExport(text); }
+  catch { impStatus("Couldn't open that file. Try COPY in Sole Index instead.", ""); }
 });
 
 /* ---------- trends ---------- */
@@ -1470,11 +1613,17 @@ route(); renderShelf();
     if (!snap.metadata.fromCache) { clearTimeout(slowTimer); S.slow = false; S.loaded = true; }
     else if (S.items.length) S.loaded = true;
     renderShelf(); if (!$("#v-trends").hidden) renderTrends();
+    if (imp.rows.length && !imp.busy) drawImport();
   }, () => { clearTimeout(slowTimer); S.loaded = true; S.dead = "Lost the connection to your inventory. Reopen the page to try again."; renderShelf(); });
   db.doc("config/app").onSnapshot(snap => {
     const d = snap.exists ? snap.data() : null;
     S.cfg = { sites: { ...DEFAULT_ON, ...((d && d.sites) || {}) } };
     if (!$("#v-sites").hidden) renderSites();
+  }, () => {});
+  db.doc("stock/images").onSnapshot(snap => {
+    const list = snap.exists && Array.isArray(snap.data().list) ? snap.data().list : [];
+    S.stock = new Map(list.filter(x => x && x.url && x.id).map(x => [baseUrl(x.url), str(x.id)]));
+    renderShelf(); if (imp.rows.length && !imp.busy) drawImport();
   }, () => {});
   db.doc("trends/current").onSnapshot(snap => {
     S.trends = snap.exists ? clone(snap.data()) : null; S.trendsLoaded = true;
