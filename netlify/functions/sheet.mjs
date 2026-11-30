@@ -1,0 +1,21 @@
+// Keeps the Garage Log Google Sheet in step from the standalone app.
+// POST /api/sheet { spreadsheetId, range, values } -> forwards to the Apps Script web app in SHEET_HOOK (see sheet-hook.gs).
+// Env: SHEET_HOOK (the Apps Script /exec URL), SHEET_SECRET (same value as the script's SECRET), GARAGE_KEY
+import { json, authed, env } from "../lib/garage.mjs";
+
+export const config = { path: "/api/sheet" };
+
+export default async req => {
+  if (!authed(req)) return json({ error: "Not allowed.", code: "forbidden" }, 403);
+  if (req.method === "GET") return json({ ready: !!env("SHEET_HOOK") });
+  if (!env("SHEET_HOOK")) return json({ error: "Sheet sync isn't set up yet.", code: "not_in_manifest" }, 503);
+  const body = await req.json().catch(() => ({}));
+  if (!Array.isArray(body.values) || !body.range) return json({ error: "Missing range or values." }, 400);
+  const r = await fetch(env("SHEET_HOOK"), {
+    method: "POST", redirect: "follow", headers: { "content-type": "text/plain" },
+    body: JSON.stringify({ secret: env("SHEET_SECRET"), spreadsheetId: body.spreadsheetId, range: body.range, values: body.values }),
+  });
+  const d = await r.json().catch(() => null);
+  if (!r.ok || !d || !d.ok) return json({ error: (d && d.error) || "Sheet didn't take it.", code: "upstream" }, 502);
+  return json({ ok: true, updated: d.updated });
+};

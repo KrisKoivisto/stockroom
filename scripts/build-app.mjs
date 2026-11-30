@@ -1,0 +1,29 @@
+// Builds garage.html (the standalone Garage app served at garage-kk.netlify.app)
+// from app/index.html (the Claude artifact source) + app/runtime.js.
+// Run: node scripts/build-app.mjs
+import { readFileSync, writeFileSync } from "node:fs";
+
+const src = readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
+const runtime = readFileSync(new URL("../app/runtime.js", import.meta.url), "utf8");
+const at = src.indexOf("<script>");
+if (at < 0) throw new Error("No <script> in app/index.html");
+
+const head = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Garage">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1E1D1D">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="garage.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+`;
+const body = src.slice(0, at).replace('<link rel="artifact-thumbnail" href="thumb.png">\n', "").replace('<meta name="claude:viewport-fit-sides" content="cover">\n', "")
+  + "<script>\n" + runtime + "\n</script>\n" + src.slice(at);
+writeFileSync(new URL("../garage.html", import.meta.url), head.replace("<head>\n", "<head>\n<!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->\n") + body + "\n</html>\n");
+console.log("garage.html written");

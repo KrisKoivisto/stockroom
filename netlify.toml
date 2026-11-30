@@ -4,3 +4,10 @@
 
 [functions]
   node_bundler = "esbuild"
+
+# The Garage app lives at the root of the Netlify site.
+[[redirects]]
+  from = "/"
+  to = "/garage.html"
+  status = 200
+  force = true

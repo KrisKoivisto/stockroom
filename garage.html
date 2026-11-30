@@ -1,0 +1,1939 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Garage">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1E1D1D">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="garage.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Garage</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: a dark grid of product shots with orange price tags under a stat strip. Tabs sit at the thumb on phones, in the header on wide screens. */
+:root{
+  /* Same family as Sole Index: charcoal, ink, red, cement, paper. Dark only, like Sole Index. */
+  --bg:#1E1D1D; --surface:#141313; --raise:#262424; --ink:#F3F1EC; --muted:#8c8a8c; --cement:#AEACAE; --line:#2f2d2d;
+  --act:#CF1920; --act-ink:#F3F1EC; --act-fg:#FF4D55; --act-soft:#2a1416;
+  --good:#F3F1EC; --good-soft:#262424; --info:#AEACAE; --info-soft:#262424; --warn:#CF1920; --warn-soft:#2a1416; --bad:#FF4D55;
+  --tag:#CF1920; --tag-ink:#F3F1EC;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+  --asphalt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --font-d:"Anton",Impact,sans-serif;
+  --font-b:"Manrope",system-ui,-apple-system,sans-serif;
+  --font-m:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-b);font-size:15px;line-height:1.45;padding-bottom:88px;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.1}
+h1,h2{font-family:var(--font-d);font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
+h1{font-size:1.15rem;display:flex;align-items:center;gap:9px}
+h1 .logo{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:0;background:var(--act);color:var(--act-ink)}
+h2{font-size:1.2rem}
+h3{font-family:var(--font-b);font-size:1rem;font-weight:700}
+p{margin:0}
+a{color:var(--act-fg)}
+.ic{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:960px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px 12px}
+.muted{color:var(--muted)}
+.small{font-size:.84rem}
+.mono{font-family:var(--font-m);font-variant-numeric:tabular-nums}
+.stack{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1 1 0;min-width:0}
+
+/* nav */
+#nav{position:fixed;inset:auto 0 0 0;z-index:20;display:flex;background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+#nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--muted);font-family:var(--font-d);font-weight:700;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;padding:7px 4px;border-radius:0}
+#nav a[aria-current="page"]{color:var(--ink)}
+#nav a[aria-current="page"] .ic{color:var(--act)}
+#nav a.add .bub{display:flex;align-items:center;justify-content:center;width:46px;height:30px;border-radius:0;background:var(--act);color:var(--act-ink)}
+#nav a.add[aria-current="page"] .ic{color:var(--act-ink)}
+@media (min-width:720px){
+  body{padding-bottom:32px}
+  #nav{position:static;border:0;background:none;padding:0;gap:2px}
+  #nav a{flex:none;flex-direction:row;gap:7px;font-size:.78rem;padding:9px 13px}
+  #nav a[aria-current="page"]{background:var(--raise)}
+  #nav a.add .bub{width:auto;height:auto;background:none;color:inherit}
+  #nav a.add[aria-current="page"] .ic{color:var(--act)}
+}
+
+/* controls */
+.btn{font:inherit;font-weight:600;font-size:.9rem;min-height:42px;padding:8px 14px;border-radius:0;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center}
+.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--act);border-color:var(--act);color:var(--act-ink);font-weight:700}
+.btn.sm{min-height:38px;padding:5px 12px;font-size:.84rem}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+.in{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:0;background:var(--surface);color:var(--ink)}
+.in::placeholder{color:var(--muted)}
+textarea.in{resize:vertical;min-height:84px;line-height:1.4}
+.f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fl{font-family:var(--font-m);font-size:.68rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fh{font-size:.8rem;color:var(--muted)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips.wrapc{flex-wrap:wrap;overflow:visible}
+.chip{font:inherit;font-size:.84rem;font-weight:600;white-space:nowrap;padding:7px 13px;border-radius:0;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip b{font-family:var(--font-m);font-weight:700;margin-left:5px}
+.fchip{display:inline-flex;align-items:center;gap:6px;font-size:.86rem;padding:5px 6px 5px 11px;border-radius:0;background:var(--warn-soft);color:var(--ink)}
+.fchip button{font:inherit;border:0;background:none;color:var(--muted);cursor:pointer;width:24px;height:24px;border-radius:50%;line-height:1}
+.pick{font:inherit;color:inherit;display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 13px;border:1px solid var(--line);border-radius:0;background:var(--surface);cursor:pointer}
+.pick[aria-pressed="true"]{border-color:var(--act);background:var(--act-soft)}
+.pick .mono{white-space:nowrap;font-size:.86rem}
+.note{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);color:var(--ink);border-radius:0;padding:11px 13px;font-size:.88rem}
+.note .ic{color:var(--warn);margin-top:1px}
+.note.info{background:var(--info-soft)} .note.info .ic{color:var(--info)}
+.note.good{background:var(--good-soft)} .note.good .ic{color:var(--good)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-family:var(--font-m);font-size:.66rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:0;background:var(--raise);color:var(--ink);white-space:nowrap}
+.pill.listed{background:var(--info-soft);color:var(--info)}
+.pill.sold,.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.ready,.pill.stale{background:var(--warn-soft);color:var(--warn)}
+.dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.sticker{flex:none;font-family:var(--font-m);font-weight:700;font-size:.92rem;background:var(--tag);color:var(--tag-ink);padding:4px 9px 4px 15px;clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%)}
+.sticker.big{font-size:1.45rem;padding:7px 14px 7px 24px;clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%)}
+
+/* dashboard */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:12px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.kpi b{font-family:var(--font-d);font-size:clamp(1.2rem,5.6vw,1.9rem);font-weight:800;line-height:1.05;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.kpi .fl{display:flex;align-items:center;gap:5px}
+.kpi small{font-size:.76rem;color:var(--muted)}
+.pipe{display:flex;gap:2px;height:8px}
+.pipe i{display:block;min-width:6px;border-radius:0}
+.pipe .none{flex:1;background:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.82rem;margin-top:8px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend b{font-family:var(--font-m);font-weight:700;color:var(--ink)}
+
+/* stash cards */
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:0;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;cursor:pointer;color:inherit;font:inherit;min-width:0}
+.card:hover{border-color:var(--muted)}
+.pic{position:relative;aspect-ratio:1/1;background:var(--raise);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pic .sticker{position:absolute;right:0;bottom:10px}
+.pic .pill{position:absolute;left:8px;top:8px}
+.meta{padding:10px 11px 12px;display:flex;flex-direction:column;gap:6px}
+.ititle{font-weight:600;font-size:.88rem;line-height:1.3;overflow-wrap:anywhere}
+.sub{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:.74rem;color:var(--muted)}
+.empty{grid-column:1/-1;padding:28px 0;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.empty p{max-width:40ch;color:var(--muted)}
+
+/* add */
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:.78rem;font-weight:600}
+.how div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.how span{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:0;background:var(--act-soft);color:var(--act-fg)}
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 16px;border:1.5px dashed var(--muted);border-radius:0;background:var(--surface);cursor:pointer;text-align:center}
+.drop strong{font-family:var(--font-d);font-weight:800;text-transform:uppercase;font-size:1.05rem}
+.drop .ic{color:var(--act)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.ph{position:relative;width:86px}
+.ph img{width:86px;height:86px;object-fit:cover;border-radius:0;background:var(--raise);display:block}
+.ph button{margin-top:4px;width:100%}
+
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:30;overflow-y:auto;background:var(--bg)}
+.shead{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.shead .wrap{display:flex;align-items:center;gap:12px;padding-block:calc(env(safe-area-inset-top,0px) + 10px) 10px}
+.sbody{padding-block:16px calc(40px + env(safe-area-inset-bottom,0px))}
+.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.strip .ph{width:132px;flex:none}
+.strip .ph img{width:132px;height:132px}
+.steps{display:flex;gap:4px}
+.step{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:var(--font-m);font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center}
+.step i{display:block;width:100%;height:4px;border-radius:0;background:var(--line)}
+.step.done{color:var(--ink)} .step.done i{background:var(--act)}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:16px;display:flex;flex-direction:column;gap:14px}
+details.sec{padding:0;display:block}
+details.sec>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer}
+details.sec>summary::-webkit-details-marker{display:none}
+.sico{width:34px;height:34px;border-radius:0;background:var(--raise);color:var(--act-fg);display:flex;align-items:center;justify-content:center;flex:none}
+.ssum{margin-left:auto;font-size:.82rem;color:var(--muted);text-align:right;min-width:0;overflow-wrap:anywhere}
+.chev{color:var(--muted);transition:transform .15s}
+details[open]>summary .chev{transform:rotate(90deg)}
+.inner{padding:2px 16px 16px;display:flex;flex-direction:column;gap:14px}
+.site{display:flex;flex-direction:column;gap:9px;padding-top:14px;border-top:1px solid var(--line)}
+.site:first-child{border-top:0;padding-top:0}
+.bar{height:6px;border-radius:0;background:var(--line);position:relative}
+.bar i{display:block;height:100%;border-radius:0;background:var(--good)}
+.check{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;accent-color:var(--act)}
+
+/* price gauge */
+.gauge{position:relative;height:78px;margin:0 6px}
+.g-track{position:absolute;left:0;right:0;top:35px;height:6px;border-radius:0;background:var(--line)}
+.g-band{position:absolute;top:35px;height:6px;border-radius:0;background:var(--good)}
+.g-comp{position:absolute;top:31px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--s1);border:2px solid var(--surface)}
+.g-ask{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.g-ask::after{content:"";width:2px;height:22px;background:var(--act)}
+.g-ask span{font-family:var(--font-m);font-weight:700;font-size:.8rem;background:var(--tag);color:var(--tag-ink);padding:2px 7px;border-radius:0;white-space:nowrap}
+.g-floor{position:absolute;top:35px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.g-floor::before{content:"";width:2px;height:16px;background:var(--muted)}
+.g-floor span{font-family:var(--font-m);font-size:.74rem;color:var(--muted);white-space:nowrap;margin-top:3px}
+
+/* fee chart */
+.fee{display:grid;grid-template-columns:minmax(92px,auto) 1fr auto;gap:9px 10px;align-items:center;font-size:.86rem}
+.fee .nm{display:flex;align-items:center;gap:7px;font-weight:600}
+.fee .val{font-family:var(--font-m);font-variant-numeric:tabular-nums;text-align:right}
+.fee .trk{height:12px}
+.fee .trk i{display:block;height:100%;min-width:2px;border-radius:0;background:var(--act)}
+input[type=range]{width:100%;accent-color:var(--act)}
+
+/* item sheet */
+.ph.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:132px;height:132px;flex:none;border:1.5px dashed var(--muted);border-radius:0;color:var(--muted);font-size:.8rem;font-weight:600;cursor:pointer}
+.htitle{font-family:var(--font-d);font-weight:800;text-transform:none;font-size:1.35rem;letter-spacing:-.01em}
+.verdict{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:0;padding:12px 14px}
+.verdict .vt{display:block;font-size:1rem}
+.ring{--p:0;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-m);font-weight:700;font-size:.82rem;
+  background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--act) calc(var(--p)*1%),var(--line) 0)}
+.sec.flat{padding:14px 14px 8px}
+.caps{font-family:var(--font-d);font-weight:800;text-transform:uppercase;font-size:1rem}
+.insp{display:flex;flex-direction:column}
+.irow{border-top:1px solid var(--line)}
+.irow:first-child{border-top:0}
+.ihead{font:inherit;color:inherit;background:none;border:0;width:100%;display:flex;align-items:center;gap:10px;padding:12px 2px;cursor:pointer;text-align:left;min-height:52px}
+.mk{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--bad);display:grid;place-items:center}
+.irow.ok .mk{border-color:var(--good);background:var(--good);color:var(--bg)}
+.inum{flex:none;font-size:.7rem;color:var(--muted)}
+.ilab{flex:none;font-weight:700}
+.isum{flex:1;min-width:0;text-align:right;color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.irow.open .chev{transform:rotate(90deg)}
+.ied:not(:empty){padding:2px 2px 16px}
+.pub{border-color:var(--act);gap:12px}
+.phead{display:flex;align-items:center;gap:10px}
+.phead .caps{font-size:1.25rem}
+.plist{display:flex;flex-direction:column;gap:8px}
+.pcard{border:1px solid var(--line);border-radius:0;padding:10px 10px 10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
+.pmain{display:flex;align-items:center;gap:10px}
+.pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.strip .ph{position:relative}
+.strip .ph .phx{position:absolute;top:6px;right:6px;min-height:30px;width:auto;padding:2px 9px;margin:0;background:rgba(11,11,13,.75);color:#fff;border-color:transparent}
+.pcard.live{border-color:var(--good)}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prow.sub{padding-top:2px}
+.pname{font-weight:700}
+.pkeep{font-size:.86rem;color:var(--muted)}
+.pkeep{white-space:nowrap}
+.pkeep::before{content:"you keep ";font-family:var(--font-b);font-size:.74rem}
+.pbtn{min-height:40px;padding:6px 14px}
+.pill.how-api{background:var(--info-soft);color:var(--info)}
+.pill.how-fill{background:var(--act-soft);color:var(--act-fg)}
+.pconfirm{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.soldbox summary{cursor:pointer;color:var(--muted);padding:4px 0}
+.soldbox[open] summary{margin-bottom:10px}
+.foot{display:flex;flex-direction:column;gap:12px;opacity:.9}
+.shead .btn.pri{margin-left:4px}
+
+
+.tgroup{display:flex;flex-direction:column;gap:10px}
+.thead{display:flex;align-items:center;gap:8px}
+.thead h3{font-family:var(--font-d);font-weight:800;text-transform:uppercase;font-size:1rem}
+.thead .sico.hot{background:var(--act-soft);color:var(--act-fg)}
+.thead .sico.soon{background:var(--info-soft);color:var(--info)}
+.thead .sico.glut{background:var(--raise);color:var(--muted)}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.tcard{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:13px;display:flex;flex-direction:column;gap:7px}
+.tcard p{font-size:.88rem}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:0;font-weight:600;font-size:.9rem;max-width:min(92vw,460px);text-align:center}
+#copybox{position:fixed;inset:auto 0 0 0;z-index:60;background:var(--surface);border-top:1px solid var(--line);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px}
+/* import from Sole Index */
+.pill.new{background:var(--act-soft);color:var(--act-fg)}
+.imp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.imp-row:first-child{border-top:0}
+.imp-row input{flex:none;width:20px;height:20px;accent-color:var(--act)}
+.imp-ph{flex:none;width:52px;height:52px;border-radius:0;object-fit:cover;background:var(--raise);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.pic img.stock,.ph img.stock,img.imp-ph.stock{object-fit:contain;background:#fff}
+.fee .top{font-weight:700;color:var(--act-fg)}
+
+/* ---- Sole Index family ---- */
+body{padding-bottom:40px}
+h1,h2,.caps,.htitle,.drop strong,.thead h3{font-family:var(--font-d);font-weight:400;letter-spacing:.01em;text-transform:uppercase}
+.top .wrap{flex-direction:column;align-items:stretch;gap:12px;padding-block:18px 8px}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.kicker{font:400 11px var(--font-m);color:var(--cement);letter-spacing:.08em;text-transform:uppercase}
+.word{font:400 34px/1 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
+.word b{font-weight:400;color:var(--act)}
+#nav{position:static;display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--ink);background:var(--surface);padding:0;gap:0}
+#nav a{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;color:var(--muted);text-decoration:none;border-radius:0;border-right:1px solid var(--line);text-transform:none;letter-spacing:0;font:inherit}
+#nav a:last-child{border-right:0}
+#nav a b{font:400 22px/1 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
+#nav a small{font:400 10px/1.3 var(--font-m);color:var(--muted)}
+#nav a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+#nav a[aria-current="page"] small{color:#4a4848}
+@media (min-width:720px){#nav a{flex-direction:column;padding:10px 14px}#nav a b{font-size:24px}}
+.btn{font:700 13px var(--font-m);border-radius:0;background:transparent;border:1px solid var(--line);color:var(--cement);min-height:40px}
+.btn:hover{border-color:var(--cement);color:var(--ink)}
+.btn.pri{font:400 17px var(--font-d);letter-spacing:.05em;text-transform:uppercase;background:var(--act);border-color:var(--act);color:var(--act-ink)}
+.btn.sm{font-size:12px;min-height:36px}
+.btn.pri.sm{font-size:15px}
+.btn.danger{color:var(--bad)}
+.in{border-radius:0;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-family:var(--font-b);font-weight:600}
+.in:focus{border-color:var(--act);outline:none}
+#q{background:var(--ink);color:var(--bg);border:2px solid var(--ink);height:52px}
+#q::placeholder{color:#6b6969}
+.fl{font:700 11px var(--font-m);letter-spacing:.1em;color:var(--cement)}
+.chip{font:700 12px var(--font-m);letter-spacing:.04em;text-transform:uppercase;border-radius:0;background:var(--surface);border:1px solid var(--line);color:var(--cement)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pill{font:700 10.5px var(--font-m);border-radius:0;background:var(--raise);color:var(--cement)}
+.pill.sold,.pill.good{background:var(--ink);color:var(--bg)}
+.pill.listed{background:var(--cement);color:var(--bg)}
+.pill.ready,.pill.stale,.pill.new{background:var(--act);color:var(--act-ink)}
+.pill.how-api{background:transparent;border:1px solid var(--cement);color:var(--cement)}
+.pill.how-fill{background:transparent;border:1px solid var(--act);color:var(--act-fg)}
+.note,.note.info,.note.good{background:var(--surface);border-left:4px solid var(--act);border-radius:0;color:var(--ink)}
+.note.info{border-left-color:var(--cement)} .note.good{border-left-color:var(--ink)}
+.note .ic,.note.info .ic,.note.good .ic{color:var(--cement)}
+.sec,.kpi,.card,.tcard,.verdict,.pcard{border-radius:0}
+.sec{background:var(--surface)}
+.kpi,.verdict{background:var(--surface) var(--asphalt)}
+.kpi b{font:400 clamp(1.5rem,7vw,2.2rem)/1 var(--font-d);letter-spacing:.01em}
+.pub{border:1px solid var(--line);border-left:4px solid var(--act)}
+.pcard{background:var(--bg)}
+.pcard.live{border-color:var(--ink)}
+.pname{font-family:var(--font-b);font-weight:800}
+.pic{background:var(--raise)}
+.pic img.stock,.ph img.stock{background:#fff}
+.sticker,.sticker.big{clip-path:none;border-radius:0;font:400 18px/1 var(--font-d);letter-spacing:.02em;padding:6px 9px;background:var(--tag);color:var(--tag-ink)}
+.sticker.big{font-size:28px;padding:8px 12px}
+.pic .sticker{right:0;bottom:0}
+.ring{background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--act) calc(var(--p)*1%),var(--line) 0);font:400 18px var(--font-d)}
+.mk{border-color:var(--act)}
+.irow.ok .mk{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.inum{font:400 11px var(--font-m)}
+.ilab{font-weight:800}
+.how span{background:var(--act);color:var(--act-ink);border-radius:0}
+.sico,.thead .sico.hot,.thead .sico.soon,.thead .sico.glut{border-radius:0;background:var(--raise);color:var(--cement)}
+.thead .sico.hot{background:var(--act);color:var(--act-ink)}
+.drop{border:2px dashed var(--line);border-radius:0}
+.drop .ic{color:var(--cement)}
+#toast{background:var(--ink);color:var(--bg);border-radius:0;font:700 13px var(--font-m)}
+.fee .trk i{background:var(--act)}
+.g-band{background:var(--ink)}
+.g-comp{background:var(--cement)}
+.legend b{font-family:var(--font-m)}
+.ph.add{border:2px dashed var(--line);border-radius:0}
+.strip .ph img{border-radius:0}
+.fchip{border-radius:0;background:var(--act-soft)}
+.pick{border-radius:0}
+.pick[aria-pressed="true"]{border-color:var(--act);background:var(--act-soft)}
+.empty .sico{border-radius:0}
+@media (prefers-reduced-motion:reduce){ .chev{transition:none} }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5l9-4.5 9 4.5v9L12 21l-9-4.5v-9z M3 7.5l9 4.5 9-4.5 M12 12v9"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8 M15 7h6v6"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9l1-5h14l1 5 M5 10v10h14V10 M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9 M10 20v-5h4v5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5 M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14 M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6 M20 4l-9 9 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1z M14 7l3 3"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><path d="M12 3v18 M16.5 7.5C16 6 14.3 5 12 5 9.5 5 7.5 6.3 7.5 8.5c0 5 9 2.5 9 7 0 2.2-2 3.5-4.5 3.5-2.6 0-4.4-1.2-4.9-3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10 14 M21 3l-7 18-4-7-7-4 18-7z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3L12 4z M12 10v5 M12 17.5v.5"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11 M7 11l5 5 5-5 M5 20h14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-shoe" viewBox="0 0 24 24"><path d="M2.5 16.5V13c0-1 .7-1.8 1.7-2l3-.6L10 7.2l2 1 1.2 2.3 5.3 1.9c1.9.7 3 2.2 3 4.1z M2.5 16.5h19v1.8a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1z M9.5 10.5l1.5 1.5 M11.5 9.5l1.3 1.6"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 3v12 M7 10l5 5 5-5 M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+</svg>
+
+<header class="top"><div class="wrap">
+  <h1 class="brand"><span class="kicker">/// Snap it. Price it. Flip it.</span><span class="word"><b>Garage</b></span></h1>
+  <nav id="nav" aria-label="Sections">
+    <a href="#shelf" data-v="shelf"><b>Stash</b><small>what you're flipping</small></a>
+    <a href="#add" data-v="add"><b>Add</b><small>snap it · type it</small></a>
+    <a href="#trends" data-v="trends"><b>Heat</b><small>heat · bricks</small></a>
+    <a href="#sites" data-v="sites"><b>Sites</b><small>accounts · fees</small></a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <section id="v-shelf" class="stack">
+    <div id="dash" class="stack"></div>
+    <input id="q" class="in" type="search" placeholder="Search, or type what you're selling" aria-label="Search your items, or type something new to sell">
+    <div id="chips" class="chips"></div>
+    <div id="shelfnote" class="note" hidden></div>
+    <div id="list"></div>
+    <div class="row"><a id="sheet-link" class="btn sm pri" target="_blank" rel="noopener" hidden>Garage Log ↗</a><span id="sheet-status" class="small muted"></span><button id="csv" class="btn sm" hidden></button><a class="btn sm" href="#import"><svg class="ic" width="16" height="16"><use href="#i-shoe"/></svg>Import from Sole Index</a></div>
+  </section>
+
+  <section id="v-add" class="stack" hidden>
+    <h2>Add an item</h2>
+    <div class="how">
+      <div><span><svg class="ic" width="24" height="24"><use href="#i-cam"/></svg></span>Snap it</div>
+      <div><span><svg class="ic" width="24" height="24"><use href="#i-spark"/></svg></span>Claude writes it</div>
+      <div><span><svg class="ic" width="24" height="24"><use href="#i-send"/></svg></span>You post it</div>
+    </div>
+    <label class="f"><span class="fl">What is it?</span>
+      <input id="add-name" class="in" placeholder="Name, model number or a link" autocomplete="off"></label>
+    <label class="drop" for="pick">
+      <svg class="ic" width="40" height="40"><use href="#i-cam"/></svg>
+      <strong>Add photos</strong>
+      <span class="muted small">Optional. Box label, soles, ports, every flaw.</span>
+    </label>
+    <input id="pick" type="file" accept="image/*" multiple hidden>
+    <div id="picked" class="thumbs"></div>
+    <div class="grid">
+      <label class="f" style="grid-column:1/-1"><span class="fl">Extra details (optional)</span>
+        <textarea id="add-notes" class="in" placeholder="OG box, worn twice. Or: works, no charger."></textarea></label>
+      <label class="f"><span class="fl">You paid</span>
+        <input id="add-cost" class="in" inputmode="decimal" placeholder="$0"></label>
+    </div>
+    <div class="row">
+      <button id="add-ai" class="btn pri"><svg class="ic" width="18" height="18"><use href="#i-spark"/></svg>Write my listing</button>
+      <button id="add-plain" class="btn">Skip Claude</button>
+      <button id="add-stop" class="btn" hidden>Stop</button>
+    </div>
+    <div id="add-status" class="note info" hidden></div>
+    <a class="note info" href="#import" style="text-decoration:none;color:var(--ink)"><svg class="ic" width="18" height="18"><use href="#i-shoe"/></svg><span class="grow"><strong>Shoes already in Sole Index?</strong> Bring them in with prices, no typing.</span><svg class="ic" width="16" height="16"><use href="#i-chev"/></svg></a>
+  </section>
+
+  <section id="v-import" class="stack" hidden>
+    <div class="row"><a class="btn sm" href="#shelf"><svg class="ic" width="16" height="16"><use href="#i-back"/></svg>Stash</a></div>
+    <h2>Import from Sole Index</h2>
+    <div class="how">
+      <div><span><svg class="ic" width="24" height="24"><use href="#i-box"/></svg></span>Open MINE</div>
+      <div><span><svg class="ic" width="24" height="24"><use href="#i-copy"/></svg></span>Tap COPY</div>
+      <div><span><svg class="ic" width="24" height="24"><use href="#i-in"/></svg></span>Paste here</div>
+    </div>
+    <div class="row"><a class="btn sm" href="https://sole-index-app.netlify.app/?view=mine" target="_blank" rel="noopener">Open Sole Index<svg class="ic" width="14" height="14"><use href="#i-out"/></svg></a></div>
+    <label class="f"><span class="fl">Paste the export</span>
+      <textarea id="imp-text" class="in" rows="4" placeholder="Tap COPY in Sole Index, then paste here" spellcheck="false" autocomplete="off"></textarea></label>
+    <div class="row">
+      <label class="btn sm" for="imp-file"><svg class="ic" width="16" height="16"><use href="#i-in"/></svg>Open a saved file</label>
+      <input id="imp-file" type="file" accept=".json,application/json,text/plain" hidden>
+      <span class="fh">From SAVE FILE in Sole Index</span>
+    </div>
+    <div id="imp-status" class="note info" hidden></div>
+    <div id="imp-preview" class="stack"></div>
+  </section>
+
+  <section id="v-trends" class="stack" hidden></section>
+  <section id="v-sites" class="stack" hidden></section>
+</main>
+
+<div id="sheet" hidden></div>
+<div id="toast" role="status" hidden></div>
+<div id="copybox" hidden></div>
+
+<script>
+/* Garage standalone runtime.
+   Gives the Garage page the same window.claude.use(...) surface it has inside Claude,
+   backed by Garage's own server (/api/data, /api/asset, /api/ai, /api/sheet).
+   Inside Claude this file is never loaded. */
+(() => {
+  if (window.claude && window.claude.use) return;
+  window.GARAGE_APP = true;
+
+  const KEY_LS = "garage_key", CACHE_LS = "garage_cache_v1";
+  const q = new URLSearchParams(location.search);
+  let key = q.get("k") || "";
+  try { if (key) localStorage.setItem(KEY_LS, key); else key = localStorage.getItem(KEY_LS) || ""; } catch { /* private mode: key lives in the URL */ }
+  if (!key) return; // no key: the page shows its "open from your install link" message
+
+  const err = (code, extra) => Object.assign(new Error(code), { code }, extra || {});
+  async function api(path, opts = {}) {
+    let r;
+    try { r = await fetch(path, { ...opts, headers: { "x-garage-key": key, ...(opts.headers || {}) } }); }
+    catch (e) { if (e && e.name === "AbortError") throw err("cancelled"); throw err("network"); }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw err(d.code || (r.status === 403 ? "forbidden" : "http_" + r.status), { message: d.error || "" });
+    return d;
+  }
+
+  /* ---------- db ---------- */
+  const docs = new Map();      // path -> data
+  let rev = 0, fromCache = true, pending = 0, live = false, failedOnce = false;
+  const subs = new Set();      // { kind: "col"|"doc", path, cb, err }
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_LS) || "null");
+    if (c && Array.isArray(c.docs)) for (const [p, d] of c.docs) docs.set(p, d);
+  } catch { /* no cache */ }
+  const saveCache = () => { try { localStorage.setItem(CACHE_LS, JSON.stringify({ docs: [...docs] })); } catch { /* full */ } };
+  const clone = v => v == null ? v : JSON.parse(JSON.stringify(v));
+
+  function snapFor(s) {
+    const meta = { fromCache, hasPendingWrites: pending > 0 };
+    if (s.kind === "col") {
+      const pre = s.path + "/";
+      const list = [...docs].filter(([p]) => p.startsWith(pre) && !p.slice(pre.length).includes("/"))
+        .map(([p, d]) => ({ id: p.slice(pre.length), exists: true, data: () => clone(d) }));
+      return { docs: list, size: list.length, empty: !list.length, metadata: meta };
+    }
+    const d = docs.get(s.path);
+    return { id: s.path.split("/").pop(), exists: d !== undefined, data: () => clone(d), metadata: meta };
+  }
+  const fire = () => subs.forEach(s => { try { s.cb(snapFor(s)); } catch (e) { console.error(e); } });
+
+  async function pull() {
+    try {
+      const d = await api("/api/data" + (rev ? "?rev=" + rev : ""));
+      failedOnce = false;
+      if (d.same) { if (fromCache) { fromCache = false; fire(); } return; }
+      if (pending) return; // don't clobber optimistic writes; next poll catches up
+      docs.clear();
+      for (const x of d.docs || []) docs.set(x.path, x.data);
+      rev = d.rev; fromCache = false; saveCache(); fire();
+    } catch (e) {
+      if (e.code === "forbidden" && !failedOnce) { failedOnce = true; subs.forEach(s => s.err && s.err(e)); }
+    }
+  }
+  function startLive() {
+    if (live) return; live = true;
+    pull();
+    setInterval(() => { if (!document.hidden) pull(); }, 4000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
+    addEventListener("online", pull);
+  }
+
+  async function write(op, path, data) {
+    const before = docs.get(path);
+    if (op === "set") docs.set(path, clone(data));
+    else if (op === "update") {
+      if (before === undefined) throw err("not_found");
+      const next = { ...before };
+      for (const [k, v] of Object.entries(data)) { if (v && typeof v === "object" && v.__delete__ === true) delete next[k]; else next[k] = clone(v); }
+      docs.set(path, next);
+    } else if (op === "delete") docs.delete(path);
+    pending++; fire();
+    try {
+      const r = await api("/api/data", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op, path, data }) });
+      if (r.rev === rev + 1) rev = r.rev; // only our write landed; otherwise the next poll reloads
+      saveCache();
+    } catch (e) {
+      if (before === undefined) docs.delete(path); else docs.set(path, before);
+      throw e;
+    } finally { pending--; fire(); }
+  }
+
+  const rid = () => { const a = "abcdefghijklmnopqrstuvwxyz0123456789"; let s = ""; const b = crypto.getRandomValues(new Uint8Array(20)); for (const x of b) s += a[x % a.length]; return s; };
+  const docRef = path => ({
+    id: path.split("/").pop(), path,
+    set: data => write("set", path, data),
+    update: data => write("update", path, data),
+    delete: () => write("delete", path),
+    get: async () => { await pull(); return snapFor({ kind: "doc", path }); },
+    onSnapshot(cb, e) { const s = { kind: "doc", path, cb, err: e }; subs.add(s); startLive(); queueMicrotask(() => cb(snapFor(s))); return () => subs.delete(s); },
+  });
+  const db = {
+    doc: docRef,
+    collection: name => ({
+      doc: id => docRef(name + "/" + (id || rid())),
+      onSnapshot(cb, e) { const s = { kind: "col", path: name, cb, err: e }; subs.add(s); startLive(); queueMicrotask(() => cb(snapFor(s))); return () => subs.delete(s); },
+    }),
+  };
+
+  /* ---------- assets ---------- */
+  const assets = {
+    async upload(blob) {
+      const d = await api("/api/asset", { method: "POST", headers: { "content-type": blob.type || "image/jpeg" }, body: blob });
+      return { id: d.id, url: d.url };
+    },
+    delete: id => api("/api/asset?id=" + encodeURIComponent(id), { method: "DELETE" }),
+  };
+
+  /* ---------- sample (Claude photo ID) ---------- */
+  const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(blob); });
+  const CODE = { not_configured: "sampling_disabled", refusal: "refused", rate_limited: "rate_limited", invalid_json: "invalid_json", cancelled: "cancelled" };
+  const sample = {
+    limits: async () => ({ images: { maxCount: 4 } }),
+    async json(prompt, opts = {}) {
+      const images = [];
+      for (const b of (opts.images || []).slice(0, 4)) images.push({ media_type: /^image\/(png|webp|gif)$/.test(b.type) ? b.type : "image/jpeg", data: await b64(b) });
+      try {
+        const d = await api("/api/ai", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt, images }), signal: opts.signal });
+        return d.result;
+      } catch (e) { throw err(CODE[e.code] || e.code || "network"); }
+    },
+  };
+
+  /* ---------- downloads ---------- */
+  const downloads = {
+    async save({ filename, data }) {
+      const blob = data instanceof Blob ? data : new Blob([data], { type: /\.csv$/i.test(filename) ? "text/csv" : "text/plain" });
+      const file = new File([blob], filename, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+        try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === "AbortError") throw err("declined"); }
+      }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    },
+  };
+
+  /* ---------- mcp (Garage Log sheet) ---------- */
+  const mcp = {
+    async callTool(server, tool, input) {
+      if (server !== "Google Sheets" || tool !== "update_values") throw err("not_in_manifest");
+      try { return await api("/api/sheet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) }); }
+      catch (e) { throw err(e.code === "not_in_manifest" ? "not_in_manifest" : "server_error"); }
+    },
+  };
+
+  const caps = { db, assets, sample, downloads, mcp };
+  // Sheet sync and photo ID only switch on once the server has them set up.
+  const ready = n => api("/api/" + n, { method: "GET" }).then(d => !!d.ready).catch(() => false);
+  window.claude = { use: async name => {
+    if (!caps[name]) throw err("not_granted");
+    if (name === "mcp" && !(await ready("sheet"))) throw err("not_in_manifest");
+    if (name === "sample" && !(await ready("ai"))) throw err("not_granted");
+    return caps[name];
+  } };
+
+  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+})();
+
+</script>
+<script>
+(() => {
+"use strict";
+
+/* ---------- selling sites. Fees checked Nov 29, 2026. ---------- */
+const FEES_CHECKED = "Nov 29, 2026";
+/* how: "api" = official account connection possible, "fill" = Garage Autofill fills the sell form, "app" = phone app only */
+const isKicks = it => !!it && (/sneaker|shoe/i.test(str(it.category)) || !!it.soleIndex);
+const SITES = {
+  ebay: { name: "eBay", short: "eBay", color: "var(--s1)", open: "https://www.ebay.com/sl/sell", how: "api", mine: "https://www.ebay.com/sh/lst/active", orders: "https://www.ebay.com/sh/ord",
+    find: q => "https://www.ebay.com/sch/i.html?_nkw=" + q + "&LH_Sold=1&LH_Complete=1", findLabel: "eBay sold",
+    fee: (p, it) => isKicks(it) && p >= 150 ? p * 0.08 : p * 0.136 + (p > 10 ? 0.40 : 0.30), feeText: "13.6% + $0.40. Sneakers $150+: 8%" },
+  fb: { name: "Facebook Marketplace", short: "Facebook", color: "var(--s2)", open: "https://www.facebook.com/marketplace/create/item", how: "fill", mine: "https://www.facebook.com/marketplace/you/selling",
+    find: q => "https://www.facebook.com/marketplace/search/?query=" + q, findLabel: "Facebook",
+    fee: () => 0, feeShip: p => Math.max(0.80, p * 0.10), feeHint: "local", feeText: "Free local, 10% shipped" },
+  stockx: { name: "StockX", short: "StockX", color: "var(--s7)", open: "https://stockx.com/sell", how: "api", mine: "https://stockx.com/selling",
+    find: q => "https://stockx.com/search?s=" + q, findLabel: "StockX",
+    fee: p => Math.max(5, p * 0.09) + p * 0.03, feeText: "9% (min $5) + 3%, + $5 label" },
+  goat: { name: "GOAT", short: "GOAT", color: "var(--s8)", open: "https://www.goat.com/", how: "app", mine: "https://sell.alias.org/login",
+    find: q => "https://www.goat.com/search?query=" + q, findLabel: "GOAT",
+    fee: p => { const net = p - p * 0.095 - 5; return p * 0.095 + 5 + Math.max(0, net) * 0.029; }, feeText: "9.5% + $5, 2.9% cash-out" },
+  grailed: { name: "Grailed", short: "Grailed", color: "var(--s6)", open: "https://www.grailed.com/sell/new", how: "fill", mine: "https://www.grailed.com/sell/for-sale",
+    find: q => "https://www.grailed.com/shop?query=" + q, findLabel: "Grailed",
+    fee: p => (p >= 120 ? p * 0.09 : Math.max(1.99, p * 0.06)) + p * 0.0349 + 0.49, feeText: "9% ($120+) or 6%, + processing" },
+  whatnot: { name: "Whatnot", short: "Whatnot", color: "var(--s5)", open: "https://www.whatnot.com/dashboard/inventory/new", how: "api", mine: "https://www.whatnot.com/dashboard/inventory",
+    fee: p => p * 0.08 + p * 0.029 + 0.30, feeText: "8% + 2.9% + $0.30 (5% on electronics)" },
+  depop: { name: "Depop", short: "Depop", color: "var(--s5)", open: "https://www.depop.com/products/create/", how: "fill", mine: "https://www.depop.com/sellinghub/",
+    find: q => "https://www.depop.com/search/?q=" + q, findLabel: "Depop",
+    fee: p => p * 0.033 + 0.45, feeText: "No selling fee, ~3.3% + $0.45 processing" },
+  mercari: { name: "Mercari", short: "Mercari", color: "var(--s3)", open: "https://www.mercari.com/sell/", how: "fill", mine: "https://www.mercari.com/mypage/listings/active/",
+    find: q => "https://www.mercari.com/search/?keyword=" + q, findLabel: "Mercari",
+    fee: p => p * 0.10, feeText: "10%" },
+  vinted: { name: "Vinted", short: "Vinted", color: "var(--s3)", open: "https://www.vinted.com/items/new", how: "fill", orders: "https://www.vinted.com/my_orders?type=sold",
+    fee: () => 0, feeText: "Free for sellers" },
+  offerup: { name: "OfferUp", short: "OfferUp", color: "var(--s2)", open: "https://offerup.com/", how: "app",
+    fee: () => 0, feeHint: "local", feeText: "Free. Local pickup only" },
+  swappa: { name: "Swappa", short: "Swappa", color: "var(--s1)", open: "https://swappa.com/sell", how: "fill",
+    fee: p => p * 0.03 + p * 0.0349 + 0.49, feeText: "3% + PayPal 3.49% + $0.49" },
+  poshmark: { name: "Poshmark", short: "Poshmark", color: "var(--s4)", open: "https://poshmark.com/create-listing", how: "fill",
+    find: q => "https://poshmark.com/search?query=" + q + "&availability=sold_out", findLabel: "Poshmark sold",
+    fee: p => p < 15 ? 2.95 : p * 0.20, feeText: "20% ($2.95 under $15)" },
+  craigslist: { name: "Craigslist", short: "Craigslist", color: "var(--muted)", open: "https://post.craigslist.org/", how: "fill", mine: "https://accounts.craigslist.org/login/home",
+    fee: () => 0, feeText: "Free" },
+};
+const HOW = {
+  api: { label: "Can connect", tip: "Official account connection" },
+  fill: { label: "Autofill", tip: "Garage Autofill fills the form on your computer" },
+  app: { label: "App", tip: "Sell in their phone app. Listing text is copied for you." },
+};
+const DEFAULT_ON = { ebay: true, fb: true };
+const CONDITIONS = ["New with tags", "New without tags", "Like new", "Good", "Fair", "For parts or repair"];
+const STATUS_LABEL = { draft: "Needs info", ready: "Ready", listed: "Listed", sold: "Sold" };
+const STALE_DAYS = 30;
+
+/* ---------- state ---------- */
+const S = { db: null, assets: null, sample: null, downloads: null, maxImages: 0, cfgRaw: {},
+  items: [], loaded: false, slow: false, dead: "", cfg: { sites: { ...DEFAULT_ON } }, trends: null, trendsLoaded: false,
+  filter: "all", q: "", picked: [], feePrice: 150, stock: new Map() };
+let cur = null, curId = null;
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+function ic(name, size = 18) {
+  const s = document.createElementNS(NS, "svg");
+  s.setAttribute("class", "ic"); s.setAttribute("width", size); s.setAttribute("height", size); s.setAttribute("aria-hidden", "true");
+  const u = document.createElementNS(NS, "use"); u.setAttribute("href", "#i-" + name); s.append(u);
+  return s;
+}
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else if (k === "checked" || k === "disabled" || k === "hidden" || k === "selected" || k === "open") el[k] = !!v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const num = v => { const n = parseFloat(String(v ?? "").replace(/[^0-9.]/g, "")); return Number.isFinite(n) ? n : null; };
+const money = n => n == null ? "" : (n < 0 ? "-$" : "$") + (Math.round(Math.abs(n) * 100) % 100 === 0 ? Math.round(Math.abs(n)).toLocaleString("en-US") : Math.abs(n).toFixed(2));
+const nowISO = () => new Date().toISOString();
+const day = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
+const daysSince = iso => { const d = new Date(iso); return isNaN(d) ? 0 : Math.max(0, Math.floor((Date.now() - d) / 864e5)); };
+const clone = o => JSON.parse(JSON.stringify(o ?? null));
+const str = v => (typeof v === "string" ? v : v == null ? "" : String(v)).trim();
+const strs = v => Array.isArray(v) ? v.map(str).filter(Boolean) : [];
+const httpsOnly = u => /^https:\/\//i.test(str(u)) ? str(u) : "";
+const enabledSites = () => Object.keys(SITES).filter(k => S.cfg.sites[k]);
+const siteName = k => SITES[k] ? SITES[k].name : "elsewhere";
+const dot = k => h("i", { class: "dot", style: "background:" + (SITES[k] ? SITES[k].color : "var(--muted)") });
+const note = (kind, icon, ...kids) => h("div", { class: "note " + kind }, ic(icon, 18), h("div", { class: "grow" }, ...kids));
+
+function statusOf(it) {
+  if (it.sold) return "sold";
+  if (Object.values(it.posts || {}).some(p => p && p.on)) return "listed";
+  if (it.title && it.price) return "ready";
+  return "draft";
+}
+function listedSince(it) {
+  const ds = Object.values(it.posts || {}).filter(p => p && p.on && p.at).map(p => p.at).sort();
+  return ds[0] || "";
+}
+const isStale = it => statusOf(it) === "listed" && daysSince(listedSince(it)) >= STALE_DAYS;
+function dropTo(it) {
+  if (!it.price) return null;
+  let next = Math.floor(it.price * 0.9);
+  if (it.price >= 20) next = Math.floor(next / 5) * 5 || next;
+  if (it.floor) next = Math.max(next, it.floor);
+  return next < it.price ? next : null;
+}
+const postedOn = it => Object.keys(SITES).filter(k => it.posts && it.posts[k] && it.posts[k].on);
+/* the page can't load outside images, so Sole Index product shots live here as assets */
+const baseUrl = u => str(u).split("?")[0].toLowerCase();
+function coverOf(it) {
+  const p = (it.photos || [])[0];
+  if (p) return { src: "/_blob/" + encodeURIComponent(p), stock: false };
+  const a = str(it.imageAsset) || (it.imageUrl ? S.stock.get(baseUrl(it.imageUrl)) : "");
+  return a ? { src: "/_blob/" + encodeURIComponent(a), stock: true } : null;
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+}
+function copy(text, okMsg, quiet) {
+  const fallback = () => {
+    const box = $("#copybox"); box.replaceChildren();
+    const ta = h("textarea", { class: "in", id: "copy-ta", rows: 5, readonly: true }); ta.value = text;
+    box.append(h("p", { class: "small" }, "Copying is blocked here. The text is selected, so copy it yourself."), ta,
+      h("button", { class: "btn sm", onclick: () => { box.hidden = true; } }, "Done"));
+    box.hidden = false; ta.focus(); ta.select();
+  };
+  const fb = quiet ? () => toast(quiet) : fallback;
+  try { navigator.clipboard.writeText(text).then(() => toast(okMsg), fb); } catch { fb(); }
+}
+function confirmBtn(label, sure, fn, cls = "btn sm", icon) {
+  let armed = false, timer;
+  const txt = h("span", null, label);
+  const b = h("button", { class: cls, type: "button" }, icon && ic(icon, 16), txt);
+  b.addEventListener("click", () => {
+    if (!armed) { armed = true; txt.textContent = sure; timer = setTimeout(() => { armed = false; txt.textContent = label; }, 4000); return; }
+    clearTimeout(timer); armed = false; txt.textContent = label; fn();
+  });
+  return b;
+}
+async function shrink(file, max = 1600) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(bmp.width * s)); c.height = Math.max(1, Math.round(bmp.height * s));
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close();
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+    if (blob) return blob;
+  } catch { /* fall through to the original file */ }
+  return file;
+}
+const sampleMsg = e => ({
+  not_granted: "Claude isn't allowed on this page, so fill it in by hand.",
+  sampling_disabled: "Claude isn't available on this account, so fill it in by hand.",
+  images_unavailable: "This view can't send photos to Claude.",
+  image_rejected: "Claude couldn't read one of the photos. Try a different one.",
+  rate_limited: e && e.reason === "usage_limit" ? "You've hit your Claude usage limit. Try again later." : "Too many requests at once. Try again in a minute.",
+  session_expired: "Sign in to Claude again, then retry.",
+  refused: "Claude wouldn't write this one. Fill it in by hand.",
+  invalid_json: "Claude's answer came back garbled. Try again.",
+  cancelled: "Stopped.",
+}[e && e.code] || "Claude couldn't be reached. Try again.");
+
+/* ---------- Claude: identify from photos ---------- */
+function identifyPrompt(n, notes, name) {
+  return `You help a person who sells secondhand items online. ${n ? "The " + n + " attached photo" + (n === 1 ? " shows" : "s show") + " ONE item they want to sell." : "They want to sell ONE item. There are no photos, so go only on what they typed."}
+${name ? 'The seller calls it: """' + name.slice(0, 200) + '"""' : ""}
+${notes ? 'What the seller told you: """' + notes.slice(0, 2000) + '"""' : "The seller gave no other notes."}
+${n ? "" : "With no photos you can't see wear: leave condition as an empty string unless the seller stated it, list only flaws the seller mentioned, and use the unsure list for what to check on this kind of item (exact model number, size, missing parts, whether it works)."}
+
+Work out what the item is and write the listing. Be flatly honest about wear. Never claim anything the photos or notes don't show (working order, authenticity, measurements, materials you can't see).
+
+Reply with only one JSON object with exactly these keys:
+{
+ "title": "search-friendly listing title, 80 characters or fewer: brand, what it is, model or style, size, color. No hype words, no ALL CAPS, no emoji.",
+ "brand": "brand name, or empty string if you can't tell",
+ "model": "model, style name or number, or empty string",
+ "category": "short category such as Men's jackets, Video games, Kitchen",
+ "size": "size if visible or stated, else empty string",
+ "color": "main color or colors",
+ "condition": "exactly one of: ${CONDITIONS.join(" | ")}",
+ "flaws": ["every bit of wear or damage you can see or were told about, one short blunt phrase each, e.g. 'scuff on left toe', 'small stain near hem'. Empty array if none."],
+ "unsure": ["things you can't tell from the photos that the seller should check before posting, e.g. 'does it power on', 'size tag not shown'. Empty array if none."],
+ "description": "2 to 4 short plain sentences on what it is and the details a buyer wants. Write like a normal person, not an ad. No exclamation marks, no emoji. Do NOT describe condition or flaws here; those are added from the flaws list.",
+ "keywords": ["up to 8 search words or phrases buyers use"],
+ "search": "the 3 to 6 words a buyer would type to find this exact item",
+ "priceLow": 0,
+ "priceHigh": 0,
+ "priceNote": "one short sentence on what drives the price for this item. Say plainly if you are unsure.",
+ "bestSites": ["up to 3 of: ${Object.keys(SITES).join(", ")} where this kind of item sells best"],
+ "confidence": "high | medium | low: how sure you are about what the item is",
+ "questions": [{"q": "short question", "options": ["2 to 5 short answers the seller can tap"]}],
+ "candidates": [{"name": "an exact model or version this could be", "tell": "how to tell it apart, a few words", "low": 0, "high": 0}],
+ "suggestPrice": 0,
+ "suggestFloor": 0
+}
+priceLow and priceHigh are a typical US used resale range in dollars for this item in this condition, from your general knowledge. Use 0 for both if you can't tell.
+questions: up to 4 things that would pin down the exact model or move the price the most (size, model number, generation, storage, does it work, what's included). Ask only what the photos and notes don't already answer, and never repeat something the seller already answered. Empty array when nothing more is needed.
+candidates: when the exact model isn't certain, the up to 4 most likely exact models, each with its own used price range in dollars. Empty array when the model is certain.
+suggestPrice is the one list price in dollars you'd put on it to sell within a few weeks, given what you know right now. suggestFloor is the lowest offer worth taking. Use 0 if you can't tell.`;
+}
+async function identify(blobs, notes, signal, name) {
+  const imgs = S.maxImages ? blobs.slice(0, S.maxImages) : [];
+  const opts = { signal, cache: false };
+  if (imgs.length) opts.images = imgs;
+  const r = await S.sample.json(identifyPrompt(imgs.length, notes, name), opts);
+  if (!r || typeof r !== "object" || Array.isArray(r)) throw { code: "invalid_json" };
+  return r;
+}
+function fromAI(r) {
+  const cond = CONDITIONS.find(c => c.toLowerCase() === str(r.condition).toLowerCase()) || "";
+  const lo = num(r.priceLow), hi = num(r.priceHigh);
+  return {
+    title: str(r.title).slice(0, 80), brand: str(r.brand), model: str(r.model), category: str(r.category),
+    size: str(r.size), color: str(r.color), condition: cond, flaws: strs(r.flaws), unsure: strs(r.unsure),
+    description: str(r.description), keywords: strs(r.keywords).slice(0, 8), search: str(r.search),
+    est: lo && hi ? { low: Math.min(lo, hi), high: Math.max(lo, hi), note: str(r.priceNote), at: nowISO() } : null,
+    bestSites: strs(r.bestSites).filter(k => SITES[k]).slice(0, 3), confidence: str(r.confidence).toLowerCase(),
+    ask: (Array.isArray(r.questions) ? r.questions : []).map(q => ({ q: str(q && q.q), options: strs(q && q.options).slice(0, 6), a: "" })).filter(q => q.q && q.options.length >= 2).slice(0, 4),
+    picks: (Array.isArray(r.candidates) ? r.candidates : []).map(c => ({ name: str(c && c.name), tell: str(c && c.tell), low: num(c && c.low) || 0, high: num(c && c.high) || 0 })).filter(c => c.name).slice(0, 4),
+    pick: "",
+    suggest: num(r.suggestPrice) ? { price: num(r.suggestPrice), floor: num(r.suggestFloor) || null, at: nowISO() } : null,
+  };
+}
+
+/* ---------- listing text ---------- */
+function listingText(it, key) {
+  const parts = [];
+  if (key === "depop" && it.title) parts.push(it.title);
+  if (it.description) parts.push(it.description.trim());
+  const facts = [["Brand", it.brand], ["Model", it.model], ["Size", it.size], ["Color", it.color]].filter(x => x[1]).map(x => x[0] + ": " + x[1]);
+  if (facts.length) parts.push(facts.join("\n"));
+  const cond = [];
+  if (it.condition) cond.push("Condition: " + it.condition);
+  for (const f of it.flaws || []) cond.push("- " + f);
+  if (cond.length) parts.push(cond.join("\n"));
+  if (key === "depop" && (it.keywords || []).length)
+    parts.push(it.keywords.slice(0, 5).map(k => "#" + k.replace(/[^A-Za-z0-9]/g, "").toLowerCase()).filter(t => t.length > 1).join(" "));
+  return parts.join("\n\n");
+}
+const searchWords = it => encodeURIComponent(str(it.search) || [it.brand, it.model].filter(Boolean).join(" ") || str(it.title));
+
+/* ---------- routing ---------- */
+const VIEWS = ["shelf", "add", "trends", "sites", "import"];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "shelf";
+  for (const name of VIEWS) $("#v-" + name).hidden = name !== v;
+  for (const a of document.querySelectorAll("#nav a")) {
+    if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+  if (v === "trends") renderTrends();
+  if (v === "sites") renderSites();
+}
+addEventListener("hashchange", route);
+
+/* ---------- shelf ---------- */
+function renderDash() {
+  const dash = $("#dash"); dash.replaceChildren();
+  const real = S.items.filter(i => !i.example);
+  const base = real.length ? real : S.items;
+  if (!base.length) return;
+  const open = base.filter(i => !i.sold), sold = base.filter(i => i.sold);
+  const asking = open.reduce((s, i) => s + (i.price || 0), 0);
+  const soldSum = sold.reduce((s, i) => s + (i.sold.price || 0), 0);
+  const profit = sold.reduce((s, i) => s + ((i.sold.price || 0) - (i.sold.fee || 0) - (i.sold.ship || 0) - (i.cost || 0)), 0);
+  const n = { todo: 0, listed: 0, sold: sold.length };
+  for (const i of open) (statusOf(i) === "listed" ? n.listed++ : n.todo++);
+  const kpi = (icon, label, big, sub) => h("div", { class: "kpi" }, h("span", { class: "fl" }, ic(icon, 14), label), h("b", null, big), h("small", null, sub));
+  dash.append(h("div", { class: "kpis" },
+    kpi("tag", "In stock", money(asking) || "$0", open.length + (open.length === 1 ? " item" : " items")),
+    kpi("check", "Sold", money(soldSum) || "$0", sold.length + (sold.length === 1 ? " item" : " items")),
+    kpi("cash", "Profit", money(profit) || "$0", "after fees")));
+  const stale = base.filter(i => isStale(i) && dropTo(i));
+  if (stale.length) dash.append(h("button", { class: "note", type: "button", style: "border:0;font:inherit;text-align:left;cursor:pointer;width:100%", onclick: () => { S.filter = "stale"; renderShelf(); } },
+    ic("clock", 18), h("span", { class: "grow" }, h("strong", null, stale.length + (stale.length === 1 ? " item has" : " items have") + " sat " + STALE_DAYS + "+ days. "), "Tap to drop prices."), ic("chev", 16)));
+  const parts = [["To post", n.todo, "var(--act)"], ["Listed", n.listed, "var(--cement)"], ["Sold", n.sold, "var(--ink)"]];
+  const total = n.todo + n.listed + n.sold;
+  const pipe = h("div", { class: "pipe", role: "img", "aria-label": parts.map(p => p[1] + " " + p[0].toLowerCase()).join(", ") });
+  for (const [label, count, color] of parts) if (count) pipe.append(h("i", { style: "flex:" + count + ";background:" + color, title: label + ": " + count }));
+  if (!total) pipe.append(h("i", { class: "none" }));
+  dash.append(h("div", null, pipe, h("div", { class: "legend" },
+    parts.map(([label, count, color]) => h("span", null, h("i", { class: "dot", style: "background:" + color }), label, h("b", null, count))),
+    !real.length && h("span", { class: "pill" }, "sample numbers"))));
+}
+function renderShelf() {
+  renderDash();
+  const counts = { all: S.items.length, todo: 0, listed: 0, stale: 0, sold: 0 };
+  for (const i of S.items) {
+    const st = statusOf(i);
+    if (st === "draft" || st === "ready") counts.todo++;
+    if (st === "listed") counts.listed++;
+    if (st === "sold") counts.sold++;
+    if (isStale(i)) counts.stale++;
+  }
+  const chips = $("#chips"); chips.replaceChildren();
+  for (const [k, label] of [["all", "All"], ["todo", "To post"], ["listed", "Listed"], ["stale", STALE_DAYS + "+ days"], ["sold", "Sold"]]) {
+    chips.append(h("button", { class: "chip", "aria-pressed": String(S.filter === k), onclick: () => { S.filter = k; renderShelf(); } }, label, h("b", null, counts[k])));
+  }
+  const sn = $("#shelfnote");
+  sn.hidden = !(S.dead || (S.slow && !S.loaded));
+  sn.textContent = S.dead || "Can't reach your inventory yet. It shows up when the connection is back.";
+
+  const q = S.q.toLowerCase();
+  const rows = S.items.filter(i => {
+    const st = statusOf(i);
+    if (S.filter === "todo" && !(st === "draft" || st === "ready")) return false;
+    if (S.filter === "listed" && st !== "listed") return false;
+    if (S.filter === "sold" && st !== "sold") return false;
+    if (S.filter === "stale" && !isStale(i)) return false;
+    if (q && ![i.title, i.brand, i.model, i.category, i.spot, i.notes].join(" ").toLowerCase().includes(q)) return false;
+    return true;
+  });
+  rows.sort((a, b) => (!!a.sold - !!b.sold) || str(b.updatedAt).localeCompare(str(a.updatedAt)));
+
+  const list = $("#list"); list.replaceChildren();
+  const csv = $("#csv");
+  csv.hidden = !(S.downloads && S.items.some(i => !i.example));
+  csv.replaceChildren(ic("save", 16), "Spreadsheet");
+  const typed = S.q.trim();
+  if (!S.items.length && !(typed && S.loaded)) {
+    list.append(h("div", { class: "empty" },
+      h("span", { class: "sico", style: "width:64px;height:64px;border-radius:0" }, ic("cam", 32)),
+      h("h2", null, S.loaded ? "Stash is empty" : "Loading your stash…"),
+      S.loaded && h("p", null, "Snap it or type it. Claude writes the listing and prices it."),
+      S.loaded && h("a", { class: "btn pri", href: "#add" }, ic("cam", 18), "Add your first item"),
+      S.loaded && h("a", { class: "btn sm", href: "#import" }, ic("shoe", 16), "Import from Sole Index")));
+    return;
+  }
+  if (!rows.length) {
+    list.append(typed
+      ? h("div", { class: "empty" }, h("span", { class: "sico", style: "width:56px;height:56px;border-radius:0" }, ic("tag", 28)),
+          h("h2", null, "Not in your stash"),
+          h("button", { class: "btn pri", type: "button", onclick: () => quickAdd(typed, true) }, ic("spark", 18), "Add \u201c" + typed + "\u201d"),
+          h("button", { class: "btn sm", type: "button", onclick: () => quickAdd(typed, false) }, ic("cam", 16), "Add photos first"))
+      : h("div", { class: "empty" }, h("p", null, "Nothing here yet.")));
+    return;
+  }
+  for (const it of rows) list.append(itemCard(it));
+  if (typed) list.append(h("button", { class: "card", type: "button", style: "border-style:dashed;align-items:center;justify-content:center;gap:8px;padding:18px;text-align:center;min-height:120px", onclick: () => quickAdd(typed, true) },
+    ic("spark", 24), h("span", { class: "ititle" }, "Add \u201c" + typed + "\u201d as new")));
+}
+function quickAdd(name, go) {
+  $("#add-name").value = name;
+  $("#q").value = ""; S.q = ""; renderShelf();
+  location.hash = "#add";
+  if (go) addItem(!!S.sample); else $("#add-name").focus();
+}
+function itemCard(it) {
+  const st = statusOf(it);
+  const photo = coverOf(it);
+  const price = st === "sold" ? it.sold.price : it.price;
+  const sub = h("div", { class: "sub" });
+  if (it.example) sub.append(h("span", { class: "pill" }, "sample"));
+  if (st === "sold") sub.append(dot(it.sold.site), day(it.sold.at));
+  else if (st === "listed") { for (const k of postedOn(it)) sub.append(dot(k)); sub.append(daysSince(listedSince(it)) + "d up"); }
+  else if (it.condition) sub.append(it.condition);
+  if (st !== "sold" && it.soleIndex && it.size) sub.append(it.size);
+  if (isStale(it)) sub.append(h("span", { class: "pill stale" }, ic("clock", 12), "sitting"));
+  if (it.market && it.market.signal === "up") sub.append(h("span", { class: "pill good" }, ic("up", 12), "hot"));
+  if (it.market && it.market.signal === "down") sub.append(h("span", { class: "pill stale" }, ic("down", 12), "brick"));
+  return h("button", { class: "card", type: "button", onclick: () => openItem(it.id) },
+    h("div", { class: "pic" },
+      photo ? h("img", { src: photo.src, alt: "", loading: "lazy", class: photo.stock ? "stock" : null }) : ic(/sneaker|shoe/i.test(str(it.category)) || it.soleIndex ? "shoe" : "tag", 48),
+      h("span", { class: "pill " + st }, st === "sold" && ic("check", 12), STATUS_LABEL[st]),
+      price ? h("span", { class: "sticker" }, money(price)) : null),
+    h("div", { class: "meta" }, h("span", { class: "ititle" }, it.title || "Untitled item"), sub));
+}
+$("#q").addEventListener("input", e => { S.q = e.target.value; renderShelf(); });
+$("#q").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !S.q.trim()) return;
+  const q = S.q.trim().toLowerCase();
+  if (!S.items.some(i => [i.title, i.brand, i.model, i.category].join(" ").toLowerCase().includes(q))) { e.preventDefault(); quickAdd(S.q.trim(), true); }
+});
+$("#csv").addEventListener("click", async () => {
+  const cols = ["Title", "Brand", "Category", "Condition", "Status", "Paid", "Asking", "Lowest", "Posted on", "Listed", "Sold price", "Sold on", "Sold date", "Stored", "Notes"];
+  const cell = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const lines = [cols.map(cell).join(",")];
+  for (const i of S.items.filter(i => !i.example)) {
+    lines.push([i.title, i.brand, i.category, i.condition, STATUS_LABEL[statusOf(i)], i.cost, i.price, i.floor, postedOn(i).map(siteName).join("; "), listedSince(i).slice(0, 10),
+      i.sold ? i.sold.price : "", i.sold ? siteName(i.sold.site) : "", i.sold ? str(i.sold.at).slice(0, 10) : "", i.spot, i.notes].map(cell).join(","));
+  }
+  try { await S.downloads.save({ filename: "resale-inventory.csv", data: lines.join("\r\n") }); toast("Saved"); }
+  catch (e) { if (!e || e.code !== "declined") toast("Couldn't save the file here."); }
+});
+
+/* ---------- add ---------- */
+function renderPicked() {
+  const box = $("#picked"); box.replaceChildren();
+  S.picked.forEach((p, i) => box.append(h("div", { class: "ph" },
+    h("img", { src: p.url, alt: "Photo " + (i + 1) }),
+    h("button", { class: "btn sm", type: "button", onclick: () => { URL.revokeObjectURL(p.url); S.picked.splice(i, 1); renderPicked(); } }, "Remove"))));
+}
+$("#pick").addEventListener("change", e => {
+  for (const f of e.target.files) if (f.type.startsWith("image/") || !f.type) S.picked.push({ file: f, url: URL.createObjectURL(f) });
+  e.target.value = ""; renderPicked();
+});
+let addCtl = null, adding = false;
+function addStatus(msg) { const el = $("#add-status"); el.hidden = !msg; el.textContent = msg || ""; }
+async function addItem(useAI) {
+  if (adding) return;
+  if (!S.db) { addStatus("Your inventory isn't connected, so this can't be saved. Reopen Garage."); return; }
+  const typed = $("#add-name").value.trim();
+  const link = /^https?:\/\//i.test(typed) ? typed : "";
+  const name = link ? "" : typed;
+  if (!S.picked.length && !typed) { addStatus("Type what it is, or add a photo."); return; }
+  adding = true; $("#add-ai").disabled = $("#add-plain").disabled = true;
+  const notes = $("#add-notes").value.trim(), cost = num($("#add-cost").value);
+  const aiNotes = [notes, link ? "The seller pasted this product link. You can't open links, so read the brand and exact model from its text if they are there: " + link.slice(0, 500) : ""].filter(Boolean).join("\n\n");
+  try {
+    addStatus(S.picked.length ? "Getting the photos ready…" : "Saving…");
+    const blobs = await Promise.all(S.picked.map(p => shrink(p.file)));
+    let ai = null, aiNote = "";
+    let aiP = Promise.resolve();
+    if (useAI) {
+      addCtl = new AbortController(); $("#add-stop").hidden = false;
+      aiP = identify(blobs, aiNotes, addCtl.signal, name).then(r => { ai = fromAI(r); }, e => { aiNote = sampleMsg(e); });
+    }
+    const ids = []; let failed = 0;
+    if (S.assets) {
+      for (let i = 0; i < blobs.length; i++) {
+        addStatus("Saving photo " + (i + 1) + " of " + blobs.length + "…");
+        try { ids.push((await S.assets.upload(blobs[i])).id); } catch { failed++; }
+      }
+    } else failed = blobs.length;
+    if (useAI) addStatus(blobs.length ? "Claude is looking at the photos. Up to a minute…" : "Claude is writing the listing. Up to a minute…");
+    await aiP;
+    const t = nowISO();
+    const item = { title: "", brand: "", model: "", category: "", size: "", color: "", condition: "", flaws: [], unsure: [], description: "",
+      keywords: [], search: "", est: null, bestSites: [], confidence: "", ask: [], picks: [], pick: "", suggest: null, facts: [], ...(ai || {}),
+      link, photos: ids, cost, price: null, floor: null, comps: [], posts: {}, sold: null, spot: "", notes, createdAt: t, updatedAt: t };
+    if (!item.title) item.title = name.slice(0, 80);
+    if (!item.search) item.search = name;
+    item.status = statusOf(item);
+    const ref = S.db.collection("items").doc();
+    await ref.set(item);
+    S.picked.forEach(p => URL.revokeObjectURL(p.url)); S.picked = []; renderPicked();
+    $("#add-name").value = ""; $("#add-notes").value = ""; $("#add-cost").value = ""; addStatus("");
+    location.hash = "#shelf";
+    openItem(ref.id, item);
+    const bits = [];
+    if (aiNote && aiNote !== "Stopped.") bits.push(aiNote);
+    if (failed) bits.push(failed + " photo" + (failed === 1 ? "" : "s") + " didn't save.");
+    if (bits.length) toast(bits.join(" "));
+  } catch (e) {
+    addStatus("That didn't save. Check your connection and try again.");
+  } finally {
+    adding = false; addCtl = null; $("#add-stop").hidden = true;
+    $("#add-ai").disabled = $("#add-plain").disabled = false;
+  }
+}
+$("#add-ai").addEventListener("click", () => addItem(true));
+$("#add-plain").addEventListener("click", () => addItem(false));
+$("#add-stop").addEventListener("click", () => { if (addCtl) addCtl.abort(); });
+
+/* ---------- item sheet ---------- */
+let pending = {}, saveTimer, saveEl, meta = null;
+function saveState(t) { if (saveEl) saveEl.textContent = t; }
+function deepMerge(into, from) {
+  for (const k of Object.keys(from)) {
+    const v = from[k], t = into[k];
+    if (v && typeof v === "object" && !Array.isArray(v) && t && typeof t === "object" && !Array.isArray(t)) deepMerge(t, v);
+    else into[k] = v && typeof v === "object" ? clone(v) : v;
+  }
+  return into;
+}
+function queueSave(patch) {
+  deepMerge(pending, patch); saveState("Saving…");
+  clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700);
+  if (meta) meta();
+}
+let flushP = Promise.resolve();
+function flush() { flushP = flushP.then(doFlush); return flushP; }
+async function doFlush() {
+  clearTimeout(saveTimer);
+  if (!curId || !Object.keys(pending).length) return;
+  const patch = pending, id = curId; pending = {};
+  patch.updatedAt = nowISO(); patch.status = statusOf(cur);
+  try { await S.db.doc("items/" + id).update(patch); }
+  catch (e) { if (curId === id) pending = deepMerge(patch, pending); saveState("Not saved. Check your connection."); return; }
+  if (curId === id && Object.keys(pending).length) return;
+  saveState("Saved");
+}
+function set(key, val) { cur[key] = val; queueSave({ [key]: val }); }
+
+function openItem(id, seed) {
+  const it = seed || S.items.find(i => i.id === id);
+  if (!it) return;
+  cur = clone(it); curId = id; pending = {};
+  cur.posts = cur.posts || {}; cur.photos = cur.photos || []; cur.flaws = cur.flaws || []; cur.comps = cur.comps || []; cur.keywords = cur.keywords || [];
+  cur.ask = cur.ask || []; cur.picks = cur.picks || []; cur.facts = cur.facts || []; cur.link = cur.link || "";
+  document.documentElement.style.overflow = "hidden";
+  renderSheet(); $("#sheet").hidden = false; $("#sheet").scrollTop = 0;
+}
+async function closeItem() {
+  await flush();
+  $("#sheet").hidden = true; $("#sheet").replaceChildren(); $("#copybox").hidden = true; pubWait = null;
+  document.documentElement.style.overflow = "";
+  cur = null; curId = null; meta = null; renderShelf();
+}
+function fld(label, key, o = {}) {
+  const el = h(o.area ? "textarea" : "input", { class: "in", id: "it-" + key, inputmode: o.money ? "decimal" : null, placeholder: o.ph || null, maxlength: o.max || null, rows: o.rows || null });
+  el.value = cur[key] ?? "";
+  const hint = h("span", { class: "fh" });
+  const upd = () => { if (o.count) hint.textContent = el.value.length + "/" + o.max; };
+  el.addEventListener("input", () => { set(key, o.money ? num(el.value) : el.value); upd(); if (o.after) o.after(); });
+  upd();
+  return h("label", { class: "f" + (o.cls ? " " + o.cls : "") }, h("span", { class: "fl" }, label), el, o.count && hint);
+}
+function section(icon, title, open, ...inner) {
+  const sum = h("span", { class: "ssum" });
+  const el = h("details", { class: "sec", open },
+    h("summary", null, h("span", { class: "sico" }, ic(icon, 18)), h("h3", null, title), sum, h("span", { class: "chev" }, ic("chev", 16))),
+    h("div", { class: "inner" }, ...inner));
+  return { el, sum };
+}
+/* ---------- 10-point inspection ---------- */
+const TESTS = ["Powers on", "Authenticated", "Receipt", "OG box", "All accessories", "Tried on"];
+const PREP = ["Cleaned", "Laces / cables bagged", "Box packed", "Weighed"];
+const insp = () => (cur.inspect && typeof cur.inspect === "object" ? cur.inspect : (cur.inspect = { tests: [], prep: [], noFlaws: false }));
+const INSPECT = [
+  { k: "photos", label: "Photos", ok: () => cur.photos.length >= 3, sum: () => cur.photos.length ? cur.photos.length + " photo" + (cur.photos.length === 1 ? "" : "s") + (cur.photos.length < 3 ? ", add " + (3 - cur.photos.length) + " more" : "") : "Front, back, soles or ports, every flaw" },
+  { k: "model", label: "Exact model", ok: () => !!(str(cur.model) || (str(cur.brand) && str(cur.title).length > 12)), sum: () => [cur.brand, cur.model].filter(Boolean).join(" · ") || "Brand + style code or model number" },
+  { k: "size", label: "Size / specs", ok: () => !!str(cur.size), sum: () => cur.size || "Shoe size, or storage / screen size" },
+  { k: "condition", label: "Condition", ok: () => !!cur.condition, sum: () => cur.condition || "Grade it" },
+  { k: "flaws", label: "Flaws called out", ok: () => cur.flaws.length > 0 || !!insp().noFlaws, sum: () => cur.flaws.length ? cur.flaws.length + " listed" : insp().noFlaws ? "None, checked" : "List every flaw, or confirm none" },
+  { k: "tests", label: "Tested / legit", ok: () => (insp().tests || []).length > 0, sum: () => (insp().tests || []).join(", ") || "Powers on, authenticated, receipt, box" },
+  { k: "prep", label: "Cleaned & packed", ok: () => (insp().prep || []).includes("Cleaned"), sum: () => (insp().prep || []).join(", ") || "Clean it, have the box ready" },
+  { k: "title", label: "Title", ok: () => str(cur.title).length >= 15, sum: () => cur.title ? str(cur.title).length + "/80" : "What buyers search for" },
+  { k: "description", label: "Description", ok: () => str(cur.description).length >= 40, sum: () => cur.description ? "Written" : "2 to 4 plain sentences" },
+  { k: "price", label: "Price", ok: () => !!cur.price, sum: () => cur.price ? money(cur.price) + (cur.floor ? " · low " + money(cur.floor) : "") : "Set your asking price" },
+];
+const inspScore = () => INSPECT.filter(x => x.ok()).length;
+
+function keepOn(k, price) {
+  const site = SITES[k]; if (!site || !price) return null;
+  const si = cur && cur.soleIndex && Array.isArray(cur.soleIndex.payouts) ? cur.soleIndex.payouts : [];
+  const hit = si.find(p => str(p && p.platform).toLowerCase().startsWith(site.short.toLowerCase()) && num(p && p.sell) === price);
+  if (hit && num(hit.payout) != null) return num(hit.payout);
+  return Math.max(0, price - site.fee(price, cur));
+}
+function b64url(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = ""; bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function publishUrl(k) {
+  const site = SITES[k];
+  const eb = k === "ebay" && S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? S.cfg.ebay : null;
+  const payload = { k: eb ? str(eb.key) : undefined, sku: eb ? "GR-" + String(curId || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40) : undefined, v: 1, site: k, title: str(cur.title), description: listingText(cur, k), price: cur.price || null, brand: str(cur.brand),
+    model: str(cur.model), size: str(cur.size), color: str(cur.color), condition: str(cur.condition), category: str(cur.category), at: Date.now() };
+  return (eb ? httpsOnly(eb.url) + "/ebay.html" : site.open) + "#garage=" + b64url(payload);
+}
+
+let pubWait = null;
+function renderSheet() {
+  const sh = $("#sheet"); sh.replaceChildren();
+  saveEl = h("span", { class: "small muted", role: "status" }, "Saved");
+  const ring = h("span", { class: "ring" });
+  const jump = h("button", { class: "btn pri sm", type: "button", onclick: () => $("#it-publish").scrollIntoView({ behavior: "smooth", block: "start" }) }, ic("send", 16), "Publish");
+  sh.append(h("div", { class: "shead" }, h("div", { class: "wrap" },
+    h("button", { class: "btn sm", type: "button", onclick: closeItem }, ic("back", 16), "Stash"),
+    h("span", { class: "grow" }), saveEl, jump)));
+  const body = h("div", { class: "wrap sbody stack" });
+  sh.append(body);
+
+  /* ---- hero ---- */
+  const strip = h("div", { class: "strip", id: "it-photos" });
+  const more = h("input", { type: "file", id: "it-more", accept: "image/*", multiple: true, hidden: true });
+  const drawPhotos = () => {
+    strip.replaceChildren();
+    cur.photos.forEach((pid, i) => strip.append(h("div", { class: "ph" },
+      h("img", { src: "/_blob/" + encodeURIComponent(pid), alt: "Photo " + (i + 1), loading: "lazy" }),
+      S.assets && confirmBtn("×", "Delete?", async () => {
+        cur.photos = cur.photos.filter(x => x !== pid); queueSave({ photos: cur.photos }); drawPhotos(); paint();
+        try { await S.assets.delete(pid); } catch { /* file stays stored; the item no longer points at it */ }
+      }, "btn sm phx"))));
+    const c = !cur.photos.length && coverOf(cur);
+    if (c) strip.append(h("div", { class: "ph" }, h("img", { src: c.src, alt: "Stock photo", class: "stock" }), h("span", { class: "fh" }, "Stock photo. Add your own.")));
+    if (S.assets) strip.append(h("label", { class: "ph add", for: "it-more" }, ic("cam", 26), h("span", null, "Add")));
+  };
+  more.addEventListener("change", async () => {
+    const files = [...more.files]; more.value = "";
+    for (const f of files) {
+      saveState("Saving photo…");
+      try { const r = await S.assets.upload(await shrink(f)); cur.photos = [...cur.photos, r.id]; queueSave({ photos: cur.photos }); drawPhotos(); paint(); }
+      catch { toast("A photo didn't save."); }
+    }
+  });
+  drawPhotos();
+  const heroTitle = h("h2", { class: "htitle" });
+  const verdict = h("div", { class: "verdict" }, ring, h("div", { class: "grow" }, h("strong", { class: "vt" }), h("span", { class: "vs muted small" })));
+  body.append(strip, more, heroTitle, verdict);
+
+  if (isStale(cur) && dropTo(cur)) {
+    const nudge = note("", "clock", h("strong", null, "Sitting " + daysSince(listedSince(cur)) + " days."), " Drop it 10% to get it moving.",
+      h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn sm pri", type: "button", onclick: () => {
+        const next = dropTo(cur); if (!next) return;
+        const old = cur.price; set("price", next); const pi = $("#it-price"); if (pi) pi.value = next;
+        nudge.remove(); paint(); toast(money(old) + " → " + money(next) + ". Update it on each site too.");
+      } }, ic("down", 16), money(cur.price) + " → " + money(dropTo(cur)))));
+    body.append(nudge);
+  }
+
+  /* ---- inspection ---- */
+  const list = h("div", { class: "insp", id: "it-inspect" });
+  const rows = {};
+  let openKey = null;
+  const editors = {
+    photos: () => h("div", { class: "stack" },
+      h("p", { class: "fh" }, "3 or more. Sneakers: both sides, soles, tag, box label. Tech: screen on, ports, serial sticker."),
+      h("div", { class: "row" },
+        S.assets && h("label", { class: "btn sm pri", for: "it-more" }, ic("cam", 16), "Add photos"),
+        S.downloads && cur.photos.length ? h("button", { class: "btn sm", type: "button", onclick: savePhotos }, ic("save", 16), "Save to phone") : null,
+        S.sample ? confirmBtn("Claude: write it all", "Replace the listing?", refine, "btn sm", "spark") : null)),
+    model: () => {
+      const box = h("div", { class: "stack" }, h("div", { class: "grid" }, fld("Brand", "brand"), fld("Style code / model", "model", { ph: "DZ5485-612" })),
+        fld("Product link (StockX, Amazon…)", "link", { ph: "Paste a link" }));
+      const pin = pinBlock(); if (pin) box.append(pin);
+      return box;
+    },
+    size: () => h("div", { class: "grid" }, fld("Size / specs", "size", { ph: "Men's 10.5 · 256GB" }), fld("Color", "color")),
+    condition: () => {
+      const c = h("div", { class: "chips wrapc", role: "group", "aria-label": "Condition" });
+      const draw = () => c.replaceChildren(...CONDITIONS.map(x => h("button", { class: "chip", type: "button", "aria-pressed": String(cur.condition === x), onclick: () => { set("condition", cur.condition === x ? "" : x); draw(); paint(); } }, x)));
+      draw(); return c;
+    },
+    flaws: () => {
+      const wrap = h("div", { class: "stack" });
+      const chips = h("div", { class: "chips wrapc" });
+      const draw = () => {
+        chips.replaceChildren(...cur.flaws.map((f, i) => h("span", { class: "fchip" }, f,
+          h("button", { type: "button", "aria-label": "Remove " + f, onclick: () => { set("flaws", cur.flaws.filter((_, j) => j !== i)); draw(); paint(); } }, "×"))));
+      };
+      draw();
+      const inp = h("input", { class: "in", id: "it-flaw-new", placeholder: "Crease on left toe, small scratch on screen…" });
+      const add = () => { const v = inp.value.trim(); if (!v) return; set("flaws", [...cur.flaws, v]); inp.value = ""; draw(); paint(); };
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add(); } });
+      const none = h("button", { class: "chip", type: "button", "aria-pressed": String(!!insp().noFlaws), onclick: () => { const v = !insp().noFlaws; insp().noFlaws = v; queueSave({ inspect: insp() }); none.setAttribute("aria-pressed", String(v)); paint(); } }, "No flaws, I checked");
+      wrap.append(chips, h("div", { class: "row" }, h("div", { class: "grow" }, inp), h("button", { class: "btn sm", type: "button", onclick: add }, "Add")), h("div", { class: "row" }, none));
+      return wrap;
+    },
+    tests: () => toggles("tests", TESTS),
+    prep: () => toggles("prep", PREP),
+    title: () => fld("Title", "title", { max: 80, count: true }),
+    description: () => fld("Description", "description", { area: true, rows: 5 }),
+    price: () => priceBlock(),
+  };
+  function toggles(key, opts) {
+    const c = h("div", { class: "chips wrapc" });
+    const draw = () => c.replaceChildren(...opts.map(x => {
+      const on = (insp()[key] || []).includes(x);
+      return h("button", { class: "chip", type: "button", "aria-pressed": String(on), onclick: () => {
+        const cur2 = new Set(insp()[key] || []); on ? cur2.delete(x) : cur2.add(x);
+        insp()[key] = [...cur2]; queueSave({ inspect: insp() }); draw(); paint();
+      } }, x);
+    }));
+    draw(); return c;
+  }
+  INSPECT.forEach((x, n) => {
+    const mark = h("span", { class: "mk" });
+    const sum = h("span", { class: "isum" });
+    const ed = h("div", { class: "ied" });
+    const head = h("button", { class: "ihead", type: "button", "aria-expanded": "false", onclick: () => toggle(x.k) },
+      mark, h("span", { class: "inum mono" }, String(n + 1).padStart(2, "0")), h("span", { class: "ilab" }, x.label), sum, h("span", { class: "chev" }, ic("chev", 16)));
+    const row = h("div", { class: "irow" }, head, ed);
+    rows[x.k] = { row, head, mark, sum, ed, x };
+    list.append(row);
+  });
+  function toggle(k, force) {
+    const open = force ?? openKey !== k;
+    for (const key of Object.keys(rows)) {
+      const r = rows[key], on = open && key === k;
+      r.row.classList.toggle("open", on); r.head.setAttribute("aria-expanded", String(on));
+      if (on) { r.ed.replaceChildren(editors[key]()); } else r.ed.replaceChildren();
+    }
+    openKey = open ? k : null;
+  }
+  const insSec = h("section", { class: "sec flat", id: "it-inspection" },
+    h("div", { class: "row" }, h("h3", { class: "grow caps" }, "Inspection"), h("span", { class: "small muted mono", id: "it-score" })), list);
+  body.append(insSec);
+  if ((cur.unsure || []).length) insSec.append(note("", "warn", h("strong", null, "Claude says check: "), cur.unsure.join(" · ")));
+
+  /* ---- publish ---- */
+  const pub = h("section", { class: "sec pub", id: "it-publish" });
+  body.append(pub);
+  function drawPub() {
+    pub.replaceChildren();
+    const keys = Object.keys(SITES).filter(k => S.cfg.sites[k] || (cur.posts[k] && cur.posts[k].on) || (cur.bestSites || []).includes(k));
+    const price = cur.price;
+    const on = k => (cur.posts[k] && cur.posts[k].on) ? 1 : 0;
+    keys.sort((a, b) => (on(b) - on(a)) || ((keepOn(b, price) || 0) - (keepOn(a, price) || 0)));
+    const live = keys.filter(k => cur.posts[k] && cur.posts[k].on);
+    const best = keys.filter(k => !(cur.posts[k] && cur.posts[k].on))[0];
+    pub.append(h("div", { class: "phead" },
+      h("h3", { class: "caps grow" }, "Publish"),
+      h("span", { class: "small muted" }, live.length ? "Live on " + live.length : price ? "Best: " + (best ? SITES[best].short + " " + money(Math.round(keepOn(best, price) || 0)) : "") : "Set a price first")));
+    if (cur.sold) { pub.append(note("good", "check", h("strong", null, "Sold for " + money(cur.sold.price) + " on " + siteName(cur.sold.site) + ".")) ); }
+    const listEl = h("div", { class: "plist" });
+    for (const k of keys) {
+      const site = SITES[k], p = cur.posts[k] || {}, isLive = !!p.on;
+      const keep = keepOn(k, price);
+      const btn = isLive
+        ? h("a", { class: "btn sm", href: httpsOnly(p.url) || site.mine || site.open, target: "_blank", rel: "noopener" }, httpsOnly(p.url) || !site.mine ? "View" : "My listings", ic("out", 14))
+        : h("a", { class: "btn pri pbtn", href: publishUrl(k), target: "_blank", rel: "noopener", onclick: e => {
+            e.currentTarget.href = publishUrl(k);
+            copy(listingText(cur, k), site.how === "fill" ? "Opening " + site.short + ". Autofill fills it in. Text copied too." : "Listing copied. Paste it on " + site.short + ".", "Opening " + site.short + ".");
+            pubWait = k; setTimeout(drawPub, 400);
+          } }, ic("send", 16), "Publish");
+      const card = h("div", { class: "pcard" + (isLive ? " live" : "") },
+        h("div", { class: "pmain" },
+          h("div", { class: "pinfo" },
+            h("div", { class: "prow" }, dot(k), h("span", { class: "pname" }, site.name)),
+            h("div", { class: "prow" },
+              isLive ? h("span", { class: "pill sold" }, ic("check", 12), "Live " + daysSince(p.at) + "d") : h("span", { class: "pill how-" + site.how }, k === "ebay" && S.cfg.ebay ? "Direct to eBay" : HOW[site.how].label),
+              keep != null ? h("span", { class: "pkeep mono" }, money(Math.round(keep))) : null)),
+          btn));
+      if (pubWait === k && !isLive) {
+        const link = h("input", { class: "in", type: "url", id: "pub-link-" + k, placeholder: "Paste the listing link (optional)" });
+        card.append(h("div", { class: "pconfirm" },
+          h("span", { class: "small" }, "Did it go live on " + site.short + "?"),
+          h("div", { class: "row" }, h("div", { class: "grow" }, link),
+            h("button", { class: "btn sm pri", type: "button", onclick: () => {
+              const at = nowISO(), url = httpsOnly(link.value);
+              cur.posts[k] = { ...(cur.posts[k] || {}), on: true, at, url };
+              queueSave({ posts: { [k]: { on: true, at, url } } }); pubWait = null; drawPub(); paint(); toast("Live on " + site.short);
+            } }, ic("check", 16), "It's live"),
+            h("button", { class: "btn sm", type: "button", onclick: () => { pubWait = null; drawPub(); } }, "Not yet"))));
+      }
+      if (isLive) {
+        card.append(h("div", { class: "prow sub" }, h("span", { class: "small muted grow" }, "Posted " + day(p.at)),
+          h("button", { class: "btn sm ghost", type: "button", onclick: () => { cur.posts[k] = { ...p, on: false }; queueSave({ posts: { [k]: { on: false } } }); drawPub(); paint(); } }, "Took it down")));
+      }
+      listEl.append(card);
+    }
+    pub.append(listEl);
+    const extra = Object.keys(SITES).filter(k => !keys.includes(k));
+    if (extra.length) pub.append(h("div", { class: "f" }, h("span", { class: "fl" }, "Add a site"),
+      h("div", { class: "chips wrapc" }, extra.map(k => h("button", { class: "chip", type: "button", onclick: async () => {
+        S.cfg.sites = { ...S.cfg.sites, [k]: true }; drawPub();
+        if (S.db) { try { await S.db.doc("config/app").set({ ...S.cfgRaw, sites: S.cfg.sites, updatedAt: nowISO() }); } catch { /* stays on for this visit */ } }
+      } }, "+ " + SITES[k].short)))));
+    pub.append(h("p", { class: "fh" }, "On your computer, Garage Autofill fills in each site's form. ", h("a", { href: "https://kriskoivisto.github.io/stockroom/autofill.html", target: "_blank", rel: "noopener" }, "Get it"), ". On your phone, the listing is copied so you just paste."));
+
+    /* sold */
+    const soldBox = h("div", { class: "stack", id: "it-sold" });
+    if (cur.sold) {
+      const s2 = cur.sold, profit = (s2.price || 0) - (s2.fee || 0) - (s2.ship || 0) - (cur.cost || 0);
+      const kpi = (label, big) => h("div", { class: "kpi" }, h("span", { class: "fl" }, label), h("b", null, big));
+      soldBox.append(h("div", { class: "kpis" }, kpi("Sold", money(s2.price)), kpi("Fees + ship", money((s2.fee || 0) + (s2.ship || 0))), kpi("Profit", money(profit))));
+      const still = postedOn(cur).filter(k => k !== s2.site);
+      if (still.length) soldBox.append(note("", "warn", h("strong", null, "Pull it from: "), still.map(k => SITES[k].short).join(", "),
+        h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn sm", type: "button", onclick: () => {
+          const patch = {}; for (const k of still) { cur.posts[k] = { ...cur.posts[k], on: false }; patch[k] = { on: false }; }
+          queueSave({ posts: patch }); drawPub();
+        } }, ic("check", 16), "Done, pulled everywhere"),
+          still.map(k => h("a", { class: "btn sm", href: httpsOnly(cur.posts[k].url) || SITES[k].mine || SITES[k].open, target: "_blank", rel: "noopener" }, dot(k), "Open " + SITES[k].short, ic("out", 14))))));
+      const sold2 = SITES[s2.site], shipUrl = sold2 && (sold2.orders || httpsOnly((cur.posts[s2.site] || {}).url) || sold2.mine);
+      if (shipUrl) soldBox.append(h("div", { class: "row" }, h("a", { class: "btn sm", href: shipUrl, target: "_blank", rel: "noopener" }, dot(s2.site), "Open " + sold2.short + " to ship it", ic("out", 14))));
+      soldBox.append(h("div", { class: "row" }, confirmBtn("Undo sold", "Back on the shelf?", () => { set("sold", null); drawPub(); paint(); })));
+    } else {
+      const where = h("select", { class: "in", id: "sold-site" }, Object.keys(SITES).map(k => h("option", { value: k }, SITES[k].name)), h("option", { value: "other" }, "In person / other"));
+      const firstOn = postedOn(cur)[0]; if (firstOn) where.value = firstOn;
+      const sp = h("input", { class: "in", id: "sold-price", inputmode: "decimal", placeholder: "$0" }); sp.value = cur.price ?? "";
+      const ship = h("input", { class: "in", id: "sold-ship", inputmode: "decimal", placeholder: "$0" });
+      soldBox.append(h("div", { class: "grid" },
+        h("label", { class: "f" }, h("span", { class: "fl" }, "Sold on"), where),
+        h("label", { class: "f" }, h("span", { class: "fl" }, "For"), sp),
+        h("label", { class: "f" }, h("span", { class: "fl" }, "Shipping paid"), ship)),
+        h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => {
+          const pr = num(sp.value); if (pr == null) { toast("Put in what it sold for."); return; }
+          const site = where.value, fee = SITES[site] ? Math.round(SITES[site].fee(pr, cur) * 100) / 100 : 0;
+          set("sold", { price: pr, site, ship: num(ship.value) || 0, fee, at: nowISO() }); drawPub(); paint();
+        } }, ic("cash", 16), "Mark sold")));
+    }
+    pub.append(h("details", { class: "soldbox", open: !!cur.sold }, h("summary", { class: "small" }, cur.sold ? "Sale details" : "Sold it?"), soldBox));
+  }
+  drawPub();
+  document.removeEventListener("visibilitychange", onBack);
+  document.addEventListener("visibilitychange", onBack);
+  function onBack() {
+    if (document.visibilityState === "visible" && pubWait && curId) {
+      const el = $("#pub-link-" + pubWait); if (el) el.closest(".pcard").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  /* ---- footer ---- */
+  body.append(h("div", { class: "foot" },
+    h("div", { class: "grid" }, fld("Where it's stored", "spot", { ph: "Closet, top shelf" }), fld("Notes", "notes")),
+    h("div", { class: "row" }, confirmBtn("Delete item", "Delete for good?", deleteItem, "btn sm danger"))));
+
+  function paint() {
+    if (!cur) return;
+    heroTitle.textContent = cur.title || "Untitled item";
+    const sc = inspScore();
+    ring.style.setProperty("--p", sc * 10);
+    ring.textContent = sc + "/10";
+    verdict.querySelector(".vt").textContent = sc === 10 ? "Passed inspection" : sc >= 7 ? "Good to publish" : (10 - sc) + " to fix before you publish";
+    verdict.querySelector(".vs").textContent = sc === 10 ? "Every point checked." : "Tap a red point below to fix it.";
+    $("#it-score", sh) && ($("#it-score", sh).textContent = sc + "/10 passed");
+    for (const r of Object.values(rows)) {
+      const ok = r.x.ok();
+      r.row.classList.toggle("ok", ok);
+      r.mark.replaceChildren(ok ? ic("check", 14) : "");
+      r.sum.textContent = r.x.sum();
+    }
+    jump.lastChild.textContent = postedOn(cur).length ? "Live on " + postedOn(cur).length : "Publish";
+  }
+  meta = paint;
+  paint();
+  const firstBad = INSPECT.find(x => !x.ok());
+  if (firstBad && !postedOn(cur).length) toggle(firstBad.k, true);
+}
+
+function pinBlock() {
+  const open = cur.ask.length || cur.picks.length;
+  const box = h("div", { class: "stack", id: "it-pin" });
+  if (!open && !S.sample) return null;
+  cur.ask.forEach((q, i) => {
+    const chip = opt => h("button", { class: "chip", type: "button", "aria-pressed": String(q.a === opt), onclick: () => {
+      cur.ask = cur.ask.map((x, j) => j === i ? { ...x, a: x.a === opt ? "" : opt } : x); queueSave({ ask: cur.ask }); box.replaceWith(pinBlock());
+    } }, opt);
+    box.append(h("div", { class: "f" }, h("span", { class: "fl" }, q.q), h("div", { class: "chips wrapc" }, q.options.map(chip), chip("Not sure"))));
+  });
+  if (cur.picks.length) box.append(h("div", { class: "f" }, h("span", { class: "fl" }, "Which one is it?"),
+    cur.picks.map(c => h("button", { class: "pick", type: "button", "aria-pressed": String(cur.pick === c.name), onclick: () => { set("pick", cur.pick === c.name ? "" : c.name); box.replaceWith(pinBlock()); } },
+      h("span", { class: "grow" }, h("strong", null, c.name), c.tell && h("span", { class: "small muted", style: "display:block" }, c.tell)),
+      c.high ? h("span", { class: "mono" }, money(c.low) + "–" + money(c.high)) : null))));
+  if (S.sample) box.append(h("div", { class: "row" }, h("button", { class: open ? "btn pri sm" : "btn sm", type: "button", id: "it-refine", onclick: refine }, ic("spark", 16), open ? "Pin it down + price it" : "Claude: find exact model + price")));
+  return box;
+}
+
+function priceBlock() {
+  const wrap = h("div", { class: "stack" });
+  const gauge = h("div", { class: "gauge", id: "it-gauge", role: "img" });
+  const gl = h("div", { class: "legend" });
+  const drawGauge = () => {
+    const est = cur.est && cur.est.low ? cur.est : null;
+    const vals = [];
+    if (est) vals.push(est.low, est.high);
+    if (cur.price) vals.push(cur.price);
+    if (cur.floor) vals.push(cur.floor);
+    for (const c of cur.comps) vals.push(c.low, c.high);
+    gauge.replaceChildren(); gl.replaceChildren();
+    gauge.hidden = gl.hidden = !vals.length;
+    if (!vals.length) return;
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (lo === hi) { lo *= 0.8; hi *= 1.2; }
+    const pad = (hi - lo) * 0.15; lo = Math.max(0, lo - pad); hi += pad;
+    const x = v => Math.min(100, Math.max(0, (v - lo) / (hi - lo) * 100));
+    const lab = v => Math.min(88, Math.max(12, x(v))) + "%";
+    gauge.append(h("div", { class: "g-track" }));
+    if (est) gauge.append(h("div", { class: "g-band", style: "left:" + x(est.low) + "%;width:" + Math.max(1, x(est.high) - x(est.low)) + "%" }));
+    for (const c of cur.comps.slice(-12)) gauge.append(h("div", { class: "g-comp", style: "left:" + x((c.low + c.high) / 2) + "%", title: money(c.low) + (c.note ? ", " + c.note : "") }));
+    if (cur.floor) gauge.append(h("div", { class: "g-floor", style: "left:" + lab(cur.floor) }, h("span", null, "low " + money(cur.floor))));
+    if (cur.price) gauge.append(h("div", { class: "g-ask", style: "left:" + lab(cur.price) }, h("span", null, money(cur.price))));
+    gauge.setAttribute("aria-label", [cur.price && "Asking " + money(cur.price), est && "range " + money(est.low) + " to " + money(est.high)].filter(Boolean).join(", "));
+    if (est) gl.append(h("span", null, h("i", { class: "dot", style: "background:var(--good);border-radius:0;width:16px;height:6px" }), /sole index/i.test(str(est.note)) ? "Sole Index" : "Claude's guess", h("b", null, money(est.low) + "–" + money(est.high))));
+    if (cur.comps.length) gl.append(h("span", null, h("i", { class: "dot", style: "background:var(--s1)" }), "Prices seen", h("b", null, cur.comps.length)));
+  };
+  drawGauge();
+  wrap.append(h("div", { class: "grid" },
+    fld("Asking", "price", { money: true, ph: "$0", after: () => { drawGauge(); meta && meta(); } }),
+    fld("Lowest", "floor", { money: true, ph: "$0", after: drawGauge }),
+    fld("You paid", "cost", { money: true, ph: "$0" })), gauge, gl);
+  if (cur.suggest && cur.suggest.price && cur.price !== cur.suggest.price) wrap.append(h("div", { class: "row" },
+    h("span", { class: "sticker big" }, money(cur.suggest.price)),
+    h("span", { class: "grow small" }, h("strong", null, "Suggested"), h("span", { class: "muted", style: "display:block" }, (cur.suggest.floor ? "Take " + money(cur.suggest.floor) + "+. " : "") + (cur.suggest.note || ""))),
+    h("button", { class: "btn sm pri", type: "button", onclick: () => {
+      const patch = { price: cur.suggest.price }; if (cur.suggest.floor && !cur.floor) patch.floor = cur.suggest.floor;
+      Object.assign(cur, patch); queueSave(patch); wrap.replaceWith(priceBlock()); meta && meta();
+    } }, ic("check", 16), "Use it")));
+  if (cur.market && cur.market.note) wrap.append(note("good", "trend", h("strong", null, day(cur.market.at) + ": "), cur.market.note));
+  const si = cur.soleIndex && typeof cur.soleIndex === "object" ? cur.soleIndex : null;
+  if (si) {
+    const best = si.best && typeof si.best === "object" ? si.best : null;
+    const pays = (Array.isArray(si.payouts) ? si.payouts : []).filter(p => p && num(p.payout) != null).sort((a, b) => num(b.payout) - num(a.payout));
+    const payout = best ? num(best.payout) : pays.length ? num(pays[0].payout) : null;
+    const profit = payout != null && cur.cost != null ? payout - cur.cost : best && typeof best.profit === "number" ? best.profit : null;
+    const sold = si.sold && typeof si.sold === "object" && si.sold.count ? si.sold : null;
+    const kpi = (label, big, sub) => h("div", { class: "kpi" }, h("span", { class: "fl" }, label), h("b", null, big), sub && h("small", null, sub));
+    wrap.append(h("div", { class: "f" }, h("span", { class: "fl" }, "Sole Index"), h("div", { class: "kpis" },
+      kpi("Best payout", payout != null ? money(payout) : "–", best ? str(best.platform) : pays.length ? str(pays[0].platform) : ""),
+      kpi("Profit", profit != null ? money(Math.round(profit * 100) / 100) : "–", profit != null ? "after fees" : "add what you paid"),
+      kpi("Sold " + (num(sold && sold.days) || 30) + "d", sold ? String(num(sold.count) || 0) : "–", sold && num(sold.avg) ? "avg " + money(num(sold.avg)) : "no sales data")),
+      (() => { const facts = [si.pricesUpdated && "Prices from " + day(si.pricesUpdated), num(si.retail) && "Retail " + money(num(si.retail)),
+        si.lowestAsk && num(si.lowestAsk.price) && "Lowest ask " + money(num(si.lowestAsk.price)) + (str(si.lowestAsk.platform) ? " on " + str(si.lowestAsk.platform) : ""),
+        si.lastSale && num(si.lastSale.price) && "Last sale " + money(num(si.lastSale.price))].filter(Boolean);
+        return facts.length ? h("div", { class: "chips wrapc" }, facts.map(f => h("span", { class: "pill" }, f))) : null; })(),
+      httpsOnly(si.openUrl) && h("div", { class: "row" }, h("a", { class: "btn sm", href: httpsOnly(si.openUrl), target: "_blank", rel: "noopener" }, "Open in Sole Index", ic("out", 14)))));
+  }
+  const links = h("div", { class: "row" });
+  for (const k of ["ebay", "stockx", "goat", "grailed", "mercari"]) if (SITES[k].find)
+    links.append(h("a", { class: "btn sm", target: "_blank", rel: "noopener", href: SITES[k].find(searchWords(cur)) }, dot(k), SITES[k].findLabel, ic("out", 14)));
+  wrap.append(h("div", { class: "f" }, h("span", { class: "fl" }, "Check real prices"), links));
+  return wrap;
+}
+async function deleteItem() {
+  const id = curId, photos = [...cur.photos];
+  clearTimeout(saveTimer); pending = {};
+  try { await S.db.doc("items/" + id).delete(); } catch { toast("Couldn't delete. Check your connection."); return; }
+  if (S.assets) for (const p of photos) { try { await S.assets.delete(p); } catch { /* leftover file */ } }
+  S.items = S.items.filter(i => i.id !== id);
+  curId = null; await closeItem(); toast("Deleted");
+}
+async function photoBlobs() {
+  const out = [];
+  for (const pid of cur.photos) { const r = await fetch("/_blob/" + encodeURIComponent(pid)); if (!r.ok) throw new Error("photo"); out.push(await r.blob()); }
+  return out;
+}
+async function savePhotos() {
+  let blobs;
+  try { blobs = await photoBlobs(); } catch { toast("Couldn't load the photos. Press and hold one to save it."); return; }
+  const base = (cur.title || "item").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "item";
+  for (let i = 0; i < blobs.length; i++) {
+    try { await S.downloads.save({ filename: base + "-" + (i + 1) + ".jpg", data: blobs[i] }); }
+    catch (e) { if (e && e.code === "declined") return; toast("Couldn't save here. Press and hold a photo instead."); return; }
+  }
+  toast("Photos saved");
+}
+let refining = false;
+async function refine() {
+  if (refining || !cur) return;
+  refining = true;
+  const btn = $("#it-refine"); if (btn) { btn.disabled = true; btn.lastChild.textContent = "Claude is working…"; }
+  saveState("Claude is working…");
+  let blobs = [];
+  if (cur.photos.length && S.maxImages) { try { blobs = await photoBlobs(); } catch { blobs = []; } }
+  const id = curId;
+  const said = [...cur.facts.map(f => f.q ? f.q + " " + f.a : String(f)), ...cur.ask.filter(q => q.a).map(q => q.q + " " + q.a)];
+  if (cur.pick) said.push("The exact model is: " + cur.pick);
+  const known = [["Brand", cur.brand], ["Model", cur.model], ["Size", cur.size], ["Color", cur.color], ["Condition", cur.condition], ["Flaws", cur.flaws.join("; ")]].filter(x => x[1]).map(x => x[0] + ": " + x[1]);
+  const linkNote = cur.link ? "The seller pasted this product link or model number. You can't open links, so read the brand and exact model from its text if they are there: " + cur.link.slice(0, 500) : "";
+  const notes = [cur.notes, linkNote, known.length ? "Already on the listing:\n" + known.join("\n") : "",
+    said.length ? "Answers the seller already gave. Use them and don't ask these again:\n- " + said.join("\n- ") : ""].filter(Boolean).join("\n\n");
+  try {
+    const ai = fromAI(await identify(blobs, notes, undefined, cur.title || ""));
+    if (curId !== id) return;
+    for (const k of Object.keys(ai)) {
+      const v = ai[k], empty = v === "" || v == null || (Array.isArray(v) && !v.length);
+      if (empty && !["ask", "picks", "pick", "unsure"].includes(k)) delete ai[k];
+    }
+    ai.facts = [...cur.facts, ...cur.ask.filter(q => q.a && q.a !== "Not sure").map(q => ({ q: q.q, a: q.a }))].slice(-12);
+    Object.assign(cur, ai); queueSave(ai); renderSheet(); toast(cur.ask.length ? "A few more questions" : "Price ready");
+  } catch (e) { saveState("Saved"); toast(sampleMsg(e)); if (btn) { btn.disabled = false; btn.lastChild.textContent = "Get my price"; } }
+  finally { refining = false; }
+}
+
+/* ---------- import from Sole Index ---------- */
+const SI_FORMAT = "sole-index/stockroom-items";
+const SI_STATUS = { own: "Own", target: "Hunting", browse: "Looked" };
+const imp = { rows: [], busy: false };
+/* "Men's US 11", "US 11" and "11" are the same size */
+const normSize = v => str(v).toLowerCase().replace(/men'?s|women'?s|wmns|\bus\b|size|\s/g, "");
+const keyOf = it => str(it.model).toLowerCase().replace(/\s+/g, "") + "|" + normSize(it.size);
+const slug = s => str(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70);
+const objOf = v => v && typeof v === "object" && !Array.isArray(v) ? clone(v) : null;
+const numOf = v => typeof v === "number" ? (Number.isFinite(v) ? v : null) : num(v);
+function fromSI(x) {
+  const t = nowISO();
+  const e = objOf(x.est), s = objOf(x.suggest), m = objOf(x.market);
+  const lo = e && numOf(e.low), hi = e && numOf(e.high);
+  const it = {
+    title: str(x.title).slice(0, 80), brand: str(x.brand), model: str(x.model), category: str(x.category) || "Sneakers",
+    size: str(x.size), color: str(x.color), condition: CONDITIONS.includes(str(x.condition)) ? str(x.condition) : "",
+    flaws: strs(x.flaws), unsure: strs(x.unsure), description: str(x.description), keywords: strs(x.keywords).slice(0, 8),
+    search: str(x.search),
+    est: lo != null && hi != null ? { low: Math.min(lo, hi), high: Math.max(lo, hi), note: str(e.note), at: str(e.at) || t } : null,
+    bestSites: strs(x.bestSites).filter(k => SITES[k]).slice(0, 3), confidence: str(x.confidence).toLowerCase() || "high",
+    cost: numOf(x.cost), price: numOf(x.price), floor: numOf(x.floor),
+    comps: (Array.isArray(x.comps) ? x.comps : []).map(c => {
+      const a = numOf(c && c.low), b = numOf(c && c.high) ?? a;
+      return a == null ? null : { at: str(c.at) || t, low: Math.min(a, b), high: Math.max(a, b), note: str(c.note), src: "soleindex" };
+    }).filter(Boolean).slice(0, 30),
+    suggest: s && numOf(s.price) ? { price: numOf(s.price), floor: numOf(s.floor), at: str(s.at) || t } : null,
+    market: m ? { signal: m.signal === "up" || m.signal === "down" ? m.signal : "", note: str(m.note), at: str(m.at) || t } : null,
+    link: httpsOnly(x.link), imageUrl: httpsOnly(x.imageUrl), photos: [], notes: str(x.notes),
+    soleIndex: objOf(x.soleIndex), createdAt: str(x.createdAt) || t, updatedAt: t,
+  };
+  if (!it.title) it.title = [it.brand, it.model, it.size].filter(Boolean).join(" ").slice(0, 80);
+  const d = str(x.imageData);
+  if (/^data:image\/(png|jpeg|webp|gif);base64,/i.test(d) && d.length < 4e6) it._imageData = d;
+  return it;
+}
+function parseExport(text) {
+  const raw = str(text);
+  if (!raw) return null;
+  let d = null;
+  try { d = JSON.parse(raw); } catch {
+    const a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+    if (a >= 0 && b > a) { try { d = JSON.parse(raw.slice(a, b + 1)); } catch { d = null; } }
+  }
+  if (!d || typeof d !== "object" || Array.isArray(d)) return { error: "That isn't a Sole Index export. In Sole Index, open MINE, tap COPY, then paste here." };
+  if (d.format !== SI_FORMAT) return { error: "That JSON isn't from Sole Index's COPY button. Copy it again from the MINE tab." };
+  if (d.version !== 1) return { error: "This export is version " + str(d.version) + ". Garage reads version 1, so Garage needs an update first." };
+  const byKey = new Map();
+  for (const x of Array.isArray(d.items) ? d.items : []) {
+    if (!x || typeof x !== "object") continue;
+    const it = fromSI(x);
+    if (it.model || it.title) byKey.set(it.model ? keyOf(it) : "t|" + it.title.toLowerCase(), it);
+  }
+  if (!byKey.size) return { error: "The export has no shoes in it. Pick a different filter in Sole Index and copy again." };
+  return { items: [...byKey.values()] };
+}
+function findMatch(it) {
+  if (!str(it.model)) return null;
+  const k = keyOf(it), sku = str(it.soleIndex && it.soleIndex.sku).toLowerCase(), size = normSize(it.size);
+  return S.items.find(i => !i.example && (keyOf(i) === k ||
+    (sku && str(i.soleIndex && i.soleIndex.sku).toLowerCase() === sku && normSize(i.size) === size))) || null;
+}
+/* re-import: refresh the market numbers, leave Kris's own edits alone */
+function mergeSI(old, it) {
+  const out = clone(old); delete out.id;
+  const st = statusOf(old), was = old.suggest || {};
+  /* a price or floor still matching the last suggestion was never touched by hand, so it can move */
+  const untouched = k => old[k] == null || old[k] === was[k === "price" ? "price" : "floor"];
+  out.comps = [...(old.comps || []).filter(c => c && c.src !== "soleindex"), ...it.comps].slice(-40);
+  out.soleIndex = it.soleIndex; out.market = it.market; out.est = it.est; out.suggest = it.suggest;
+  if (st !== "sold") {
+    if (it.floor != null && untouched("floor")) out.floor = it.floor;
+    if (st !== "listed" && it.price != null && untouched("price")) out.price = it.price;
+  }
+  if (out.cost == null && it.cost != null) out.cost = it.cost;
+  for (const k of ["brand", "color", "category", "search", "link", "imageUrl"]) if (!str(out[k]) && it[k]) out[k] = it[k];
+  if (it.imageUrl) out.imageUrl = it.imageUrl;
+  out.updatedAt = nowISO(); out.status = statusOf(out);
+  return out;
+}
+function newFromSI(it) {
+  const item = { ...clone(it), status: "", posts: {}, sold: null, spot: "", ask: [], picks: [], pick: "", facts: [] };
+  delete item._imageData;
+  item.status = statusOf(item);
+  return item;
+}
+function dataBlob(uri) {
+  const i = uri.indexOf(","), type = uri.slice(5, uri.indexOf(";"));
+  const bin = atob(uri.slice(i + 1)), a = new Uint8Array(bin.length);
+  for (let j = 0; j < bin.length; j++) a[j] = bin.charCodeAt(j);
+  return new Blob([a], { type });
+}
+const isOwn = it => !!(it.soleIndex && it.soleIndex.status === "own");
+function impStatus(msg, kind = "info") { const el = $("#imp-status"); el.hidden = !msg; el.className = "note " + kind; el.textContent = msg || ""; }
+function readExport(text) {
+  if (imp.busy) return;
+  const r = parseExport(text);
+  const items = r && r.items ? r.items : [];
+  const anyOwn = items.some(isOwn);
+  /* shoes marked Own come pre-ticked; if none are, tick everything */
+  imp.rows = items.map(it => ({ it, on: !anyOwn || isOwn(it), match: findMatch(it) }));
+  impStatus(r && r.error ? r.error : "", "");
+  drawImport();
+}
+function drawImport() {
+  const box = $("#imp-preview"); box.replaceChildren();
+  if (!imp.rows.length) return;
+  if (!imp.busy) for (const r of imp.rows) r.match = findMatch(r.it);
+  const on = imp.rows.filter(r => r.on), nNew = on.filter(r => !r.match).length, nUpd = on.length - nNew;
+  const all = imp.rows.every(r => r.on);
+  const list = h("div", { class: "sec", style: "gap:0;padding:6px 14px" });
+  imp.rows.forEach((r, i) => {
+    const it = r.it, st = r.match ? statusOf(r.match) : "", c = coverOf(it);
+    const cb = h("input", { type: "checkbox", id: "imp-on-" + i, checked: r.on, disabled: imp.busy });
+    cb.addEventListener("change", () => { r.on = cb.checked; drawImport(); });
+    const tag = it.soleIndex && SI_STATUS[it.soleIndex.status];
+    list.append(h("label", { class: "imp-row", for: "imp-on-" + i }, cb,
+      c ? h("img", { class: "imp-ph stock", src: c.src, alt: "" }) : h("span", { class: "imp-ph" }, ic("tag", 22)),
+      h("span", { class: "grow", style: "display:flex;flex-direction:column;gap:4px" },
+        h("span", { class: "ititle" }, it.title || it.model),
+        h("span", { class: "sub" }, it.size || "No size set",
+          tag && h("span", { class: "pill" }, tag),
+          r.match ? h("span", { class: "pill listed" }, "Update") : h("span", { class: "pill new" }, "New"),
+          r.match && st === "listed" ? "keeps your asking price" : r.match && st === "sold" ? "sold, market data only" : null)),
+      it.price ? h("span", { class: "sticker" }, money(it.price)) : h("span", { class: "small muted" }, "no price")));
+  });
+  const label = !on.length ? "Pick some shoes" : [nNew && "Add " + nNew, nUpd && (nNew ? "update " : "Update ") + nUpd].filter(Boolean).join(", ");
+  box.append(
+    h("div", { class: "row" }, h("h3", { class: "grow" }, imp.rows.length + (imp.rows.length === 1 ? " shoe" : " shoes") + " in this export"),
+      imp.rows.some(r => isOwn(r.it)) && !imp.rows.every(r => isOwn(r.it)) && h("button", { class: "btn sm", type: "button", disabled: imp.busy, onclick: () => { imp.rows.forEach(r => { r.on = isOwn(r.it); }); drawImport(); } }, "Only Own"),
+      h("button", { class: "btn sm", type: "button", disabled: imp.busy, onclick: () => { imp.rows.forEach(r => { r.on = !all; }); drawImport(); } }, all ? "Untick all" : "Tick all")),
+    list,
+    nUpd ? h("p", { class: "fh" }, "Updates refresh market data, plus your price and lowest if you haven't changed them. Your title, photos, condition, notes and posts stay as they are.") : null,
+    h("div", { class: "row" }, h("button", { class: "btn pri", type: "button", id: "imp-go", disabled: imp.busy || !on.length, onclick: runImport }, ic("in", 18), imp.busy ? "Saving…" : label)));
+}
+async function runImport() {
+  if (imp.busy) return;
+  if (!S.db) { impStatus("Your inventory isn't connected, so nothing can be saved. Reopen Garage.", ""); return; }
+  const rows = imp.rows.filter(r => r.on);
+  if (!rows.length) return;
+  imp.busy = true; drawImport();
+  let added = 0, updated = 0, failed = 0;
+  for (let n = 0; n < rows.length; n++) {
+    const it = rows[n].it;
+    impStatus("Saving " + (n + 1) + " of " + rows.length + "…");
+    try {
+      let asset = it.imageUrl ? S.stock.get(baseUrl(it.imageUrl)) || "" : "";
+      const old = findMatch(it);
+      if (!asset && it._imageData && S.assets && !(old && (old.imageAsset || (old.photos || []).length))) {
+        try { asset = (await S.assets.upload(dataBlob(it._imageData))).id; } catch { asset = ""; }
+      }
+      if (old) {
+        const out = mergeSI(old, it);
+        if (asset && !out.imageAsset) out.imageAsset = asset;
+        await S.db.doc("items/" + old.id).set(out);
+        Object.assign(old, out); updated++;
+      } else {
+        const item = newFromSI(it);
+        if (asset) item.imageAsset = asset;
+        const want = "si-" + slug(it.model) + (it.size ? "-" + slug(it.size) : "");
+        const ref = want.length > 3 && !S.items.some(i => i.id === want) ? S.db.collection("items").doc(want) : S.db.collection("items").doc();
+        await ref.set(item);
+        S.items.push({ ...item, id: ref.id }); added++;
+      }
+    } catch { failed++; }
+  }
+  imp.busy = false;
+  const bits = [added && added + " added", updated && updated + " updated"].filter(Boolean);
+  if (failed) {
+    impStatus((bits.length ? bits.join(", ") + ". " : "") + failed + (failed === 1 ? " shoe" : " shoes") + " didn't save. Check your connection and tap the button again.", "");
+    drawImport(); return;
+  }
+  imp.rows = []; $("#imp-text").value = ""; impStatus(""); drawImport();
+  S.filter = "all"; location.hash = "#shelf"; renderShelf();
+  toast("Sole Index: " + (bits.join(", ") || "nothing changed"));
+}
+let impTimer;
+$("#imp-text").addEventListener("input", e => { clearTimeout(impTimer); const v = e.target.value; impTimer = setTimeout(() => readExport(v), 250); });
+$("#imp-file").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  if (f.size > 8e6) { impStatus("That file is too big to be a Sole Index export.", ""); return; }
+  try { const text = await f.text(); $("#imp-text").value = text; readExport(text); }
+  catch { impStatus("Couldn't open that file. Try COPY in Sole Index instead.", ""); }
+});
+
+/* ---------- Garage Log (Google Sheet) ---------- */
+const SHEET = { mcp: null, timer: null, busy: false, again: false, at: "", err: "" };
+function sheetUi() {
+  const sh = S.cfg.sheet && /^[A-Za-z0-9_-]{20,}$/.test(str(S.cfg.sheet.id)) ? S.cfg.sheet : null;
+  const link = $("#sheet-link"), st = $("#sheet-status");
+  link.hidden = !sh; if (sh) link.href = "https://docs.google.com/spreadsheets/d/" + sh.id + "/edit";
+  st.textContent = !sh || !SHEET.mcp ? "" : SHEET.err ? SHEET.err : SHEET.busy ? "Syncing sheet…" : SHEET.at ? "Sheet synced " + new Date(SHEET.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+  if (SHEET.err && !$("#sheet-retry")) st.append(" ", h("button", { class: "btn sm", id: "sheet-retry", type: "button", onclick: () => syncSheet(true) }, "Sync now"));
+}
+function sheetRows() {
+  // Quick grab first: Item, then the big three sites, then the rest of the item, then the other sites.
+  const TOP = ["ebay", "fb", "stockx"], rest = Object.keys(SITES).filter(k => !TOP.includes(k));
+  const label = k => k === "fb" ? "Marketplace" : SITES[k].short;
+  const on = (it, k) => !!(it.posts && it.posts[k] && it.posts[k].on);
+  const head = ["Item", ...TOP.map(label), "Status", "Asking ($)", "Size", "Condition", "Brand", "Style code / model", "Paid ($)", ...rest.map(label),
+    "Live on", "Sold for ($)", "Sold on", "Fees ($)", "Profit ($)", "Added", "Garage ID"];
+  const items = S.items.filter(i => !i.example).slice().sort((a, b) => str(a.createdAt).localeCompare(str(b.createdAt)));
+  const rows = items.map((it, n) => {
+    const r = n + 2, sold = it.sold || null;
+    return [str(it.title) || "Untitled item", ...TOP.map(k => on(it, k)), STATUS_LABEL[statusOf(it)], it.price ?? "", str(it.size), str(it.condition),
+      str(it.brand), str(it.model), it.cost ?? "", ...rest.map(k => on(it, k)),
+      `=IF(A${r}="","",COUNTIF(B${r}:D${r},TRUE)+COUNTIF(L${r}:U${r},TRUE))`, sold ? sold.price ?? "" : "", sold ? siteName(sold.site) : "", sold ? sold.fee ?? "" : "",
+      `=IF(W${r}="","",W${r}-Y${r}-K${r})`, str(it.createdAt).slice(0, 10), it.id];
+  });
+  const blank = head.map(() => "");
+  const pad = Math.max(0, (SHEET.last || rows.length + 25) - rows.length);
+  SHEET.last = rows.length;
+  return [head, ...rows, ...Array.from({ length: pad }, () => blank.slice())];
+}
+async function syncSheet(now) {
+  const sh = S.cfg.sheet;
+  if (!SHEET.mcp || !sh || !sh.id || !S.loaded) return;
+  if (SHEET.busy) { SHEET.again = true; return; }
+  clearTimeout(SHEET.timer);
+  if (!now) { SHEET.timer = setTimeout(() => syncSheet(true), 4000); return; }
+  SHEET.busy = true; SHEET.err = ""; sheetUi();
+  try {
+    const values = sheetRows();
+    await SHEET.mcp.callTool("Google Sheets", "update_values", { spreadsheetId: sh.id, range: "Items!A1:AB" + values.length, values }, { cache: false });
+    SHEET.at = nowISO();
+  } catch (e) {
+    const c = e && e.code;
+    SHEET.err = c === "approval_required" ? "Sheet sync needs your OK." : c === "server_not_connected" || c === "needs_reauth" ? "Connect Google Sheets in Claude settings to sync." : c === "not_in_manifest" ? "Sheet sync is off for this page." : "Sheet didn't sync.";
+  } finally {
+    SHEET.busy = false; sheetUi();
+    if (SHEET.again) { SHEET.again = false; syncSheet(false); }
+  }
+}
+
+/* ---------- trends ---------- */
+function renderTrends() {
+  const v = $("#v-trends"); v.replaceChildren();
+  const t = S.trends;
+  v.append(h("div", { class: "row" }, h("h2", { class: "grow" }, "What's hot"), t && h("span", { class: "pill" }, ic("clock", 12), "Updated " + day(t.updatedAt))));
+  if (!t) { v.append(h("p", { class: "muted" }, S.trendsLoaded ? "Nothing yet. Claude fills this in every Monday." : "Loading…")); return; }
+  if (t.headline) v.append(note("good", "spark", t.headline));
+  const mine = keys => Array.isArray(keys) && keys.length ? S.items.filter(i => !i.sold && !i.example && keys.some(k => [i.title, i.brand, i.category].join(" ").toLowerCase().includes(String(k).toLowerCase()))) : [];
+  for (const [key, title, icon] of [["hot", "Heat", "up"], ["soon", "On deck", "clock"], ["glut", "Bricks", "down"]]) {
+    const rows = Array.isArray(t[key]) ? t[key] : [];
+    if (!rows.length) continue;
+    const cards = h("div", { class: "tcards" });
+    for (const r of rows) {
+      const have = mine(r.match);
+      const where = strs(String(r.where || "").split(","));
+      cards.append(h("div", { class: "tcard" }, h("strong", null, str(r.name)), h("p", { class: "muted" }, str(r.why)),
+        (where.length || have.length) ? h("div", { class: "chips wrapc" }, where.map(w => h("span", { class: "pill" }, w)),
+          have.length ? h("span", { class: "pill good" }, ic("box", 12), have.length + " in your stash") : null) : null));
+    }
+    v.append(h("div", { class: "tgroup" }, h("div", { class: "thead" }, h("span", { class: "sico " + key }, ic(icon, 18)), h("h3", null, title)), cards));
+  }
+  const src = (Array.isArray(t.sources) ? t.sources : []).filter(s => httpsOnly(s.u));
+  if (src.length) v.append(h("details", null, h("summary", { class: "small muted", style: "cursor:pointer" }, "Sources (" + src.length + ")"),
+    h("div", { class: "row", style: "margin-top:8px" }, src.map(s => h("a", { class: "btn sm", href: httpsOnly(s.u), target: "_blank", rel: "noopener" }, str(s.t) || "Source", ic("out", 14))))));
+}
+
+/* ---------- sites ---------- */
+function renderSites() {
+  const v = $("#v-sites"); v.replaceChildren(h("h2", null, "Sites"));
+
+  /* connections */
+  const conn = h("div", { class: "sec" }, h("h3", { class: "caps" }, "Connections"));
+  const line = (k, state, cta) => h("div", { class: "site" }, h("div", { class: "row" }, dot(k), h("span", { class: "pname grow" }, SITES[k].name), state, cta || null));
+  const pill = (cls, t) => h("span", { class: "pill " + cls }, t);
+  const ext = h("a", { class: "btn sm pri", href: "https://kriskoivisto.github.io/stockroom/autofill.html", target: "_blank", rel: "noopener" }, "Get Autofill", ic("out", 14));
+  const appUrl = S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? httpsOnly(S.cfg.ebay.url) + "/?k=" + encodeURIComponent(str(S.cfg.ebay.key)) : "";
+  if (!window.GARAGE_APP) conn.append(h("div", { class: "site" }, h("div", { class: "row" }, h("span", { class: "grow" }, h("strong", null, "Garage app"), h("span", { class: "small muted", style: "display:block" },
+    appUrl ? "Its own icon on your phone and Mac. Open it, then Share › Add to Home Screen (iPhone) or File › Add to Dock (Mac Safari)." : "Its own icon on your phone and Mac. Unlocks once the Garage server is up.")),
+    appUrl ? h("a", { class: "btn sm pri", href: appUrl, target: "_blank", rel: "noopener" }, "Get the app", ic("out", 14)) : h("span", { class: "small muted" }, "Setting up"))));
+  conn.append(
+    line("ebay", pill("how-api", "Official"), S.cfg.ebay && httpsOnly(S.cfg.ebay.url)
+      ? h("a", { class: "btn sm pri", href: httpsOnly(S.cfg.ebay.url) + "/api/ebay/connect?key=" + encodeURIComponent(str(S.cfg.ebay.key)), target: "_blank", rel: "noopener" }, "Connect eBay", ic("out", 14))
+      : h("span", { class: "small muted" }, "Setting up")),
+    line("stockx", pill("how-api", "Official, by approval"), h("a", { class: "btn sm", href: "https://developer.stockx.com/portal/api-introduction", target: "_blank", rel: "noopener" }, "Apply", ic("out", 14))),
+    line("whatnot", pill("how-api", "Seller API preview"), h("a", { class: "btn sm", href: "https://developers.whatnot.com/", target: "_blank", rel: "noopener" }, "Apply", ic("out", 14))),
+    h("div", { class: "site" }, h("div", { class: "row" }, h("span", { class: "grow" }, h("strong", null, "Autofill sites"), h("span", { class: "small muted", style: "display:block" },
+      ["fb", "depop", "mercari", "grailed", "vinted", "swappa", "poshmark", "craigslist"].map(k => SITES[k].short).join(" · "),
+      ". No official door for personal accounts, so Garage Autofill fills the form in your logged-in Chrome. You hit Post.")), ext)),
+    h("div", { class: "site" }, h("span", { class: "small muted" }, h("strong", null, "App only: "), "GOAT, OfferUp. Publish copies the listing, you paste in their app.")));
+  v.append(conn);
+
+  /* fees */
+  const rows = [];
+  for (const k of Object.keys(SITES)) {
+    const st = SITES[k];
+    if (st.feeShip) { rows.push({ k, label: st.short + " local", fee: st.fee }, { k, label: st.short + " shipped", fee: st.feeShip }); }
+    else rows.push({ k, label: st.short, fee: st.fee });
+  }
+  const title = h("h3", null), chart = h("div", { class: "fee", id: "fee-chart" });
+  const slider = h("input", { type: "range", id: "fee-price", min: 10, max: 400, step: 5, "aria-label": "Sale price" }); slider.value = S.feePrice;
+  const draw = () => {
+    const p = S.feePrice; title.textContent = "You keep, on a " + money(p) + " sale";
+    rows.sort((a, b) => a.fee(p) - b.fee(p));
+    const max = Math.max(...rows.map(r => p - r.fee(p)), 1);
+    chart.replaceChildren();
+    rows.forEach(r => { const keep = Math.max(0, p - r.fee(p)); chart.append(
+      h("span", { class: "nm" }, dot(r.k), r.label),
+      h("div", { class: "trk", title: r.label + ": fees " + money(r.fee(p)) }, h("i", { style: "width:" + (keep / max * 100) + "%" })),
+      h("span", { class: "val" }, money(Math.round(keep)))); });
+  };
+  slider.addEventListener("input", () => { S.feePrice = +slider.value; draw(); });
+  draw();
+  v.append(h("div", { class: "sec" }, title, h("div", { class: "row" }, h("span", { class: "small muted mono" }, "$10"), h("div", { class: "grow" }, slider), h("span", { class: "small muted mono" }, "$400")), chart,
+    h("p", { class: "fh" }, "Fees checked " + FEES_CHECKED + ". Shipping and sales tax not included.")));
+
+  /* which show on each item */
+  const sec = h("div", { class: "sec" }, h("h3", null, "Show on every item"));
+  const box = h("div", null);
+  for (const k of Object.keys(SITES)) {
+    const cb = h("input", { type: "checkbox", id: "site-" + k, checked: !!S.cfg.sites[k] });
+    cb.addEventListener("change", async () => {
+      S.cfg.sites = { ...S.cfg.sites, [k]: cb.checked };
+      if (!S.db) return;
+      try { await S.db.doc("config/app").set({ ...S.cfgRaw, sites: S.cfg.sites, updatedAt: nowISO() }); } catch { toast("Couldn't save that."); }
+    });
+    box.append(h("div", { class: "site" }, h("label", { class: "check", for: "site-" + k }, cb, dot(k), SITES[k].name, h("span", { class: "grow" }), h("span", { class: "small muted", style: "font-weight:400" }, SITES[k].feeText))));
+  }
+  sec.append(box);
+  v.append(sec);
+}
+
+/* ---------- boot ---------- */
+route(); renderShelf();
+(async () => {
+  const c = window.claude;
+  if (!c || !c.use) { S.loaded = true; S.dead = window.GARAGE_APP ? "Open Garage from your install link. It's on the Sites tab of Garage in Claude." : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
+  const use = n => c.use(n).catch(() => null);
+  const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
+  SHEET.mcp = mcp;
+  Object.assign(S, { db, assets, sample, downloads });
+  if (sample) { try { const lim = await sample.limits(); S.maxImages = lim && lim.images ? lim.images.maxCount : 0; } catch { S.maxImages = 0; } }
+  $("#add-ai").hidden = !sample;
+  if (!db) { S.loaded = true; S.dead = window.GARAGE_APP ? "Garage can't reach your stash. Check your connection, then reopen it." : "Your inventory can't be reached from this view. Open it signed in to Claude."; renderShelf(); return; }
+  const slowTimer = setTimeout(() => { S.slow = true; renderShelf(); }, 10000);
+  db.collection("items").onSnapshot(snap => {
+    S.items = snap.docs.map(d => ({ ...clone(d.data()), id: d.id }));
+    if (!snap.metadata.fromCache) { clearTimeout(slowTimer); S.slow = false; S.loaded = true; }
+    else if (S.items.length) S.loaded = true;
+    renderShelf(); if (!$("#v-trends").hidden) renderTrends();
+    if (imp.rows.length && !imp.busy) drawImport();
+    if (!snap.metadata.hasPendingWrites) syncSheet(false);
+  }, () => { clearTimeout(slowTimer); S.loaded = true; S.dead = "Lost the connection to your inventory. Reopen the page to try again."; renderShelf(); });
+  db.doc("config/app").onSnapshot(snap => {
+    const d = snap.exists ? snap.data() : null;
+    S.cfgRaw = d ? clone(d) : {};
+    S.cfg = { sites: { ...DEFAULT_ON, ...((d && d.sites) || {}) }, ebay: d && d.ebay && typeof d.ebay === "object" ? d.ebay : null,
+      sheet: d && d.sheet && typeof d.sheet === "object" ? d.sheet : null };
+    sheetUi(); syncSheet(false);
+    if (!$("#v-sites").hidden) renderSites();
+  }, () => {});
+  db.doc("stock/images").onSnapshot(snap => {
+    const list = snap.exists && Array.isArray(snap.data().list) ? snap.data().list : [];
+    S.stock = new Map(list.filter(x => x && x.url && x.id).map(x => [baseUrl(x.url), str(x.id)]));
+    renderShelf(); if (imp.rows.length && !imp.busy) drawImport();
+  }, () => {});
+  db.doc("trends/current").onSnapshot(snap => {
+    S.trends = snap.exists ? clone(snap.data()) : null; S.trendsLoaded = true;
+    if (!$("#v-trends").hidden) renderTrends();
+  }, () => { S.trendsLoaded = true; });
+})();
+})();
+</script>
+
+</html>

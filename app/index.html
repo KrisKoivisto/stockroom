@@ -18,6 +18,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-b);font-size:15px;line-height:1.45;padding-bottom:88px;-webkit-font-smoothing:antialiased}
 h1,h2,h3{margin:0;text-wrap:balance;line-height:1.1}
 h1,h2{font-family:var(--font-d);font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
@@ -480,7 +481,7 @@ const STATUS_LABEL = { draft: "Needs info", ready: "Ready", listed: "Listed", so
 const STALE_DAYS = 30;
 
 /* ---------- state ---------- */
-const S = { db: null, assets: null, sample: null, downloads: null, maxImages: 0,
+const S = { db: null, assets: null, sample: null, downloads: null, maxImages: 0, cfgRaw: {},
   items: [], loaded: false, slow: false, dead: "", cfg: { sites: { ...DEFAULT_ON } }, trends: null, trendsLoaded: false,
   filter: "all", q: "", picked: [], feePrice: 150, stock: new Map() };
 let cur = null, curId = null;
@@ -840,7 +841,7 @@ let addCtl = null, adding = false;
 function addStatus(msg) { const el = $("#add-status"); el.hidden = !msg; el.textContent = msg || ""; }
 async function addItem(useAI) {
   if (adding) return;
-  if (!S.db) { addStatus("Your inventory isn't connected, so this can't be saved. Open this page inside Claude."); return; }
+  if (!S.db) { addStatus("Your inventory isn't connected, so this can't be saved. Reopen Garage."); return; }
   const typed = $("#add-name").value.trim();
   const link = /^https?:\/\//i.test(typed) ? typed : "";
   const name = link ? "" : typed;
@@ -1179,7 +1180,7 @@ function renderSheet() {
     if (extra.length) pub.append(h("div", { class: "f" }, h("span", { class: "fl" }, "Add a site"),
       h("div", { class: "chips wrapc" }, extra.map(k => h("button", { class: "chip", type: "button", onclick: async () => {
         S.cfg.sites = { ...S.cfg.sites, [k]: true }; drawPub();
-        if (S.db) { try { await S.db.doc("config/app").set({ sites: S.cfg.sites, updatedAt: nowISO() }); } catch { /* stays on for this visit */ } }
+        if (S.db) { try { await S.db.doc("config/app").set({ ...S.cfgRaw, sites: S.cfg.sites, updatedAt: nowISO() }); } catch { /* stays on for this visit */ } }
       } }, "+ " + SITES[k].short)))));
     pub.append(h("p", { class: "fh" }, "On your computer, Garage Autofill fills in each site's form. ", h("a", { href: "https://kriskoivisto.github.io/stockroom/autofill.html", target: "_blank", rel: "noopener" }, "Get it"), ". On your phone, the listing is copied so you just paste."));
 
@@ -1524,7 +1525,7 @@ function drawImport() {
 }
 async function runImport() {
   if (imp.busy) return;
-  if (!S.db) { impStatus("Your inventory isn't connected, so nothing can be saved. Open this page inside Claude.", ""); return; }
+  if (!S.db) { impStatus("Your inventory isn't connected, so nothing can be saved. Reopen Garage.", ""); return; }
   const rows = imp.rows.filter(r => r.on);
   if (!rows.length) return;
   imp.busy = true; drawImport();
@@ -1657,6 +1658,10 @@ function renderSites() {
   const line = (k, state, cta) => h("div", { class: "site" }, h("div", { class: "row" }, dot(k), h("span", { class: "pname grow" }, SITES[k].name), state, cta || null));
   const pill = (cls, t) => h("span", { class: "pill " + cls }, t);
   const ext = h("a", { class: "btn sm pri", href: "https://kriskoivisto.github.io/stockroom/autofill.html", target: "_blank", rel: "noopener" }, "Get Autofill", ic("out", 14));
+  const appUrl = S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? httpsOnly(S.cfg.ebay.url) + "/?k=" + encodeURIComponent(str(S.cfg.ebay.key)) : "";
+  if (!window.GARAGE_APP) conn.append(h("div", { class: "site" }, h("div", { class: "row" }, h("span", { class: "grow" }, h("strong", null, "Garage app"), h("span", { class: "small muted", style: "display:block" },
+    appUrl ? "Its own icon on your phone and Mac. Open it, then Share › Add to Home Screen (iPhone) or File › Add to Dock (Mac Safari)." : "Its own icon on your phone and Mac. Unlocks once the Garage server is up.")),
+    appUrl ? h("a", { class: "btn sm pri", href: appUrl, target: "_blank", rel: "noopener" }, "Get the app", ic("out", 14)) : h("span", { class: "small muted" }, "Setting up"))));
   conn.append(
     line("ebay", pill("how-api", "Official"), S.cfg.ebay && httpsOnly(S.cfg.ebay.url)
       ? h("a", { class: "btn sm pri", href: httpsOnly(S.cfg.ebay.url) + "/api/ebay/connect?key=" + encodeURIComponent(str(S.cfg.ebay.key)), target: "_blank", rel: "noopener" }, "Connect eBay", ic("out", 14))
@@ -1701,7 +1706,7 @@ function renderSites() {
     cb.addEventListener("change", async () => {
       S.cfg.sites = { ...S.cfg.sites, [k]: cb.checked };
       if (!S.db) return;
-      try { await S.db.doc("config/app").set({ sites: S.cfg.sites, updatedAt: nowISO() }); } catch { toast("Couldn't save that."); }
+      try { await S.db.doc("config/app").set({ ...S.cfgRaw, sites: S.cfg.sites, updatedAt: nowISO() }); } catch { toast("Couldn't save that."); }
     });
     box.append(h("div", { class: "site" }, h("label", { class: "check", for: "site-" + k }, cb, dot(k), SITES[k].name, h("span", { class: "grow" }), h("span", { class: "small muted", style: "font-weight:400" }, SITES[k].feeText))));
   }
@@ -1713,14 +1718,14 @@ function renderSites() {
 route(); renderShelf();
 (async () => {
   const c = window.claude;
-  if (!c || !c.use) { S.loaded = true; S.dead = "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
+  if (!c || !c.use) { S.loaded = true; S.dead = window.GARAGE_APP ? "Open Garage from your install link. It's on the Sites tab of Garage in Claude." : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
   const use = n => c.use(n).catch(() => null);
   const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
   SHEET.mcp = mcp;
   Object.assign(S, { db, assets, sample, downloads });
   if (sample) { try { const lim = await sample.limits(); S.maxImages = lim && lim.images ? lim.images.maxCount : 0; } catch { S.maxImages = 0; } }
   $("#add-ai").hidden = !sample;
-  if (!db) { S.loaded = true; S.dead = "Your inventory can't be reached from this view. Open it signed in to Claude."; renderShelf(); return; }
+  if (!db) { S.loaded = true; S.dead = window.GARAGE_APP ? "Garage can't reach your stash. Check your connection, then reopen it." : "Your inventory can't be reached from this view. Open it signed in to Claude."; renderShelf(); return; }
   const slowTimer = setTimeout(() => { S.slow = true; renderShelf(); }, 10000);
   db.collection("items").onSnapshot(snap => {
     S.items = snap.docs.map(d => ({ ...clone(d.data()), id: d.id }));
@@ -1732,6 +1737,7 @@ route(); renderShelf();
   }, () => { clearTimeout(slowTimer); S.loaded = true; S.dead = "Lost the connection to your inventory. Reopen the page to try again."; renderShelf(); });
   db.doc("config/app").onSnapshot(snap => {
     const d = snap.exists ? snap.data() : null;
+    S.cfgRaw = d ? clone(d) : {};
     S.cfg = { sites: { ...DEFAULT_ON, ...((d && d.sites) || {}) }, ebay: d && d.ebay && typeof d.ebay === "object" ? d.ebay : null,
       sheet: d && d.sheet && typeof d.sheet === "object" ? d.sheet : null };
     sheetUi(); syncSheet(false);

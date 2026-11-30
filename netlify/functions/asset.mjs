@@ -1,0 +1,41 @@
+// Garage's photo store.
+// GET    /_blob/:id            -> the image (ids are random 32-hex, so img tags work without the key)
+// POST   /api/asset            -> body is the image bytes, content-type set; returns { id }
+// DELETE /api/asset?id=...     -> removes it
+import { getStore } from "@netlify/blobs";
+import { json, authed } from "../lib/garage.mjs";
+
+export const config = { path: ["/_blob/:id", "/api/asset"] };
+
+const files = () => getStore({ name: "garage-assets", consistency: "strong" });
+const OK_ID = /^[0-9a-f]{32}$/;
+const MAX = 6 * 1024 * 1024;
+
+export default async (req, context) => {
+  const url = new URL(req.url);
+  const s = files();
+  if (url.pathname.startsWith("/_blob/")) {
+    const id = decodeURIComponent(context.params.id || "");
+    if (!OK_ID.test(id)) return new Response("Not found", { status: 404 });
+    const r = await s.getWithMetadata(id, { type: "arrayBuffer" });
+    if (!r) return new Response("Not found", { status: 404 });
+    return new Response(r.data, { headers: { "content-type": (r.metadata && r.metadata.type) || "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } });
+  }
+  if (!authed(req)) return json({ error: "Not allowed." }, 403);
+  if (req.method === "POST") {
+    const type = (req.headers.get("content-type") || "image/jpeg").split(";")[0].trim();
+    if (!/^image\/(jpeg|png|webp|gif|heic|heif|avif)$/.test(type)) return json({ error: "Images only." }, 415);
+    const buf = await req.arrayBuffer();
+    if (!buf.byteLength || buf.byteLength > MAX) return json({ error: "Photo is empty or over 6 MB." }, 413);
+    const id = crypto.randomUUID().replace(/-/g, "");
+    await s.set(id, buf, { metadata: { type, at: new Date().toISOString() } });
+    return json({ id, url: "/_blob/" + id });
+  }
+  if (req.method === "DELETE") {
+    const id = url.searchParams.get("id") || "";
+    if (!OK_ID.test(id)) return json({ error: "Bad id." }, 400);
+    await s.delete(id);
+    return json({ ok: true });
+  }
+  return json({ error: "Method not allowed." }, 405);
+};
