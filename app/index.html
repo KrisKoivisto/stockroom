@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Garage</title>
 <link rel="artifact-thumbnail" href="thumb.png">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -481,7 +482,7 @@ const STATUS_LABEL = { draft: "Needs info", ready: "Ready", listed: "Listed", so
 const STALE_DAYS = 30;
 
 /* ---------- state ---------- */
-const S = { db: null, assets: null, sample: null, downloads: null, maxImages: 0, cfgRaw: {},
+const S = { db: null, assets: null, sample: null, downloads: null, maxImages: 0,
   items: [], loaded: false, slow: false, dead: "", cfg: { sites: { ...DEFAULT_ON } }, trends: null, trendsLoaded: false,
   filter: "all", q: "", picked: [], feePrice: 150, stock: new Map() };
 let cur = null, curId = null;
@@ -994,7 +995,8 @@ function publishUrl(k) {
   return (eb ? httpsOnly(eb.url) + "/ebay.html" : site.open) + "#garage=" + b64url(payload);
 }
 
-let pubWait = null;
+let pubWait = null, pubManual = false;
+const localDay = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 function renderSheet() {
   const sh = $("#sheet"); sh.replaceChildren();
   saveEl = h("span", { class: "small muted", role: "status" }, "Saved");
@@ -1147,7 +1149,7 @@ function renderSheet() {
         : h("a", { class: "btn pri pbtn", href: publishUrl(k), target: "_blank", rel: "noopener", onclick: e => {
             e.currentTarget.href = publishUrl(k);
             copy(listingText(cur, k), site.how === "fill" ? "Opening " + site.short + ". Autofill fills it in. Text copied too." : "Listing copied. Paste it on " + site.short + ".", "Opening " + site.short + ".");
-            pubWait = k; setTimeout(drawPub, 400);
+            pubWait = k; pubManual = false; setTimeout(drawPub, 400);
           } }, ic("send", 16), "Publish");
       const card = h("div", { class: "pcard" + (isLive ? " live" : "") },
         h("div", { class: "pmain" },
@@ -1159,15 +1161,22 @@ function renderSheet() {
           btn));
       if (pubWait === k && !isLive) {
         const link = h("input", { class: "in", type: "url", id: "pub-link-" + k, placeholder: "Paste the listing link (optional)" });
+        const when = pubManual ? h("input", { class: "in", type: "date", id: "pub-date-" + k, value: localDay(), max: localDay(), "aria-label": "Date it went live" }) : null;
         card.append(h("div", { class: "pconfirm" },
-          h("span", { class: "small" }, "Did it go live on " + site.short + "?"),
+          h("span", { class: "small" }, pubManual ? "Posted it yourself? Pick the day it went up on " + site.short + "." : "Did it go live on " + site.short + "?"),
+          when,
           h("div", { class: "row" }, h("div", { class: "grow" }, link),
             h("button", { class: "btn sm pri", type: "button", onclick: () => {
-              const at = nowISO(), url = httpsOnly(link.value);
+              const picked = when && when.value ? new Date(when.value + "T12:00:00") : null;
+              const at = picked && !isNaN(picked) && picked < new Date() ? picked.toISOString() : nowISO(), url = httpsOnly(link.value);
               cur.posts[k] = { ...(cur.posts[k] || {}), on: true, at, url };
               queueSave({ posts: { [k]: { on: true, at, url } } }); pubWait = null; drawPub(); paint(); toast("Live on " + site.short);
             } }, ic("check", 16), "It's live"),
             h("button", { class: "btn sm", type: "button", onclick: () => { pubWait = null; drawPub(); } }, "Not yet"))));
+      }
+      if (!isLive && pubWait !== k) {
+        card.append(h("div", { class: "prow sub" }, h("span", { class: "small muted grow" }, "Already up on " + site.short + "?"),
+          h("button", { class: "btn sm ghost", type: "button", onclick: () => { pubWait = k; pubManual = true; drawPub(); } }, ic("check", 14), "Mark live")));
       }
       if (isLive) {
         card.append(h("div", { class: "prow sub" }, h("span", { class: "small muted grow" }, "Posted " + day(p.at)),
@@ -1180,7 +1189,7 @@ function renderSheet() {
     if (extra.length) pub.append(h("div", { class: "f" }, h("span", { class: "fl" }, "Add a site"),
       h("div", { class: "chips wrapc" }, extra.map(k => h("button", { class: "chip", type: "button", onclick: async () => {
         S.cfg.sites = { ...S.cfg.sites, [k]: true }; drawPub();
-        if (S.db) { try { await S.db.doc("config/app").set({ ...S.cfgRaw, sites: S.cfg.sites, updatedAt: nowISO() }); } catch { /* stays on for this visit */ } }
+        if (S.db) { try { await S.db.doc("config/app").set(cfgDoc()); } catch { /* stays on for this visit */ } }
       } }, "+ " + SITES[k].short)))));
     pub.append(h("p", { class: "fh" }, "On your computer, Garage Autofill fills in each site's form. ", h("a", { href: "https://kriskoivisto.github.io/stockroom/autofill.html", target: "_blank", rel: "noopener" }, "Get it"), ". On your phone, the listing is copied so you just paste."));
 
@@ -1650,6 +1659,29 @@ function renderTrends() {
 }
 
 /* ---------- sites ---------- */
+/* config/app is written whole: keep eBay + sheet settings when sites change */
+function cfgDoc(extra) {
+  const d = { sites: S.cfg.sites, updatedAt: nowISO() };
+  if (S.cfg.ebay) d.ebay = S.cfg.ebay;
+  if (S.cfg.sheet) d.sheet = S.cfg.sheet;
+  return Object.assign(d, extra || {});
+}
+function ebaySetup() {
+  if (S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key)
+    return h("div", { class: "site" }, h("span", { class: "small muted" }, "eBay server: " + httpsOnly(S.cfg.ebay.url).replace(/^https:\/\//, "") + " · key saved"));
+  const url = h("input", { class: "in", id: "eb-url", type: "url", autocomplete: "off", value: "https://garage-kk.netlify.app" });
+  const key = h("input", { class: "in", id: "eb-key", type: "password", autocomplete: "off", placeholder: "Paste GARAGE_KEY" });
+  const save = h("button", { class: "btn sm pri", type: "button", onclick: async () => {
+    const u = httpsOnly(url.value.trim().replace(/\/+$/, "")), k = key.value.trim();
+    if (!u || !k) { toast("Need the https link and the key."); return; }
+    if (!S.db) { toast("Couldn't save that."); return; }
+    try { await S.db.doc("config/app").set(cfgDoc({ ebay: { url: u, key: k } })); toast("eBay server saved."); }
+    catch { toast("Couldn't save that."); }
+  } }, "Save");
+  return h("div", { class: "site" }, h("span", { class: "small muted" }, "Hook up the eBay server once. Paste the key from Claude."),
+    h("div", { class: "grid" }, h("label", { class: "f" }, h("span", { class: "fl" }, "Server"), url), h("label", { class: "f" }, h("span", { class: "fl" }, "Key"), key)),
+    h("div", { class: "row" }, save));
+}
 function renderSites() {
   const v = $("#v-sites"); v.replaceChildren(h("h2", null, "Sites"));
 
@@ -1666,6 +1698,7 @@ function renderSites() {
     line("ebay", pill("how-api", "Official"), S.cfg.ebay && httpsOnly(S.cfg.ebay.url)
       ? h("a", { class: "btn sm pri", href: httpsOnly(S.cfg.ebay.url) + "/api/ebay/connect?key=" + encodeURIComponent(str(S.cfg.ebay.key)), target: "_blank", rel: "noopener" }, "Connect eBay", ic("out", 14))
       : h("span", { class: "small muted" }, "Setting up")),
+    ebaySetup(),
     line("stockx", pill("how-api", "Official, by approval"), h("a", { class: "btn sm", href: "https://developer.stockx.com/portal/api-introduction", target: "_blank", rel: "noopener" }, "Apply", ic("out", 14))),
     line("whatnot", pill("how-api", "Seller API preview"), h("a", { class: "btn sm", href: "https://developers.whatnot.com/", target: "_blank", rel: "noopener" }, "Apply", ic("out", 14))),
     h("div", { class: "site" }, h("div", { class: "row" }, h("span", { class: "grow" }, h("strong", null, "Autofill sites"), h("span", { class: "small muted", style: "display:block" },
@@ -1706,7 +1739,7 @@ function renderSites() {
     cb.addEventListener("change", async () => {
       S.cfg.sites = { ...S.cfg.sites, [k]: cb.checked };
       if (!S.db) return;
-      try { await S.db.doc("config/app").set({ ...S.cfgRaw, sites: S.cfg.sites, updatedAt: nowISO() }); } catch { toast("Couldn't save that."); }
+      try { await S.db.doc("config/app").set(cfgDoc()); } catch { toast("Couldn't save that."); }
     });
     box.append(h("div", { class: "site" }, h("label", { class: "check", for: "site-" + k }, cb, dot(k), SITES[k].name, h("span", { class: "grow" }), h("span", { class: "small muted", style: "font-weight:400" }, SITES[k].feeText))));
   }
@@ -1737,7 +1770,6 @@ route(); renderShelf();
   }, () => { clearTimeout(slowTimer); S.loaded = true; S.dead = "Lost the connection to your inventory. Reopen the page to try again."; renderShelf(); });
   db.doc("config/app").onSnapshot(snap => {
     const d = snap.exists ? snap.data() : null;
-    S.cfgRaw = d ? clone(d) : {};
     S.cfg = { sites: { ...DEFAULT_ON, ...((d && d.sites) || {}) }, ebay: d && d.ebay && typeof d.ebay === "object" ? d.ebay : null,
       sheet: d && d.sheet && typeof d.sheet === "object" ? d.sheet : null };
     sheetUi(); syncSheet(false);
@@ -1755,3 +1787,5 @@ route(); renderShelf();
 })();
 })();
 </script>
+
+</body></html>
