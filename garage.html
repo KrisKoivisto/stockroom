@@ -373,6 +373,7 @@ h1,h2,.caps,.htitle,.drop strong,.thead h3{font-family:var(--font-d);font-weight
 
 <main class="wrap">
   <section id="v-shelf" class="stack">
+    <div id="moved" class="note" hidden></div>
     <div id="dash" class="stack"></div>
     <input id="q" class="in" type="search" placeholder="Search, or type what you're selling" aria-label="Search your items, or type something new to sell">
     <div id="chips" class="chips"></div>
@@ -920,6 +921,10 @@ function renderShelf() {
   for (const [k, label] of [["all", "All"], ["todo", "To post"], ["listed", "Listed"], ["stale", STALE_DAYS + "+ days"], ["sold", "Sold"]]) {
     chips.append(h("button", { class: "chip", "aria-pressed": String(S.filter === k), onclick: () => { S.filter = k; renderShelf(); } }, label, h("b", null, counts[k])));
   }
+  const mv = $("#moved"), appUrl = !window.GARAGE_APP && S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? httpsOnly(S.cfg.ebay.url) + "/?k=" + encodeURIComponent(str(S.cfg.ebay.key)) : "";
+  mv.hidden = !appUrl;
+  if (appUrl) mv.replaceChildren(h("span", null, h("strong", null, "Garage has its own app now. "), "Your stash moved there, so changes here won't show up in it. ",
+    h("a", { href: appUrl, target: "_blank", rel: "noopener" }, "Open the app ↗")));
   const sn = $("#shelfnote");
   sn.hidden = !(S.dead || (S.slow && !S.loaded));
   sn.textContent = S.dead || "Can't reach your inventory yet. It shows up when the connection is back.";
