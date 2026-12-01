@@ -49,7 +49,7 @@
   async function pull() {
     try {
       const d = await api("/api/data" + (rev ? "?rev=" + rev : ""));
-      failedOnce = false;
+      failedOnce = false; siSoon();
       if (d.same) { if (fromCache) { fromCache = false; fire(); } return; }
       if (pending) return; // don't clobber optimistic writes; next poll catches up
       docs.clear();
@@ -80,11 +80,51 @@
     try {
       const r = await api("/api/data", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op, path, data }) });
       if (r.rev === rev + 1) rev = r.rev; // only our write landed; otherwise the next poll reloads
-      saveCache();
+      saveCache(); siSoon();
     } catch (e) {
       if (before === undefined) docs.delete(path); else docs.set(path, before);
       throw e;
     } finally { pending--; fire(); }
+  }
+
+  /* ---------- Sole Index photos ----------
+     An item that came over from Sole Index (it.soleIndex.sku) sends its cover photo back, so the shoe shows
+     your photo there too. Sole Index keeps a photo you set there by hand, and only swaps out a real stock
+     photo if you ask it to. `siPhoto` on the item remembers which photo was sent. */
+  const SI_PHOTO = "https://sole-index-app.netlify.app/api/photo";
+  const siTried = new Set();
+  let siTimer = 0, siBusy = false;
+  const siSoon = () => { clearTimeout(siTimer); siTimer = setTimeout(siSync, 2500); };
+  function siJpeg(bmp, max, cap) {
+    for (let side = max; side >= 200; side = Math.round(side * 0.8)) {
+      const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+      for (const q of [0.82, 0.7, 0.55, 0.4]) { const d = c.toDataURL("image/jpeg", q); if (d.length <= cap) return d; }
+    }
+    return null;
+  }
+  async function siSync() {
+    if (siBusy || fromCache) return;
+    siBusy = true;
+    try {
+      for (const [path, it] of [...docs]) {
+        if (!path.startsWith("items/") || !it || !it.soleIndex) continue;
+        const sku = String(it.soleIndex.sku || ""), pid = (Array.isArray(it.photos) ? it.photos : [])[0];
+        if (!sku || !pid || it.siPhoto === pid || siTried.has(sku + "|" + pid)) continue;
+        siTried.add(sku + "|" + pid); // one try per photo per visit; a failure gets another go next time the app opens
+        try {
+          const r0 = await fetch("/_blob/" + encodeURIComponent(pid));
+          if (!r0.ok) continue;
+          const bmp = await createImageBitmap(await r0.blob());
+          const data = siJpeg(bmp, 1000, 560 * 1024), thumb = siJpeg(bmp, 400, 56 * 1024);
+          if (!data) continue;
+          const r = await fetch(SI_PHOTO, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sku, src: "garage", data, thumb }) });
+          if (r.ok && docs.has(path)) await write("update", path, { siPhoto: pid });
+        } catch (e) { console.warn("Sole Index photo", sku, e); }
+      }
+    } finally { siBusy = false; }
   }
 
   const rid = () => { const a = "abcdefghijklmnopqrstuvwxyz0123456789"; let s = ""; const b = crypto.getRandomValues(new Uint8Array(20)); for (const x of b) s += a[x % a.length]; return s; };
