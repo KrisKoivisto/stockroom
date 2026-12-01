@@ -298,6 +298,14 @@ h1,h2,.caps,.htitle,.drop strong,.thead h3{font-family:var(--font-d);font-weight
 .note,.note.info,.note.good{background:var(--surface);border-left:4px solid var(--act);border-radius:0;color:var(--ink)}
 .note.info{border-left-color:var(--cement)} .note.good{border-left-color:var(--ink)}
 .note .ic,.note.info .ic,.note.good .ic{color:var(--cement)}
+.chk .chk-h{font:400 1.05rem/1.1 var(--font-d);letter-spacing:.03em;text-transform:uppercase}
+.chk .cq{display:flex;flex-direction:column;gap:8px;padding:12px 0 2px;margin-top:10px;border-top:1px solid var(--line)}
+.chk .cq-q{font-weight:700;font-size:.95rem}
+.chk .chip{min-height:38px}
+.chk .chip.ghost{border-color:transparent;background:none}
+.chk .cq-done{margin-top:12px}
+.chk .fchip{background:var(--raise);align-items:flex-start;text-align:left}
+.chk .fchip .ic{color:var(--ink);margin-top:3px;flex:none}
 .sec,.kpi,.card,.tcard,.verdict,.pcard{border-radius:0}
 .sec{background:var(--surface)}
 .kpi,.verdict{background:var(--surface) var(--asphalt)}
@@ -1378,7 +1386,7 @@ function renderSheet() {
   const insSec = h("section", { class: "sec flat", id: "it-inspection" },
     h("div", { class: "row" }, h("h3", { class: "grow caps" }, "Inspection"), h("span", { class: "small muted mono", id: "it-score" })), list);
   body.append(insSec);
-  if ((cur.unsure || []).length) insSec.append(note("", "warn", h("strong", null, "Claude says check: "), cur.unsure.join(" · ")));
+  const chk = checkBlock(); if (chk) insSec.append(chk);
 
   /* ---- publish ---- */
   const pub = h("section", { class: "sec pub", id: "it-publish" });
@@ -1516,6 +1524,51 @@ function renderSheet() {
   paint();
   const firstBad = INSPECT.find(x => !x.ok());
   if (firstBad && !postedOn(cur).length) toggle(firstBad.k, true);
+}
+
+/* Claude's "check this" list. Each one gets an answer you can tap or type; the answer stays on the item
+   (facts, marked c) and goes back to Claude the next time it prices. */
+function checkOpts(q) {
+  const t = q.trim().replace(/\?+$/, "");
+  const m = /^([^,]{2,22}) or ([^,]{2,22})$/i.exec(t);
+  if (m && t.split(/\s+/).length <= 5) return [m[1], m[2]].map(x => x.trim().replace(/^./, c => c.toUpperCase()));
+  return /\?\s*$/.test(q) || /^(does|do|is|are|has|have|can|will|was|were|did|any)\b/i.test(t) ? ["Yes", "No"] : ["Checked"];
+}
+function checkBlock(typing = -1) {
+  const open = cur.unsure || [], done = (cur.facts || []).filter(f => f && f.c);
+  if (!open.length && !done.length) return null;
+  const box = note(open.length ? "" : "good", open.length ? "warn" : "check");
+  box.classList.add("chk"); box.id = "it-check";
+  const body = box.lastChild;
+  const redraw = t => { const n = checkBlock(t); n ? box.replaceWith(n) : box.remove(); };
+  const answer = (i, a) => {
+    const q = open[i]; a = str(a).slice(0, 120); if (!a) return;
+    cur.unsure = open.filter((_, j) => j !== i);
+    cur.facts = [...(cur.facts || []).filter(f => !(f && f.c && f.q === q)), { q, a, c: 1 }].slice(-12);
+    queueSave({ unsure: cur.unsure, facts: cur.facts }); redraw();
+  };
+  body.append(h("strong", { class: "chk-h" }, open.length ? "Claude says check" : "Checked"));
+  if (open.length) body.append(h("span", { class: "small muted" }, " · tap an answer"));
+  open.forEach((q, i) => {
+    const row = h("div", { class: "cq" }, h("span", { class: "cq-q" }, q));
+    row.append(h("div", { class: "chips wrapc" },
+      checkOpts(q).map(o => h("button", { class: "chip", type: "button", onclick: () => answer(i, o) }, o)),
+      h("button", { class: "chip", type: "button", "aria-pressed": String(typing === i), onclick: () => redraw(typing === i ? -1 : i) }, "Type it"),
+      h("button", { class: "chip ghost", type: "button", "aria-label": "Skip: " + q, onclick: () => { cur.unsure = open.filter((_, j) => j !== i); queueSave({ unsure: cur.unsure }); redraw(); } }, "Skip")));
+    if (typing === i) {
+      const inp = h("input", { class: "in", placeholder: "Your answer", maxlength: "120", "aria-label": "Answer: " + q });
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); answer(i, inp.value); } });
+      row.append(h("div", { class: "row" }, h("div", { class: "grow" }, inp), h("button", { class: "btn sm", type: "button", onclick: () => answer(i, inp.value) }, "Save")));
+      setTimeout(() => inp.focus(), 0);
+    }
+    body.append(row);
+  });
+  if (done.length) body.append(h("div", { class: "chips wrapc cq-done" }, done.map(f => h("span", { class: "fchip" }, ic("check", 14), h("span", null, f.q + " ", h("b", null, f.a)),
+    h("button", { type: "button", "aria-label": "Change answer: " + f.q, onclick: () => {
+      cur.facts = cur.facts.filter(x => x !== f); cur.unsure = [...(cur.unsure || []), f.q];
+      queueSave({ unsure: cur.unsure, facts: cur.facts }); redraw();
+    } }, "×")))));
+  return box;
 }
 
 function pinBlock() {
