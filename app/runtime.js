@@ -160,5 +160,76 @@
     return caps[name];
   } };
 
+  /* ---------- install ("Get the app") ----------
+     Chrome, Edge and Android hand the page an install prompt; iPhone, iPad and Safari on Mac have no
+     such thing, so there the button shows the two taps instead. Hidden once Garage runs as an app. */
+  (() => {
+    const HIDE_LS = "garage_install_hide";
+    const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
+    const asApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const macSafari = !ios && /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg\/|OPR\/|Firefox/.test(ua);
+
+    if (ios || macSafari) {
+      // Apple gives a Home Screen or Dock app its own storage and opens it at the page's own address.
+      // So the address carries the key, and there's no manifest here to send the app to a bare "/".
+      if (!asApp) try { const u = new URL(location.href); if (u.searchParams.get("k") !== key) { u.searchParams.set("k", key); history.replaceState(null, "", u); } } catch { /* stays as is */ }
+    } else {
+      // Everyone else shares storage with the browser, and Chrome won't offer Install without a manifest start_url.
+      document.head.append(el("link", { rel: "manifest", href: "garage.webmanifest" }));
+    }
+
+    let hidden = false;
+    try { hidden = localStorage.getItem(HIDE_LS) === "1"; } catch { /* private mode */ }
+    const main = document.querySelector("main");
+    if (asApp || hidden || !main) return;
+    let prompt = null, box = null;
+
+    function show() {
+      if (box) return;
+      const css = el("style", { textContent:
+        "#getapp{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:6px 12px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--act);padding:10px 8px 10px 12px;margin-bottom:14px}" +
+        "#getapp img{width:40px;height:40px;display:block}" +
+        "#getapp .ga-t{min-width:0;display:flex;flex-direction:column;gap:2px}" +
+        "#getapp .ga-t b{font:400 1.05rem var(--font-d);letter-spacing:.05em;text-transform:uppercase;line-height:1.1}" +
+        "#getapp .ga-t span{font:400 .72rem var(--font-m);color:var(--muted)}" +
+        "#getapp .ga-x{font:inherit;background:none;border:0;color:var(--muted);min-width:40px;min-height:40px;cursor:pointer;font-size:1rem}" +
+        "#getapp ol{grid-column:1/-1;margin:4px 0 2px;padding-left:1.4em;display:flex;flex-direction:column;gap:4px;font-size:.9rem}" +
+        "#getapp ol b{color:var(--ink)}" });
+      const steps = el("ol", { hidden: true });
+      const how = ios
+        ? [["Tap ", "Share", " (the square with the arrow). Can't see it? It's in the menu button left of the address bar."], ["Tap ", "Add to Home Screen", ". Not listed? Tap View More first."], ["Tap ", "Add", ". Garage lands on your Home Screen."]]
+        : [["In Safari's menu bar, click ", "File", "."], ["Click ", "Add to Dock", "."], ["Click ", "Add", ". Garage lands in your Dock."]];
+      for (const [a, b, c] of how) steps.append(el("li", null, a, el("b", null, b), c));
+      const go = el("button", { className: "btn pri sm", type: "button", textContent: prompt ? "Install" : "Show me" });
+      go.addEventListener("click", async () => {
+        if (!prompt) { steps.hidden = !steps.hidden; return; }
+        const p = prompt; prompt = null;
+        p.prompt();
+        const pick = await p.userChoice.catch(() => null);
+        if (pick && pick.outcome === "accepted") done(false); else go.disabled = true;
+      });
+      const x = el("button", { className: "ga-x", type: "button", textContent: "\u2715" });
+      x.setAttribute("aria-label", "Hide this");
+      x.addEventListener("click", () => done(true));
+      box = el("div", { id: "getapp" }, css,
+        el("img", { src: "icon-192.png", alt: "" }),
+        el("div", { className: "ga-t" }, el("b", null, "Get the app"), el("span", null, "Own icon. Full screen.")),
+        go, x, steps);
+      box.setAttribute("role", "region");
+      box.setAttribute("aria-label", "Install Garage");
+      main.prepend(box);
+    }
+    function done(remember) {
+      if (box) { box.remove(); box = null; }
+      if (remember) try { localStorage.setItem(HIDE_LS, "1"); } catch { /* private mode */ }
+    }
+
+    addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; if (box) { box.remove(); box = null; } show(); });
+    addEventListener("appinstalled", () => done(false));
+    if (ios || macSafari) show();
+  })();
+
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 })();

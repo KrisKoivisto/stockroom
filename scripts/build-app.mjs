@@ -8,6 +8,7 @@ const runtime = readFileSync(new URL("../app/runtime.js", import.meta.url), "utf
 const at = src.indexOf("<script>");
 if (at < 0) throw new Error("No <script> in app/index.html");
 
+// No manifest link here on purpose: app/runtime.js adds it for every browser but Apple's (see its install block).
 const head = `<!doctype html>
 <html lang="en">
 <head>
@@ -19,7 +20,6 @@ const head = `<!doctype html>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1E1D1D">
 <meta name="robots" content="noindex">
-<link rel="manifest" href="garage.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 `;
