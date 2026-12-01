@@ -286,6 +286,8 @@ h1,h2,.caps,.htitle,.drop strong,.thead h3{font-family:var(--font-d);font-weight
 .note,.note.info,.note.good{background:var(--surface);border-left:4px solid var(--act);border-radius:0;color:var(--ink)}
 .note.info{border-left-color:var(--cement)} .note.good{border-left-color:var(--ink)}
 .note .ic,.note.info .ic,.note.good .ic{color:var(--cement)}
+/* iPhone bleed zone: the strip behind the clock is always painted, so the page never scrolls through it */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:25;pointer-events:none}
 .chk .chk-h{font:400 1.05rem/1.1 var(--font-d);letter-spacing:.03em;text-transform:uppercase}
 .chk .cq{display:flex;flex-direction:column;gap:8px;padding:12px 0 2px;margin-top:10px;border-top:1px solid var(--line)}
 .chk .cq-q{font-weight:700;font-size:.95rem}
