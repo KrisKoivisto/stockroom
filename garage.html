@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
+<meta name="garage-build" content="1ef3b8bcffe6">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -680,6 +681,51 @@ h1,h2,.caps,.htitle,.drop strong,.thead h3{font-family:var(--font-d);font-weight
     addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; if (box) { box.remove(); box = null; } show(); });
     addEventListener("appinstalled", () => done(false));
     if (ios || macSafari) show();
+  })();
+
+  /* ---------- updates ----------
+     A phone keeps the page in memory for days, so a new version never showed up until the app was force-quit.
+     Each build carries a stamp (scripts/build-app.mjs writes it here and into version.json). When Garage comes
+     back to the front it compares the two and reloads itself, unless you're mid-typing or a save is in flight;
+     then it shows a bar with an Update button instead. */
+  (() => {
+    const BUILD = (document.querySelector('meta[name="garage-build"]') || {}).content || "";
+    const DONE_SS = "garage_reloaded_for";
+    let busy = false, bar = null;
+    const idle = () => {
+      const a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+      // the item page's save label is a role=status span: "Saving…", "Claude is working…", then "Saved"
+      const saving = [...document.querySelectorAll('[role="status"]')].some(n => /Saving|working/i.test(n.textContent));
+      return !typing && !saving;
+    };
+    const go = v => { try { sessionStorage.setItem(DONE_SS, v); } catch { /* private mode */ } location.reload(); };
+    function offer(v) {
+      if (bar) return;
+      const btn = Object.assign(document.createElement("button"), { type: "button", className: "btn pri sm", textContent: "Update" });
+      btn.addEventListener("click", () => go(v));
+      bar = Object.assign(document.createElement("div"), { id: "newver" });
+      bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--surface);border-top:2px solid var(--act);padding:10px max(14px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));font-weight:700";
+      bar.setAttribute("role", "status");
+      bar.append("New version of Garage is ready.", btn);
+      document.body.append(bar);
+    }
+    async function check() {
+      if (!BUILD || busy || document.hidden) return;
+      busy = true;
+      try {
+        const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+        const v = r.ok ? String((await r.json()).build || "") : "";
+        if (!v || v === BUILD) return;
+        let already = "";
+        try { already = sessionStorage.getItem(DONE_SS) || ""; } catch { /* private mode */ }
+        // Reload once per version on its own; if that didn't take (stale copy somewhere), ask instead of looping.
+        if (already !== v && idle()) go(v); else offer(v);
+      } catch { /* offline: try again next time */ } finally { busy = false; }
+    }
+    document.addEventListener("visibilitychange", check);
+    addEventListener("pageshow", e => { if (e.persisted) check(); });
+    addEventListener("focus", check);
+    setInterval(check, 5 * 60 * 1000);
   })();
 
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

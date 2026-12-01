@@ -2,6 +2,7 @@
 // from app/index.html (the Claude artifact source) + app/runtime.js.
 // Run: node scripts/build-app.mjs
 import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 const src = readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
 const runtime = readFileSync(new URL("../app/runtime.js", import.meta.url), "utf8");
@@ -25,5 +26,8 @@ const head = `<!doctype html>
 `;
 const body = src.slice(0, at).replace('<link rel="artifact-thumbnail" href="thumb.png">\n', "").replace('<meta name="claude:viewport-fit-sides" content="cover">\n', "")
   + "<script>\n" + runtime + "\n</script>\n" + src.slice(at);
-writeFileSync(new URL("../garage.html", import.meta.url), head.replace("<head>\n", "<head>\n<!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->\n") + body + "\n</html>\n");
-console.log("garage.html written");
+// The build stamp: the page carries it, version.json carries it, and app/runtime.js reloads the app when they differ.
+const build = createHash("sha256").update(head + body).digest("hex").slice(0, 12);
+writeFileSync(new URL("../garage.html", import.meta.url), head.replace("<head>\n", `<head>\n<!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->\n<meta name="garage-build" content="${build}">\n`) + body + "\n</html>\n");
+writeFileSync(new URL("../version.json", import.meta.url), JSON.stringify({ build }) + "\n");
+console.log("garage.html written, build " + build);
