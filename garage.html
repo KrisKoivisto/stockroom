@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="garage-build" content="de276b933ddc">
+<meta name="garage-build" content="3f2c95e4d11e">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,13 +17,14 @@
 <title>Garage</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
 <style>
-/* Layout: a dark grid of product shots with orange price tags under a stat strip. Tabs sit at the thumb on phones, in the header on wide screens. */
+/* Layout: a dark grid of product shots with yellow price stickers under a stat strip. Tabs sit at the thumb on phones, in the header on wide screens. */
 :root{
-  /* Same family as Sole Index: charcoal, ink, red, cement, paper. Dark only, like Sole Index. */
+  /* Same family as Sole Index (type, layout, cement), its own jersey: Garage is charcoal + hi-vis yellow, Sole Index is paper + red.
+     Yellow carries black ink. Red is kept for real errors only (--bad). */
   --bg:#1E1D1D; --surface:#141313; --raise:#262424; --ink:#F3F1EC; --muted:#8c8a8c; --cement:#AEACAE; --line:#2f2d2d;
-  --act:#CF1920; --act-ink:#F3F1EC; --act-fg:#FF4D55; --act-soft:#2a1416;
-  --good:#F3F1EC; --good-soft:#262424; --info:#AEACAE; --info-soft:#262424; --warn:#CF1920; --warn-soft:#2a1416; --bad:#FF4D55;
-  --tag:#CF1920; --tag-ink:#F3F1EC;
+  --act:#FFD400; --act-ink:#141313; --act-fg:#FFD400; --act-soft:#2b2610;
+  --good:#F3F1EC; --good-soft:#262424; --info:#AEACAE; --info-soft:#262424; --warn:#FFD400; --warn-soft:#2b2610; --bad:#FF4D55;
+  --tag:#FFD400; --tag-ink:#141313;
   --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
   --asphalt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --font-d:"Anton",Impact,sans-serif;
@@ -948,13 +949,13 @@ function openCropper(blob, opts) {
 .cropper button{font:inherit;color:inherit;background:#1E1D1D;border:1px solid #3a3838;border-radius:0;min-height:44px;padding:0 14px;cursor:pointer}
 .cr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px))}
 .cr-top b{font:400 18px Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase}
-.cropper .cr-go{background:#CF1920;border-color:#CF1920;font-weight:800}
+.cropper .cr-go{background:#FFD400;border-color:#FFD400;color:#141313;font-weight:800}
 .cr-stage{flex:1;min-height:0;display:grid;place-items:center;padding:8px 12px;overflow:hidden}
 .cr-fit{position:relative;overflow:hidden;touch-action:none}
 .cr-fit canvas{display:block;width:100%;height:100%}
 .cr-box{position:absolute;border:2px solid #F3F1EC;box-shadow:0 0 0 4000px rgba(0,0,0,.62);cursor:move}
 .cr-box i{position:absolute;width:34px;height:34px}
-.cr-box i::after{content:"";position:absolute;inset:0;border:0 solid #CF1920}
+.cr-box i::after{content:"";position:absolute;inset:0;border:0 solid #FFD400}
 .cr-box i[data-h=nw]{left:0;top:0;cursor:nwse-resize}.cr-box i[data-h=nw]::after{border-width:5px 0 0 5px}
 .cr-box i[data-h=ne]{right:0;top:0;cursor:nesw-resize}.cr-box i[data-h=ne]::after{border-width:5px 5px 0 0}
 .cr-box i[data-h=sw]{left:0;bottom:0;cursor:nesw-resize}.cr-box i[data-h=sw]::after{border-width:0 0 5px 5px}
@@ -964,7 +965,7 @@ function openCropper(blob, opts) {
 .cr-chips button{flex:1;font:700 11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;padding:0 8px;white-space:nowrap}
 .cr-chips button[aria-pressed=true]{background:#F3F1EC;color:#1E1D1D;border-color:#F3F1EC}
 .cr-br{display:flex;align-items:center;gap:10px;font:700 11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;color:#AEACAE}
-.cr-br input{flex:1;accent-color:#CF1920;height:32px}`;
+.cr-br input{flex:1;accent-color:#FFD400;height:32px}`;
       document.head.appendChild(st);
     }
     const el = document.createElement('div');
@@ -1748,7 +1749,7 @@ function renderSheet() {
     ring.style.setProperty("--p", sc * 10);
     ring.textContent = sc + "/10";
     verdict.querySelector(".vt").textContent = sc === 10 ? "Passed inspection" : sc >= 7 ? "Good to publish" : (10 - sc) + " to fix before you publish";
-    verdict.querySelector(".vs").textContent = sc === 10 ? "Every point checked." : "Tap a red point below to fix it.";
+    verdict.querySelector(".vs").textContent = sc === 10 ? "Every point checked." : "Tap a yellow point below to fix it.";
     $("#it-score", sh) && ($("#it-score", sh).textContent = sc + "/10 passed");
     for (const r of Object.values(rows)) {
       const ok = r.x.ok();
