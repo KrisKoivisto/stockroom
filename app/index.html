@@ -2488,7 +2488,7 @@ function renderSites() {
     window.GARAGE_APP ? ebayLine(line, pill) : line("ebay", pill("how-api", "Official"), S.cfg.ebay && httpsOnly(S.cfg.ebay.url)
       ? h("a", { class: "btn sm pri", href: httpsOnly(S.cfg.ebay.url) + "/api/ebay/connect?key=" + encodeURIComponent(str(S.cfg.ebay.key)), target: "_blank", rel: "noopener" }, "Connect eBay", ic("out", 14))
       : h("span", { class: "small muted" }, "Setting up")),
-    window.GARAGE_APP ? null : ebaySetup(),
+    window.GARAGE_APP ? "" : ebaySetup(),
     line("stockx", pill("how-api", "Official, by approval"), h("a", { class: "btn sm", href: "https://developer.stockx.com/portal/api-introduction", target: "_blank", rel: "noopener" }, "Apply", ic("out", 14))),
     line("whatnot", pill("how-api", "Seller API preview"), h("a", { class: "btn sm", href: "https://developers.whatnot.com/", target: "_blank", rel: "noopener" }, "Apply", ic("out", 14))),
     h("div", { class: "site" }, h("div", { class: "row" }, h("span", { class: "grow" }, h("strong", null, "Autofill sites"), h("span", { class: "small muted", style: "display:block" },
