@@ -216,7 +216,9 @@
     const HIDE_LS = "garage_install_hide";
     const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
     const asApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-    const ios = IOS, macSafari = MAC_SAFARI;
+    const ios = IOS, macSafari = MAC_SAFARI, ua = UA;
+    const android = /Android/.test(ua);
+    const deskChrome = !ios && !macSafari && !android && /Chrome\/|Edg\//.test(ua);
 
     if (ios || macSafari) {
       // Apple gives a Home Screen or Dock app its own storage and opens it at the page's own address.
@@ -227,7 +229,7 @@
     let hidden = false;
     try { hidden = localStorage.getItem(HIDE_LS) === "1"; } catch { /* private mode */ }
     const main = document.querySelector("main");
-    if (asApp || hidden || !main) return;
+    if (asApp || !main) return;
     let prompt = null, box = null;
 
     function show() {
@@ -242,7 +244,10 @@
         "#getapp ol{grid-column:1/-1;margin:4px 0 2px;padding-left:1.4em;display:flex;flex-direction:column;gap:4px;font-size:.9rem}" +
         "#getapp ol b{color:var(--ink)}" });
       const steps = el("ol", { hidden: true });
-      const how = ios
+      const how = deskChrome
+        ? [["Click ", "\u22ee", " at the top right of Chrome."], ["Click ", "Cast, save, and share", "."], ["Click ", "Install page as app", " (or Install Garage), then Install. Garage lands in your Dock."]]
+        : android ? [["Tap ", "\u22ee", " at the top right of Chrome."], ["Tap ", "Add to Home screen", ", then Install."]]
+        : ios
         ? [["Tap ", "Share", " (the square with the arrow). Can't see it? It's in the menu button left of the address bar."], ["Tap ", "Add to Home Screen", ". Not listed? Tap View More first."], ["Tap ", "Add", ". Garage lands on your Home Screen."]]
         : [["In Safari's menu bar, click ", "File", "."], ["Click ", "Add to Dock", "."], ["Click ", "Add", ". Garage lands in your Dock."]];
       for (const [a, b, c] of how) steps.append(el("li", null, a, el("b", null, b), c));
@@ -267,12 +272,25 @@
     }
     function done(remember) {
       if (box) { box.remove(); box = null; }
+      if (!remember && btn) btn.remove();
       if (remember) try { localStorage.setItem(HIDE_LS, "1"); } catch { /* private mode */ }
     }
 
-    addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; if (box) { box.remove(); box = null; } show(); });
+    // A Get the app button that stays in the header until Garage is installed, so there's always a way in.
+    const btn = el("button", { className: "btn pri sm", type: "button", id: "getapp-btn", textContent: "Get the app" });
+    btn.style.cssText = "position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:max(16px,env(safe-area-inset-right,0px));z-index:5";
+    btn.addEventListener("click", async () => {
+      if (prompt) { const p = prompt; prompt = null; p.prompt(); const pick = await p.userChoice.catch(() => null); if (pick && pick.outcome === "accepted") done(false); return; }
+      if (!box) show();
+      const ol = box && box.querySelector("ol"); if (ol) ol.hidden = false;
+      if (box) box.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    const top = document.querySelector("header.top .wrap");
+    if (top) { top.style.position = "relative"; top.append(btn); }
+
+    addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; if (box) { box.remove(); box = null; } if (!hidden) show(); });
     addEventListener("appinstalled", () => done(false));
-    if (ios || macSafari) show();
+    if (!hidden && (ios || macSafari || deskChrome || android)) show();
   })();
 
   /* ---------- updates ----------
