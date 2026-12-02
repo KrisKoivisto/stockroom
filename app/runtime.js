@@ -8,6 +8,15 @@
 
   const KEY_LS = "garage_key", CACHE_LS = "garage_cache_v1";
   const q = new URLSearchParams(location.search);
+  // The install file goes on before anything else, key or no key, so Chrome and Edge always offer Install.
+  // Not on Apple's browsers: a Home Screen or Dock app there has its own storage and opens at the page's own
+  // address, so that address has to keep the key and a manifest start_url would drop it.
+  const UA = navigator.userAgent;
+  const IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const MAC_SAFARI = !IOS && /Macintosh/.test(UA) && /Safari\//.test(UA) && !/Chrome|Chromium|Edg\/|OPR\/|Firefox/.test(UA);
+  if (!IOS && !MAC_SAFARI) document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: "garage.webmanifest" }));
+  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
   let key = q.get("k") || "";
   try { if (key) localStorage.setItem(KEY_LS, key); else key = localStorage.getItem(KEY_LS) || ""; } catch { /* private mode: key lives in the URL */ }
   if (!key) return; // no key: the page shows its "open from your install link" message
@@ -207,17 +216,12 @@
     const HIDE_LS = "garage_install_hide";
     const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
     const asApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-    const ua = navigator.userAgent;
-    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const macSafari = !ios && /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg\/|OPR\/|Firefox/.test(ua);
+    const ios = IOS, macSafari = MAC_SAFARI;
 
     if (ios || macSafari) {
       // Apple gives a Home Screen or Dock app its own storage and opens it at the page's own address.
       // So the address carries the key, and there's no manifest here to send the app to a bare "/".
       if (!asApp) try { const u = new URL(location.href); if (u.searchParams.get("k") !== key) { u.searchParams.set("k", key); history.replaceState(null, "", u); } } catch { /* stays as is */ }
-    } else {
-      // Everyone else shares storage with the browser, and Chrome won't offer Install without a manifest start_url.
-      document.head.append(el("link", { rel: "manifest", href: "garage.webmanifest" }));
     }
 
     let hidden = false;
@@ -254,7 +258,7 @@
       x.setAttribute("aria-label", "Hide this");
       x.addEventListener("click", () => done(true));
       box = el("div", { id: "getapp" }, css,
-        el("img", { src: "icon-192.png", alt: "" }),
+        el("img", { src: "icon-192.png?v=2", alt: "" }),
         el("div", { className: "ga-t" }, el("b", null, "Get the app"), el("span", null, "Own icon. Full screen.")),
         go, x, steps);
       box.setAttribute("role", "region");
@@ -316,5 +320,4 @@
     setInterval(check, 5 * 60 * 1000);
   })();
 
-  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 })();
