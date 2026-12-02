@@ -202,7 +202,7 @@ export default async (req, context) => {
           zip: rec.zip || "", ebay, at: new Date().toISOString() });
         let note = "";
         try { await ensureSetup(); } catch (e) { note = "<p class=m>Heads up: " + esc(e.message) + "</p>"; }
-        return page("eBay connected", "<h1>eBay connected ✓</h1><p>Garage can post to your eBay account now. Close this and hit Post on any item.</p>" + note);
+        return page("eBay connected", "<h1>eBay connected ✓</h1><p>Garage can post to your eBay account now.</p><p class=m>Go back to Garage. If this opened on top of it, tap Done or close this tab.</p><a href=\"/\">Back to Garage</a>" + note);
       });
     }
     const user = await whoIs(req);
