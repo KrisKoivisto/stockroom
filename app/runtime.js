@@ -318,7 +318,8 @@
 
   const caps = { db, assets, sample, downloads, mcp };
   // Sheet sync and photo ID only switch on once the server has them set up.
-  const ready = n => api("/api/" + n, { method: "GET" }).then(d => !!d.ready).catch(() => false);
+  // Asked up to three times: one slow or odd answer shouldn't hide Claude or the sheet for the whole visit.
+  const ready = async n => { for (let i = 0; i < 3; i++) { try { if ((await api("/api/" + n, { method: "GET" })).ready) return true; } catch { /* try again */ } await new Promise(r => setTimeout(r, 700)); } return false; };
   window.claude = { use: async name => {
     if (!caps[name]) throw err("not_granted");
     if (name === "mcp" && !(await ready("sheet"))) throw err("not_in_manifest");

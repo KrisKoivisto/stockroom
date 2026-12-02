@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="garage-build" content="4b4f3e24c001">
+<meta name="garage-build" content="71d5be04dc15">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -827,7 +827,8 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
 
   const caps = { db, assets, sample, downloads, mcp };
   // Sheet sync and photo ID only switch on once the server has them set up.
-  const ready = n => api("/api/" + n, { method: "GET" }).then(d => !!d.ready).catch(() => false);
+  // Asked up to three times: one slow or odd answer shouldn't hide Claude or the sheet for the whole visit.
+  const ready = async n => { for (let i = 0; i < 3; i++) { try { if ((await api("/api/" + n, { method: "GET" })).ready) return true; } catch { /* try again */ } await new Promise(r => setTimeout(r, 700)); } return false; };
   window.claude = { use: async name => {
     if (!caps[name]) throw err("not_granted");
     if (name === "mcp" && !(await ready("sheet"))) throw err("not_in_manifest");
