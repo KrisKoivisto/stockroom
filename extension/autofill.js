@@ -1,11 +1,12 @@
 // Garage Autofill: Garage's Publish button opens a sell page with "#garage=<listing>".
-// This script saves that listing, waits for the sell form, fills the fields it can find, and leaves Post to you.
+// This script saves that listing, waits for the sell form, fills the fields it can find, drops in the photos,
+// and leaves Post to you.
 (() => {
   "use strict";
   const KEY = "garage_payload";
   const MAX_AGE = 60 * 60 * 1000;
   const HOSTS = { ebay: "ebay.com", fb: "facebook.com", mercari: "mercari.com", depop: "depop.com", grailed: "grailed.com",
-    vinted: "vinted.com", swappa: "swappa.com", poshmark: "poshmark.com", craigslist: "craigslist.org", stockx: "stockx.com" };
+    vinted: "vinted.com", swappa: "swappa.com", poshmark: "poshmark.com", craigslist: "craigslist.org", stockx: "stockx.com", etsy: "etsy.com", offerup: "offerup.com" };
 
   function decode(s) {
     const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
@@ -73,7 +74,7 @@
       el.dispatchEvent(new Event("change", { bubbles: true }));
     }
     el.blur();
-    el.style.outline = "2px solid #CF1920";
+    el.style.outline = "2px solid #FFD400";
   }
   const isEmpty = el => !(el.isContentEditable ? el.textContent.trim() : String(el.value || "").trim());
 
@@ -98,34 +99,95 @@
     return filled;
   }
 
+  /* ---------- photos ---------- */
+  let files = null, filesP = null, photosIn = 0;
+  const getPhoto = url => new Promise(res => {
+    try { chrome.runtime.sendMessage({ type: "garage-photo", url }, r => { void chrome.runtime.lastError; res(r && r.ok ? r : null); }); } catch (e) { res(null); }
+  });
+  function loadPhotos(d) {
+    if (filesP) return filesP;
+    const urls = (Array.isArray(d.photos) ? d.photos : []).filter(u => typeof u === "string").slice(0, 12);
+    filesP = (async () => {
+      const out = [];
+      for (let i = 0; i < urls.length; i++) {
+        const r = await getPhoto(urls[i]);
+        if (!r) continue;
+        const bytes = Uint8Array.from(atob(r.b64), c => c.charCodeAt(0));
+        const ext = (r.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+        out.push({ file: new File([bytes], "garage-" + (i + 1) + "." + ext, { type: r.type }), src: "data:" + r.type + ";base64," + r.b64 });
+      }
+      files = out;
+      return out;
+    })();
+    return filesP;
+  }
+  function photoInput() {
+    const ins = [...document.querySelectorAll("input[type=file]")].filter(el => !el.disabled && (!el.accept || /image|jpe?g|png|\*/i.test(el.accept)));
+    return ins.find(el => el.multiple) || ins[0] || null;
+  }
+  // Hands the photos to the site's own "add photos" picker, the same as if you'd chosen the files yourself.
+  function addPhotos() {
+    if (!files || !files.length) return 0;
+    const input = photoInput();
+    if (!input) return 0;
+    const dt = new DataTransfer();
+    for (const f of (input.multiple ? files : files.slice(0, 1))) dt.items.add(f.file);
+    input.files = dt.files;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return dt.files.length;
+  }
+
   /* ---------- panel ---------- */
   function panel(d) {
     const host = document.createElement("div");
     host.id = "garage-autofill";
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = `<style>
-      .p{position:fixed;right:16px;bottom:16px;z-index:2147483647;width:300px;background:#141313;color:#F3F1EC;border:1px solid #2f2d2d;border-left:4px solid #CF1920;border-radius:0;
+      .p{position:fixed;right:16px;bottom:16px;z-index:2147483647;width:300px;background:#141313;color:#F3F1EC;border:1px solid #2f2d2d;border-left:4px solid #FFD400;border-radius:0;
         font:500 14px/1.4 Manrope,-apple-system,system-ui,sans-serif;box-shadow:0 18px 40px rgba(0,0,0,.45);padding:14px;display:flex;flex-direction:column;gap:10px}
       .h{display:flex;align-items:center;gap:8px;font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#AEACAE}
-      .t{width:22px;height:22px;background:#CF1920;display:grid;place-items:center;color:#F3F1EC;font-size:13px}
+      .t{width:22px;height:22px;background:#FFD400;display:grid;place-items:center;color:#141313;font-size:13px}
+      .ph{display:flex;gap:6px;flex-wrap:wrap}.ph img{width:52px;height:52px;object-fit:cover;border:1px solid #2f2d2d;cursor:grab;display:block}
+      .pn{color:#AEACAE;font:400 12px ui-monospace,Menlo,monospace}
       .x{margin-left:auto;background:none;border:0;color:#8E8E97;font-size:18px;cursor:pointer}
       .n{font:400 20px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em}.s{color:#AEACAE;font:400 12px ui-monospace,Menlo,monospace}
       ul{margin:0;padding-left:18px;color:#AEACAE;font-size:12.5px}
       .r{display:flex;gap:8px}
       button.b{flex:1;font:700 12px ui-monospace,Menlo,monospace;border-radius:0;border:1px solid #2f2d2d;background:transparent;color:#AEACAE;padding:9px;cursor:pointer}
-      button.b.o{background:#CF1920;border-color:#CF1920;color:#F3F1EC;font:400 16px Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase}</style>
+      button.b.o{background:#FFD400;border-color:#FFD400;color:#141313;font:400 16px Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase}</style>
       <div class="p" role="dialog" aria-label="Garage Autofill">
         <div class="h"><span class="t">⌁</span>/// Garage<button class="x" aria-label="Close">×</button></div>
         <div class="n"></div><div class="s"></div>
-        <ul><li>Add your photos</li><li>Pick the category and condition</li><li>Hit Post</li></ul>
-        <div class="r"><button class="b o fill">Fill again</button><button class="b copy">Copy description</button></div>
+        <div class="ph"></div><div class="pn"></div>
+        <ul><li>Pick the category and condition</li><li>Hit Post</li></ul>
+        <div class="r"><button class="b o fill">Fill again</button><button class="b addph">Add photos</button></div>
+        <div class="r"><button class="b copy">Copy description</button></div>
       </div>`;
     const $ = s => root.querySelector(s);
     $(".n").textContent = d.title || "Your listing";
     $(".x").onclick = () => host.remove();
     $(".fill").onclick = () => report(fill(d, true));
+    const photoNote = () => {
+      const n = files ? files.length : 0;
+      $(".pn").textContent = !Array.isArray(d.photos) || !d.photos.length ? "No photos on this item in Garage."
+        : !files ? "Getting your photos…" : !n ? "Couldn't load the photos. Add them by hand."
+        : photosIn ? "Photos: " + photosIn + " of " + n + " added." + (photosIn < n ? " Drag the rest from here." : "")
+        : n + " photo" + (n === 1 ? "" : "s") + " ready. Drag them onto the page, or tap Add photos.";
+    };
+    $(".addph").onclick = () => { const n = addPhotos(); if (n) photosIn = n; photoNote(); if (!n && files && files.length) $(".pn").textContent = "No photo box found yet. Open it on the page, or drag these in."; };
+    photoNote();
+    loadPhotos(d).then(list => {
+      for (const f of list) {
+        const img = document.createElement("img"); img.src = f.src; img.alt = ""; img.draggable = true; img.title = "Drag onto the page";
+        img.addEventListener("dragstart", e => { try { e.dataTransfer.items.add(f.file); e.dataTransfer.effectAllowed = "copy"; } catch (err) { /* older Chrome */ } });
+        $(".ph").append(img);
+      }
+      photoNote();
+    });
+    report.photos = photoNote;
     $(".copy").onclick = () => navigator.clipboard.writeText(d.description || "").then(() => { $(".copy").textContent = "Copied"; }, () => {});
-    const report = got => { $(".s").textContent = got.length ? "Filled: " + got.join(", ") + (d.price ? " · $" + Math.round(d.price) : "") : "Waiting for the form… tap Fill again once it shows."; };
+    function report(got) { $(".s").textContent = got.length ? "Filled: " + got.join(", ") + (d.price ? " · $" + Math.round(d.price) : "") : "Waiting for the form… tap Fill again once it shows."; }
     document.documentElement.appendChild(host);
     return report;
   }
@@ -138,7 +200,10 @@
       const got = fill(d, false);
       if (got.length > best.length) best = got;
       report(best);
-      if (best.includes("title") && (best.includes("price") || tries > 20)) { chrome.storage.local.set({ [KEY]: { ...p, done: true } }); return; }
+      // once the form is there and the photos have arrived, hand them to the site's photo picker (one time)
+      if (!photosIn && files && files.length && best.includes("title")) { photosIn = addPhotos(); if (report.photos) report.photos(); }
+      const photosSettled = !Array.isArray(d.photos) || !d.photos.length || photosIn > 0 || (files && !files.length) || tries > 25;
+      if (best.includes("title") && (best.includes("price") || tries > 20) && photosSettled) { chrome.storage.local.set({ [KEY]: { ...p, done: true } }); return; }
       if (++tries < 60) setTimeout(tick, 1000);
     };
     tick();

@@ -1,10 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Garage Autofill",
-  "version": "1.0.0",
-  "description": "Fills in sell forms on Facebook Marketplace, eBay, Mercari, Depop, Grailed, Vinted, Swappa, Poshmark and Craigslist with your Garage listing.",
-  "icons": { "16": "icon-16.png", "48": "icon-48.png", "128": "icon-128.png" },
-  "permissions": ["storage"],
+  "version": "1.1.0",
+  "description": "Drops your Garage listing into sell forms: text and photos. Works on Facebook Marketplace, eBay, Poshmark, Mercari, Depop, Grailed, Etsy, Vinted, Swappa, OfferUp and Craigslist.",
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
   "content_scripts": [
     {
       "matches": [
@@ -17,10 +23,29 @@
         "https://swappa.com/*",
         "https://poshmark.com/*",
         "https://*.craigslist.org/*",
-        "https://stockx.com/*"
+        "https://stockx.com/*",
+        "https://www.etsy.com/*",
+        "https://offerup.com/*"
       ],
-      "js": ["autofill.js"],
+      "js": [
+        "autofill.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://garage-kk.netlify.app/*"
+      ],
+      "js": [
+        "marker.js"
+      ],
       "run_at": "document_start"
     }
-  ]
+  ],
+  "host_permissions": [
+    "https://garage-kk.netlify.app/*"
+  ],
+  "background": {
+    "service_worker": "bg.js"
+  }
 }

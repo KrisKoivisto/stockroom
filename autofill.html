@@ -34,18 +34,18 @@ img.prev{width:100%;max-width:360px;border:1px solid var(--line)}
 <body>
 <main>
   <div><div class="kicker">/// Garage · Chrome add-on</div><h1>Auto<span>fill</span></h1></div>
-  <p>Hit <b>Publish</b> in Garage on your computer and the sell form fills itself: title, description, price, brand, size. You add photos and hit Post.</p>
-  <div class="sites"><b>Facebook</b><b>eBay</b><b>Mercari</b><b>Depop</b><b>Grailed</b><b>Vinted</b><b>Swappa</b><b>Poshmark</b><b>Craigslist</b></div>
+  <p>Hit <b>Post</b> in Garage on your computer and the sell form fills itself: title, description, price, brand, size, and your photos. You pick the category and hit Post.</p>
+  <div class="sites"><b>Facebook</b><b>eBay</b><b>Mercari</b><b>Depop</b><b>Grailed</b><b>Vinted</b><b>Swappa</b><b>Poshmark</b><b>Etsy</b><b>OfferUp</b><b>Craigslist</b></div>
   <img class="prev" src="autofill-preview.png" alt="The Garage Autofill panel after filling a listing">
   <a class="go" href="garage-autofill.zip" download>Download Garage Autofill</a>
   <ol>
     <li><span>Double-click the download to unzip it. You get a <b>garage-autofill</b> folder.</span></li>
     <li><span>In Chrome, go to <code>chrome://extensions</code><button class="cp" type="button" id="cp">Copy</button></span></li>
     <li><span>Turn on <b>Developer mode</b>, top right.</span></li>
-    <li><span>Click <b>Load unpacked</b> and pick the <b>garage-autofill</b> folder.</span></li>
+    <li><span>Click <b>Load unpacked</b> and pick the <b>garage-autofill</b> folder. Had the old one? Remove it first.</span></li>
     <li><span>Click the puzzle piece in Chrome's toolbar and pin <b>Garage Autofill</b>.</span></li>
   </ol>
-  <p class="muted">Chrome on a computer only. On your phone, Publish copies the listing so you just paste. It only reads listings Garage sends it and never posts for you.</p>
+  <p class="muted">Chrome on a computer only. On your phone, Post copies the listing so you just paste. It only reads listings Garage sends it and never posts for you.</p>
 </main>
 <script>
   document.getElementById("cp").onclick = e => navigator.clipboard.writeText("chrome://extensions").then(() => { e.target.textContent = "Copied"; }, () => {});

@@ -62,6 +62,7 @@ let aspects = [];
   if (!P.title) return gate("<p class=ok>eBay is connected ✓</p><p class=st>Go back to Garage and hit Publish on eBay for any item.</p>");
   $("#form").hidden = false;
   $("#title").value = (P.title || "").slice(0, 80); $("#price").value = P.price || ""; $("#desc").value = P.description || "";
+  pullPhotos();
   try {
     const { categories } = await api("suggest?q=" + encodeURIComponent([P.brand, P.title].filter(Boolean).join(" ").slice(0, 120)));
     const sel = $("#cat"); sel.replaceChildren(...categories.map(c => el("option", { value: c.id }, c.path ? c.path + " › " + c.name : c.name)));
@@ -70,6 +71,37 @@ let aspects = [];
   } catch (e) { $("#cats").textContent = e.message; $("#cats").className = "st err"; }
 })();
 $("#cat").addEventListener("change", loadDetails);
+// Garage sends its photo links along; they go up to eBay on their own, no picking files.
+async function addPhoto(blob, n, of) {
+  $("#phs").className = "st"; $("#phs").textContent = "Sending photo " + n + " of " + of + " to eBay…";
+  const { imageUrl } = await api("image", { method: "POST", headers: { "content-type": blob.type || "image/jpeg" }, body: blob });
+  imgs.push(imageUrl); $("#ph").append(el("img", { src: URL.createObjectURL(blob), alt: "" }));
+  $("#phs").textContent = imgs.length + " photo" + (imgs.length === 1 ? "" : "s") + " on eBay";
+}
+async function pullPhotos() {
+  const urls = (Array.isArray(P.photos) ? P.photos : []).filter(u => typeof u === "string" && u.startsWith(location.origin + "/_blob/")).slice(0, 12);
+  let bad = 0;
+  for (let i = 0; i < urls.length; i++) {
+    try { const r = await fetch(urls[i]); if (!r.ok) throw 0; await addPhoto(await r.blob(), i + 1, urls.length); }
+    catch (e) { bad++; }
+  }
+  if (bad) { $("#phs").className = "st err"; $("#phs").textContent = (imgs.length ? imgs.length + " on eBay. " : "") + bad + " didn't make it. Add " + (bad === 1 ? "it" : "them") + " with the button."; }
+  else if (!urls.length) $("#phs").textContent = "No photos on this item yet. Add some here.";
+}
+// Tells Garage the listing is live, so the item flips to Posted with its link. No copy and paste.
+async function tellGarage(url) {
+  if (!P.id) return false;
+  const hdr = { "x-garage-key": KEY, "content-type": "application/json" };
+  const d = await (await fetch("/api/data", { headers: hdr })).json();
+  const doc = (d.docs || []).find(x => x.path === "items/" + P.id);
+  if (!doc) return false;
+  const it = doc.data, posts = { ...(it.posts || {}) };
+  posts.ebay = { ...(posts.ebay || {}), on: true, at: new Date().toISOString(), url };
+  const patch = { posts, updatedAt: new Date().toISOString() };
+  if (it.stage && it.stage !== "offers") patch.stage = null;
+  const r = await fetch("/api/data", { method: "POST", headers: hdr, body: JSON.stringify({ op: "update", path: "items/" + P.id, data: patch }) });
+  return r.ok;
+}
 function guess(name) {
   const n = name.toLowerCase(), size = String(P.size || "");
   if (n === "brand") return P.brand || "";
@@ -133,9 +165,13 @@ $("#go").addEventListener("click", async () => {
     $("#form").innerHTML = "";
     const g = $("#gate"); g.hidden = false; g.innerHTML = "<h1>Live on <span>eBay</span> ✓</h1>";
     g.append(el("a", { class: "btn", href: r.url, target: "_blank" }, "View listing"));
-    const copy = el("button", { class: "btn g" }, "Copy link for Garage");
-    copy.onclick = () => navigator.clipboard.writeText(r.url).then(() => { copy.textContent = "Copied. Paste it in Garage → It's live"; });
-    g.append(copy);
+    let told = false; try { told = await tellGarage(r.url); } catch (e) { told = false; }
+    if (told) g.append(el("p", { class: "st ok" }, "Garage is updated. This item now shows Posted on eBay. You can close this tab."));
+    else {
+      const copy = el("button", { class: "btn g" }, "Copy link for Garage");
+      copy.onclick = () => navigator.clipboard.writeText(r.url).then(() => { copy.textContent = "Copied. Paste it in Garage → It's live"; });
+      g.append(copy);
+    }
   } catch (e) { btn.disabled = false; btn.textContent = "Post to eBay"; out.className = "st err"; out.textContent = e.message; }
 });
 })();

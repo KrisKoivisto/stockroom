@@ -19,7 +19,7 @@ export default async (req, context) => {
     if (!OK_ID.test(id)) return new Response("Not found", { status: 404 });
     const r = await s.getWithMetadata(id, { type: "arrayBuffer" });
     if (!r) return new Response("Not found", { status: 404 });
-    return new Response(r.data, { headers: { "content-type": (r.metadata && r.metadata.type) || "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } });
+    return new Response(r.data, { headers: { "content-type": (r.metadata && r.metadata.type) || "image/jpeg", "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*" } });
   }
   if (!authed(req)) return json({ error: "Not allowed." }, 403);
   if (req.method === "POST") {
