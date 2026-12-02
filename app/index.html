@@ -99,7 +99,7 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:12px;min-width:0;display:flex;flex-direction:column;gap:3px}
 .kpi b{font-family:var(--font-d);font-size:clamp(1.2rem,5.6vw,1.9rem);font-weight:800;line-height:1.05;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .kpi .fl{display:flex;align-items:center;gap:5px}
-.kpi small{font-size:.76rem;color:var(--muted)}
+.kpi small{font-size:.8rem;font-weight:700;color:var(--cement);text-shadow:0 1px 2px #000}
 .pipe{display:flex;gap:2px;height:8px}
 .pipe i{display:block;min-width:6px;border-radius:0}
 .pipe .none{flex:1;background:var(--line)}
@@ -947,10 +947,10 @@ function itemCard(it) {
   const price = st === "sold" ? it.sold.price : it.price;
   const sub = h("div", { class: "sub" });
   if (it.example) sub.append(h("span", { class: "pill" }, "sample"));
-  if (st === "sold") sub.append(dot(it.sold.site), day(it.sold.at));
-  else if (st === "listed") { for (const k of postedOn(it)) sub.append(dot(k)); sub.append(daysSince(listedSince(it)) + "d up"); }
-  else if (it.condition) sub.append(it.condition);
-  if (st !== "sold" && it.soleIndex && it.size) sub.append(it.size);
+  if (st === "sold") sub.append(dot(it.sold.site), h("span", null, day(it.sold.at)));
+  else if (st === "listed") { for (const k of postedOn(it)) sub.append(dot(k)); sub.append(h("span", null, daysSince(listedSince(it)) + "d up")); }
+  else if (it.condition) sub.append(h("span", null, it.condition));
+  if (st !== "sold" && it.soleIndex && it.size) sub.append(h("span", null, (it.condition && st !== "listed" ? "· " : "") + it.size));
   if (isStale(it)) sub.append(h("span", { class: "pill stale" }, ic("clock", 12), "sitting"));
   if (it.market && it.market.signal === "up") sub.append(h("span", { class: "pill good" }, ic("up", 12), "hot"));
   if (it.market && it.market.signal === "down") sub.append(h("span", { class: "pill stale" }, ic("down", 12), "brick"));
