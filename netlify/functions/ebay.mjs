@@ -146,14 +146,16 @@ async function publish(b) {
 }
 
 // Which eBay account a token belongs to, so an account-closure notice from eBay can be matched to it.
+let lastWho = "";
 async function ebayWho(access) {
   try {
     const r = await fetch(API + "/ws/api.dll", { method: "POST", headers: { "X-EBAY-API-SITEID": "0", "X-EBAY-API-COMPATIBILITY-LEVEL": "1193", "X-EBAY-API-CALL-NAME": "GetUser",
       "X-EBAY-API-IAF-TOKEN": access, "content-type": "text/xml" }, body: '<?xml version="1.0" encoding="utf-8"?><GetUserRequest xmlns="urn:ebay:apis:eBLBaseComponents"></GetUserRequest>' });
     const x = await r.text(), g = t => (x.match(new RegExp("<" + t + ">([^<]+)</" + t + ">")) || [])[1] || "";
     const out = { user: g("UserID"), eias: g("EIASToken") };
+    if (!(out.user || out.eias)) lastWho = r.status + " " + (g("LongMessage") || g("ShortMessage") || x.slice(0, 160));
     return out.user || out.eias ? out : null;
-  } catch (e) { return null; }
+  } catch (e) { lastWho = String(e && e.message); return null; }
 }
 
 /* eBay's "marketplace account deletion" notices. eBay requires this of any app that keeps its users' data:
@@ -227,7 +229,7 @@ async function route(action, req, url, user) {
       if (t && t.refresh && !t.ebay) { // connections made before Garage tracked this: fill it in once
         try { const ebay = await ebayWho(await userToken()); if (ebay) await s.setJSON(tk("tokens"), { ...(await s.get(tk("tokens"), { type: "json" })), ebay }); } catch (e) { /* next time */ }
       }
-      return json({ connected: !!(t && t.refresh), since: t && t.at, account: (t && t.ebay && t.ebay.user) || "", setup: await s.get(tk("setup"), { type: "json" }) });
+      return json({ connected: !!(t && t.refresh), since: t && t.at, account: (t && t.ebay && t.ebay.user) || "", why: user.owner && lastWho ? lastWho : undefined, setup: await s.get(tk("setup"), { type: "json" }) });
     }
     if (action === "compliance") {
       if (!user.owner) return json({ error: "Not allowed." }, 403);
