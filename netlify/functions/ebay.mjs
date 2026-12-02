@@ -1,6 +1,9 @@
-// Garage's eBay connector. One person's tool: Kris's own eBay account only.
-// Env: EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, EBAY_RUNAME, GARAGE_KEY, EBAY_ZIP, EBAY_SHIP (flat USD, 0 = free)
+// Garage's eBay connector. Each Garage user connects their own eBay account; tokens are kept per user.
+// Env: EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, EBAY_RUNAME, GARAGE_KEY, EBAY_ZIP (Kris's ship-from), EBAY_SHIP (flat USD, 0 = free)
 import { getStore } from "@netlify/blobs";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash, createHmac, randomBytes } from "node:crypto";
+import { whoIs } from "../lib/garage.mjs";
 
 export const config = { path: "/api/ebay/:action" };
 
@@ -19,9 +22,12 @@ const COND = { 1000: "NEW", 1500: "NEW_OTHER", 1750: "NEW_WITH_DEFECTS", 2000: "
 
 const env = k => (process.env[k] || "").trim();
 const store = () => getStore("ebay");
+// Who this request is for. Kris's records keep their original names ("tokens", "setup"); a friend's are "tokens:<id>".
+const who = new AsyncLocalStorage();
+const tk = name => { const u = who.getStore(); return !u || u.owner ? name : name + ":" + u.id; };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const page = (title, body, status = 200) => new Response(`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${title}</title>
-<style>body{margin:0;background:#0B0B0D;color:#F5F5F4;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:24px}main{max-width:460px;display:flex;flex-direction:column;gap:16px}h1{margin:0;font-size:1.6rem;text-transform:uppercase;letter-spacing:-.01em}a{display:inline-flex;justify-content:center;padding:14px 18px;border-radius:12px;background:#FF5B1F;color:#0B0B0D;font-weight:800;text-decoration:none}.m{color:#8E8E97}</style><main>${body}</main>`, { status, headers: { "content-type": "text/html; charset=utf-8" } });
+<style>body{margin:0;background:#1E1D1D;color:#F3F1EC;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:24px}main{max-width:460px;display:flex;flex-direction:column;gap:16px}h1{margin:0;font-size:1.6rem;text-transform:uppercase;letter-spacing:.01em}a{display:inline-flex;justify-content:center;padding:14px 18px;background:#FFD400;color:#141313;font-weight:800;text-decoration:none}.m{color:#AEACAE}</style><main>${body}</main>`, { status, headers: { "content-type": "text/html; charset=utf-8" } });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const basic = () => "Basic " + Buffer.from(env("EBAY_CLIENT_ID") + ":" + env("EBAY_CLIENT_SECRET")).toString("base64");
 
@@ -32,12 +38,12 @@ async function tokenReq(params) {
   return d;
 }
 async function userToken() {
-  const s = store(); const t = await s.get("tokens", { type: "json" });
+  const s = store(); const t = await s.get(tk("tokens"), { type: "json" });
   if (!t || !t.refresh) throw Object.assign(new Error("eBay isn't connected yet."), { code: 401 });
   if (t.access && t.exp > Date.now() + 60000) return t.access;
   const d = await tokenReq({ grant_type: "refresh_token", refresh_token: t.refresh, scope: SCOPES });
   const next = { ...t, access: d.access_token, exp: Date.now() + d.expires_in * 1000 };
-  await s.setJSON("tokens", next);
+  await s.setJSON(tk("tokens"), next);
   return next.access;
 }
 async function appToken() {
@@ -64,7 +70,9 @@ async function call(method, url, body, { token, ok404 = false, lang = true } = {
 async function ensureSetup() {
   const s = store();
   try { await call("POST", "/sell/account/v1/program/opt_in", { programType: "SELLING_POLICY_MANAGEMENT" }); } catch (e) { /* already opted in */ }
-  const zip = env("EBAY_ZIP") || "97201";
+  const me = who.getStore(), saved = (await s.get(tk("tokens"), { type: "json" })) || {};
+  const zip = /^\d{5}$/.test(String(saved.zip || "")) ? saved.zip : me && !me.owner ? "" : env("EBAY_ZIP") || "97201";
+  if (!zip) throw Object.assign(new Error("Add your ship-from ZIP in Garage, then connect eBay again."), { code: 400 });
   const loc = "garage-home";
   const have = await call("GET", "/sell/inventory/v1/location/" + loc, undefined, { ok404: true });
   if (have.status === 404) await call("POST", "/sell/inventory/v1/location/" + loc, {
@@ -89,7 +97,7 @@ async function ensureSetup() {
   if (!ret) ret = (await call("POST", "/sell/account/v1/return_policy", { name: "Garage returns", marketplaceId: MKT, categoryTypes: cats, returnsAccepted: true,
     returnPeriod: { value: 30, unit: "DAY" }, returnShippingCostPayer: "BUYER", refundMethod: "MONEY_BACK" })).data.returnPolicyId;
   const setup = { location: loc, fulfillment, payment, ret, at: new Date().toISOString() };
-  await s.setJSON("setup", setup);
+  await s.setJSON(tk("setup"), setup);
   return setup;
 }
 
@@ -112,7 +120,7 @@ async function uploadImage(req) {
 }
 
 async function publish(b) {
-  const setup = (await store().get("setup", { type: "json" })) || await ensureSetup();
+  const setup = (await store().get(tk("setup"), { type: "json" })) || await ensureSetup();
   const sku = String(b.sku || ("GR-" + Date.now())).replace(/[^A-Za-z0-9-_]/g, "").slice(0, 50);
   const price = Number(b.price);
   if (!b.title || !(price > 0) || !b.categoryId || !(b.imageUrls || []).length) throw Object.assign(new Error("Need a title, price, category and at least one photo."), { code: 400 });
@@ -137,33 +145,95 @@ async function publish(b) {
   return { sku, offerId, listingId, url: listingId ? "https://www.ebay.com/itm/" + listingId : "" };
 }
 
+// Which eBay account a token belongs to, so an account-closure notice from eBay can be matched to it.
+async function ebayWho(access) {
+  try {
+    const r = await fetch(API + "/ws/api.dll", { method: "POST", headers: { "X-EBAY-API-SITEID": "0", "X-EBAY-API-COMPATIBILITY-LEVEL": "1193", "X-EBAY-API-CALL-NAME": "GetUser",
+      "X-EBAY-API-IAF-TOKEN": access, "content-type": "text/xml" }, body: '<?xml version="1.0" encoding="utf-8"?><GetUserRequest xmlns="urn:ebay:apis:eBLBaseComponents"></GetUserRequest>' });
+    const x = await r.text(), g = t => (x.match(new RegExp("<" + t + ">([^<]+)</" + t + ">")) || [])[1] || "";
+    const out = { user: g("UserID"), eias: g("EIASToken") };
+    return out.user || out.eias ? out : null;
+  } catch (e) { return null; }
+}
+
+/* eBay's "marketplace account deletion" notices. eBay requires this of any app that keeps its users' data:
+   it checks the address with a challenge, then posts here when someone closes their eBay account.
+   Garage keeps only that person's eBay connection, and this removes it. */
+const verifyToken = () => createHmac("sha256", env("GARAGE_KEY")).update("ebay-account-deletion").digest("hex");
+async function deletion(req, url) {
+  if (req.method === "GET") {
+    const c = url.searchParams.get("challenge_code");
+    if (!c) return json({ error: "Missing challenge_code." }, 400);
+    return json({ challengeResponse: createHash("sha256").update(c).update(verifyToken()).update(url.origin + url.pathname).digest("hex") });
+  }
+  if (req.method === "POST") {
+    const b = await req.json().catch(() => ({})), d = (b && b.notification && b.notification.data) || {};
+    const name = String(d.username || "").toLowerCase(), eias = String(d.eiasToken || "");
+    if (name || eias) {
+      const s = store();
+      for (const bl of (await s.list({ prefix: "tokens" })).blobs) {
+        const t = await s.get(bl.key, { type: "json" }), e = t && t.ebay;
+        if (e && ((eias && e.eias === eias) || (name && String(e.user || "").toLowerCase() === name))) { await s.delete(bl.key); await s.delete(bl.key.replace(/^tokens/, "setup")); }
+      }
+    }
+    return json({ ok: true });
+  }
+  return json({ error: "Method not allowed." }, 405);
+}
+
 export default async (req, context) => {
   const action = context.params.action;
   const url = new URL(req.url);
-  const key = req.headers.get("x-garage-key") || url.searchParams.get("key") || "";
-  const authed = env("GARAGE_KEY") && key === env("GARAGE_KEY");
   try {
-    if (action === "connect") {
-      if (!authed) return page("Garage", "<h1>Wrong link</h1><p class=m>Open Connect eBay from Garage.</p>", 403);
-      const u = new URL("https://auth.ebay.com/oauth2/authorize");
-      u.search = new URLSearchParams({ client_id: env("EBAY_CLIENT_ID"), response_type: "code", redirect_uri: env("EBAY_RUNAME"), scope: SCOPES, state: key, prompt: "login" }).toString();
-      return Response.redirect(u.toString(), 302);
-    }
+    if (action === "deletion") return await deletion(req, url);
     if (action === "callback") {
-      if (url.searchParams.get("state") !== env("GARAGE_KEY")) return page("Garage", "<h1>Link expired</h1><p class=m>Start again from Connect eBay.</p>", 403);
+      const nonce = url.searchParams.get("state") || "";
+      const rec = /^[a-f0-9]{32}$/.test(nonce) ? await store().get("oauth/" + nonce, { type: "json" }) : null;
+      if (!rec || Date.now() - rec.at > 20 * 60 * 1000) return page("Garage", "<h1>Link expired</h1><p class=m>Start again from Connect eBay in Garage.</p>", 403);
+      await store().delete("oauth/" + nonce);
       const code = url.searchParams.get("code");
       if (!code) return page("Garage", "<h1>Not connected</h1><p class=m>eBay didn't send a sign-in code. Try Connect eBay again.</p>", 400);
-      const d = await tokenReq({ grant_type: "authorization_code", code, redirect_uri: env("EBAY_RUNAME") });
-      await store().setJSON("tokens", { access: d.access_token, exp: Date.now() + d.expires_in * 1000, refresh: d.refresh_token, refreshExp: Date.now() + (d.refresh_token_expires_in || 0) * 1000, at: new Date().toISOString() });
-      let note = "";
-      try { await ensureSetup(); } catch (e) { note = "<p class=m>Heads up: " + esc(e.message) + "</p>"; }
-      return page("eBay connected", "<h1>eBay connected ✓</h1><p>Garage can post to your eBay account now. Close this and hit Publish on any item.</p>" + note);
+      return await who.run({ id: rec.uid, owner: rec.uid === "owner" }, async () => {
+        const d = await tokenReq({ grant_type: "authorization_code", code, redirect_uri: env("EBAY_RUNAME") });
+        const ebay = await ebayWho(d.access_token);
+        await store().setJSON(tk("tokens"), { access: d.access_token, exp: Date.now() + d.expires_in * 1000, refresh: d.refresh_token, refreshExp: Date.now() + (d.refresh_token_expires_in || 0) * 1000,
+          zip: rec.zip || "", ebay, at: new Date().toISOString() });
+        let note = "";
+        try { await ensureSetup(); } catch (e) { note = "<p class=m>Heads up: " + esc(e.message) + "</p>"; }
+        return page("eBay connected", "<h1>eBay connected ✓</h1><p>Garage can post to your eBay account now. Close this and hit Post on any item.</p>" + note);
+      });
     }
-    if (!authed) return json({ error: "Not allowed." }, 403);
+    const user = await whoIs(req);
+    if (action === "connect") {
+      if (!user) return page("Garage", "<h1>Wrong link</h1><p class=m>Open Connect eBay from Garage.</p>", 403);
+      const zip = (url.searchParams.get("zip") || "").trim();
+      if (!user.owner && !/^\d{5}$/.test(zip)) return page("Garage", "<h1>ZIP needed</h1><p class=m>Go back to Garage, type the ZIP you ship from, then tap Connect eBay.</p>", 400);
+      const nonce = randomBytes(16).toString("hex");
+      await store().setJSON("oauth/" + nonce, { uid: user.id, zip: /^\d{5}$/.test(zip) ? zip : "", at: Date.now() });
+      const u = new URL("https://auth.ebay.com/oauth2/authorize");
+      u.search = new URLSearchParams({ client_id: env("EBAY_CLIENT_ID"), response_type: "code", redirect_uri: env("EBAY_RUNAME"), scope: SCOPES, state: nonce, prompt: "login" }).toString();
+      return Response.redirect(u.toString(), 302);
+    }
+    if (!user) return json({ error: "Not allowed." }, 403);
+    return await who.run(user, () => route(action, req, url, user));
+  } catch (e) {
+    return json({ error: e.message, details: e.ebay || null }, e.code || (e.status >= 400 && e.status < 500 ? 400 : 500));
+  }
+};
+
+async function route(action, req, url, user) {
     if (action === "status") {
-      const t = await store().get("tokens", { type: "json" });
-      return json({ connected: !!(t && t.refresh), since: t && t.at, setup: await store().get("setup", { type: "json" }) });
+      const s = store(), t = await s.get(tk("tokens"), { type: "json" });
+      if (t && t.refresh && !t.ebay) { // connections made before Garage tracked this: fill it in once
+        try { const ebay = await ebayWho(await userToken()); if (ebay) await s.setJSON(tk("tokens"), { ...(await s.get(tk("tokens"), { type: "json" })), ebay }); } catch (e) { /* next time */ }
+      }
+      return json({ connected: !!(t && t.refresh), since: t && t.at, account: (t && t.ebay && t.ebay.user) || "", setup: await s.get(tk("setup"), { type: "json" }) });
     }
+    if (action === "compliance") {
+      if (!user.owner) return json({ error: "Not allowed." }, 403);
+      return json({ endpoint: url.origin + "/api/ebay/deletion", token: verifyToken() });
+    }
+    if (action === "disconnect" && req.method === "POST") { await store().delete(tk("tokens")); await store().delete(tk("setup")); return json({ ok: true }); }
     if (action === "suggest") {
       const tok = await appToken();
       const r = await call("GET", "/commerce/taxonomy/v1/category_tree/0/get_category_suggestions?q=" + encodeURIComponent(url.searchParams.get("q") || ""), undefined, { token: tok, lang: false });
@@ -189,7 +259,4 @@ export default async (req, context) => {
     if (action === "publish" && req.method === "POST") return json(await publish(await req.json()));
     if (action === "setup" && req.method === "POST") return json(await ensureSetup());
     return json({ error: "Unknown action." }, 404);
-  } catch (e) {
-    return json({ error: e.message, details: e.ebay || null }, e.code || (e.status >= 400 && e.status < 500 ? 400 : 500));
-  }
-};
+}

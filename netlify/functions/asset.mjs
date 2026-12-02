@@ -3,7 +3,7 @@
 // POST   /api/asset            -> body is the image bytes, content-type set; returns { id }
 // DELETE /api/asset?id=...     -> removes it
 import { getStore } from "@netlify/blobs";
-import { json, authed } from "../lib/garage.mjs";
+import { json, whoIs } from "../lib/garage.mjs";
 
 export const config = { path: ["/_blob/:id", "/api/asset"] };
 
@@ -21,19 +21,24 @@ export default async (req, context) => {
     if (!r) return new Response("Not found", { status: 404 });
     return new Response(r.data, { headers: { "content-type": (r.metadata && r.metadata.type) || "image/jpeg", "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*" } });
   }
-  if (!authed(req)) return json({ error: "Not allowed." }, 403);
+  const user = await whoIs(req);
+  if (!user) return json({ error: "Not allowed." }, 403);
   if (req.method === "POST") {
     const type = (req.headers.get("content-type") || "image/jpeg").split(";")[0].trim();
     if (!/^image\/(jpeg|png|webp|gif|heic|heif|avif)$/.test(type)) return json({ error: "Images only." }, 415);
     const buf = await req.arrayBuffer();
     if (!buf.byteLength || buf.byteLength > MAX) return json({ error: "Photo is empty or over 6 MB." }, 413);
     const id = crypto.randomUUID().replace(/-/g, "");
-    await s.set(id, buf, { metadata: { type, at: new Date().toISOString() } });
+    await s.set(id, buf, { metadata: { type, owner: user.id, at: new Date().toISOString() } });
     return json({ id, url: "/_blob/" + id });
   }
   if (req.method === "DELETE") {
     const id = url.searchParams.get("id") || "";
     if (!OK_ID.test(id)) return json({ error: "Bad id." }, 400);
+    // a photo can only be removed by whoever added it (photos from before friends existed are Kris's)
+    const m = await s.getMetadata(id);
+    const mine = m && ((m.metadata && m.metadata.owner) || "owner") === user.id;
+    if (m && !mine) return json({ error: "Not your photo." }, 403);
     await s.delete(id);
     return json({ ok: true });
   }

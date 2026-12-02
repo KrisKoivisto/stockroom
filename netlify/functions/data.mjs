@@ -2,12 +2,10 @@
 // GET  /api/data            -> { rev, docs: [{ path, data, v, at }] }   (?rev=N returns { rev, same: true } when nothing changed)
 // POST /api/data  { op: "set" | "update" | "delete", path, data }  -> { rev, v }
 // POST /api/data  { op: "batch", writes: [...] }                   -> { rev }
-import { getStore } from "@netlify/blobs";
-import { json, authed } from "../lib/garage.mjs";
+import { json, whoIs, dbFor } from "../lib/garage.mjs";
 
 export const config = { path: "/api/data" };
 
-const db = () => getStore({ name: "garage-db", consistency: "strong" });
 const OK_PATH = /^[A-Za-z0-9_\-.~:@+]{1,200}\/[A-Za-z0-9_\-.~:@+]{1,200}$/;
 
 async function bump(s) {
@@ -39,8 +37,9 @@ async function write(s, w) {
 }
 
 export default async req => {
-  if (!authed(req)) return json({ error: "Not allowed." }, 403);
-  const s = db();
+  const user = await whoIs(req);
+  if (!user) return json({ error: "Not allowed." }, 403);
+  const s = dbFor(user);
   try {
     if (req.method === "GET") {
       const meta = (await s.get("_meta/rev", { type: "json" })) || { rev: 0 };
@@ -52,6 +51,13 @@ export default async req => {
         const d = await s.get(b.key, { type: "json" });
         if (d) docs.push({ path: b.key, data: d.data, v: d.v, at: d.at });
       }));
+      if (!user.owner) {
+        // Heat and Bricks are the same list for everyone: Kris's weekly refresh, read-only here.
+        const t = await dbFor({ owner: true }).get("trends/current", { type: "json" });
+        const at = docs.findIndex(x => x.path === "trends/current");
+        if (at >= 0) docs.splice(at, 1);
+        if (t) docs.push({ path: "trends/current", data: t.data, v: t.v, at: t.at });
+      }
       return json({ rev: meta.rev, docs });
     }
     if (req.method === "POST") {

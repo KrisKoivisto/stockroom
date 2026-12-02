@@ -2,7 +2,7 @@
 // POST /api/ai  { prompt, images: [{ media_type, data(base64) }] }  -> { result } | { error, code }
 // Env: ANTHROPIC_API_KEY, GARAGE_KEY
 import Anthropic from "@anthropic-ai/sdk";
-import { json, authed, env } from "../lib/garage.mjs";
+import { json, whoIs, env, users, month } from "../lib/garage.mjs";
 
 export const config = { path: "/api/ai" };
 
@@ -16,14 +16,20 @@ function firstJSON(text) {
 }
 
 export default async req => {
-  if (!authed(req)) return json({ error: "Not allowed.", code: "forbidden" }, 403);
-  if (req.method === "GET") return json({ ready: !!env("ANTHROPIC_API_KEY") });
+  const user = await whoIs(req);
+  if (!user) return json({ error: "Not allowed.", code: "forbidden" }, 403);
+  const CAP = Number(env("AI_CAP") || 60), tally = "ai/" + user.id + "/" + month();
+  const used = user.owner ? 0 : (((await users().get(tally, { type: "json" })) || {}).n || 0);
+  if (req.method === "GET") return json({ ready: !!env("ANTHROPIC_API_KEY"), used, cap: user.owner ? null : CAP });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   if (!env("ANTHROPIC_API_KEY")) return json({ error: "Photo ID isn't set up yet.", code: "not_configured" }, 503);
   const body = await req.json().catch(() => ({}));
   const prompt = String(body.prompt || "").slice(0, 20000);
   if (!prompt) return json({ error: "Missing prompt." }, 400);
   const images = (Array.isArray(body.images) ? body.images : []).filter(i => i && TYPES.has(i.media_type) && typeof i.data === "string").slice(0, 4);
+
+  if (!user.owner && used >= CAP) return json({ error: "That's this month's Claude write-ups used up. They reset on the 1st.", code: "rate_limited", reason: "month_cap" }, 429);
+  if (!user.owner) await users().setJSON(tally, { n: used + 1, at: new Date().toISOString() });
 
   const client = new Anthropic({ apiKey: env("ANTHROPIC_API_KEY") });
   try {

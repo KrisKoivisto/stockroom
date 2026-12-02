@@ -17,8 +17,18 @@
   if (!IOS && !MAC_SAFARI) document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: "garage.webmanifest" }));
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
+  const AS_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   let key = q.get("k") || "";
-  try { if (key) localStorage.setItem(KEY_LS, key); else key = localStorage.getItem(KEY_LS) || ""; } catch { /* private mode: key lives in the URL */ }
+  try {
+    const had = localStorage.getItem(KEY_LS) || "";
+    // A link for someone else's Garage (an invite, say) shouldn't quietly take over a device that already has one.
+    if (key && had && key !== had && !confirm("This link opens a different Garage than the one on this device. Switch this device over to it?")) {
+      key = had;
+      const u = new URL(location.href); u.searchParams.delete("k"); history.replaceState(null, "", u);
+    }
+    if (key && key !== had) { localStorage.setItem(KEY_LS, key); localStorage.removeItem(CACHE_LS); }
+    if (!key) key = had;
+  } catch { /* private mode: key lives in the URL */ }
   if (!key) return; // no key: the page shows its "open from your install link" message
 
   const err = (code, extra) => Object.assign(new Error(code), { code }, extra || {});
@@ -27,7 +37,7 @@
     try { r = await fetch(path, { ...opts, headers: { "x-garage-key": key, ...(opts.headers || {}) } }); }
     catch (e) { if (e && e.name === "AbortError") throw err("cancelled"); throw err("network"); }
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw err(d.code || (r.status === 403 ? "forbidden" : "http_" + r.status), { message: d.error || "" });
+    if (!r.ok) throw err(d.code || (r.status === 403 ? "forbidden" : "http_" + r.status), { message: d.error || "", reason: d.reason || "" });
     return d;
   }
 
@@ -173,7 +183,7 @@
       try {
         const d = await api("/api/ai", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt, images }), signal: opts.signal });
         return d.result;
-      } catch (e) { throw err(CODE[e.code] || e.code || "network"); }
+      } catch (e) { throw err(CODE[e.code] || e.code || "network", { reason: e.reason || "" }); }
     },
   };
 
@@ -199,6 +209,54 @@
     },
   };
 
+  /* ---------- who's signed in ----------
+     Kris is the owner. Friends come in on an invite link and get their own stash. */
+  const me = api("/api/me").catch(() => null);
+  window.GARAGE_ME = me;
+
+  /* ---------- welcome ----------
+     A friend's first visit in the browser: one screen that walks them through putting Garage on the Home Screen.
+     Once it's opened from the Home Screen this never shows. */
+  me.then(m => {
+    if (!m || m.owner || AS_APP) return;
+    try { if (localStorage.getItem("garage_welcomed") === "1") return; } catch { /* private mode: show it */ }
+    const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids.filter(k => k != null)); return n; };
+    const android = /Android/.test(UA), inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|TikTok|musical_ly|GSA\//.test(UA);
+    const phone = IOS || android;
+    const share = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+    const steps = inApp ? ["Tap the <b>\u2022\u2022\u2022</b> or <b>compass</b> button on this screen.", "Tap <b>Open in " + (IOS ? "Safari" : "Chrome") + "</b>.", "Then follow the steps you see there."]
+      : IOS ? ["Tap the <b>Share</b> button " + share + ". Don't see it? Tap <b>\u2022\u2022\u2022</b> next to the address bar first.", "Scroll down and tap <b>Add to Home Screen</b>.", "Tap <b>Add</b>, top right.", "Close this, then open <b>Garage</b> from your Home Screen."]
+      : android ? ["Tap <b>\u22ee</b> at the top right of Chrome.", "Tap <b>Add to Home screen</b> (or <b>Install app</b>).", "Tap <b>Install</b>.", "Open <b>Garage</b> from your Home screen."]
+      : ["Garage works best on your phone.", "Open this same link on your phone.", "It'll show you how to add it to your Home Screen."];
+    const css = el("style", { textContent:
+      "#welcome{position:fixed;inset:0;z-index:70;overflow-y:auto;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 28px) max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(20px,env(safe-area-inset-left,0px))}" +
+      "#welcome .w{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:18px}" +
+      "#welcome img{width:72px;height:72px}" +
+      "#welcome h2{font:400 2rem/1.05 var(--font-d);letter-spacing:.01em;text-transform:uppercase;margin:0}" +
+      "#welcome h2 b{font-weight:400;color:var(--act)}" +
+      "#welcome p{font-size:1.05rem;color:var(--cement);margin:0}" +
+      "#welcome ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;counter-reset:w}" +
+      "#welcome li{counter-increment:w;display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);padding:14px;font-size:1.08rem;line-height:1.4}" +
+      "#welcome li::before{content:counter(w);flex:none;display:grid;place-items:center;width:34px;height:34px;background:var(--act);color:var(--act-ink);font:400 1.2rem var(--font-d)}" +
+      "#welcome li b{color:var(--ink)}" +
+      "#welcome .btn{min-height:52px;width:100%}" });
+    const list = el("ol"); for (const t of steps) { const li = el("li"); const sp = el("span"); sp.innerHTML = t; li.append(sp); list.append(li); }
+    const done = () => { try { localStorage.setItem("garage_welcomed", "1"); } catch { /* fine */ } box.remove(); };
+    const first = String(m.name || "").split(" ")[0];
+    const title = el("h2"); title.innerHTML = inApp ? "Open this in <b>" + (IOS ? "Safari" : "Chrome") + "</b> first" : phone ? "Put <b>Garage</b> on your Home Screen" : "Open <b>Garage</b> on your phone";
+    const box = el("div", { id: "welcome" }, css, el("div", { className: "w" },
+      el("img", { src: "icon-192.png?v=2", alt: "" }),
+      el("span", { className: "kicker", textContent: "/// Welcome" + (first ? ", " + first : "") }),
+      title,
+      el("p", { textContent: inApp ? "You're inside another app's browser, and it can't save Garage to your phone." : phone ? "It takes 10 seconds. After that it opens like any other app, with its own icon." : "You can still look around here." }),
+      list,
+      phone && !inApp ? el("p", { textContent: "This is your own private Garage. Nobody else sees what's in it." }) : null,
+      Object.assign(el("button", { className: "btn", type: "button", textContent: phone && !inApp ? "I'll do it later" : "Keep going here" }), { onclick: done })));
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Welcome to Garage");
+    const put = () => document.body.append(box);
+    if (document.body) put(); else addEventListener("DOMContentLoaded", put);
+  });
+
   const caps = { db, assets, sample, downloads, mcp };
   // Sheet sync and photo ID only switch on once the server has them set up.
   const ready = n => api("/api/" + n, { method: "GET" }).then(d => !!d.ready).catch(() => false);
@@ -215,7 +273,7 @@
   (() => {
     const HIDE_LS = "garage_install_hide";
     const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
-    const asApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const asApp = AS_APP;
     const ios = IOS, macSafari = MAC_SAFARI, ua = UA;
     const android = /Android/.test(ua);
     const deskChrome = !ios && !macSafari && !android && /Chrome\/|Edg\//.test(ua);

@@ -217,6 +217,7 @@ input[type=range]{width:100%;accent-color:var(--act)}
 .pkeep{white-space:nowrap}
 .pkeep::before{content:"you keep ";font-family:var(--font-b);font-size:.74rem}
 .pbtn{min-height:40px;padding:6px 14px}
+.friend .owner-only{display:none!important}
 .chip.big{min-height:46px;padding:10px 18px;font-size:13px}
 .postall{display:flex;align-items:center;gap:12px}
 .pbig{flex:1;min-height:54px;font-size:1.05rem;justify-content:center}
@@ -459,7 +460,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
       <button id="add-stop" class="btn" hidden>Stop</button>
     </div>
     <div id="add-status" class="note info" hidden></div>
-    <a class="note info" href="#import" style="text-decoration:none;color:var(--ink)"><svg class="ic" width="18" height="18"><use href="#i-shoe"/></svg><span class="grow"><strong>Shoes already in Sole Index?</strong> Bring them in with prices, no typing.</span><svg class="ic" width="16" height="16"><use href="#i-chev"/></svg></a>
+    <a class="note info owner-only" href="#import" style="text-decoration:none;color:var(--ink)"><svg class="ic" width="18" height="18"><use href="#i-shoe"/></svg><span class="grow"><strong>Shoes already in Sole Index?</strong> Bring them in with prices, no typing.</span><svg class="ic" width="16" height="16"><use href="#i-chev"/></svg></a>
   </section>
 
   <section id="v-import" class="stack" hidden>
@@ -576,7 +577,7 @@ const STALE_DAYS = 30;
 /* ---------- state ---------- */
 const S = { db: null, assets: null, sample: null, downloads: null, maxImages: 0,
   items: [], loaded: false, slow: false, dead: "", cfg: { sites: { ...DEFAULT_ON } }, trends: null, trendsLoaded: false,
-  filter: "all", q: "", picked: [], feePrice: 150, stock: new Map(), order: [] };
+  filter: "all", q: "", picked: [], feePrice: 150, stock: new Map(), order: [], me: null };
 let cur = null, curId = null;
 
 /* ---------- helpers ---------- */
@@ -825,6 +826,7 @@ const sampleMsg = e => ({
   refused: "Claude wouldn't write this one. Fill it in by hand.",
   invalid_json: "Claude's answer came back garbled. Try again.",
   cancelled: "Stopped.",
+  ...(e && e.reason === "month_cap" ? { rate_limited: "That's this month's Claude write-ups used up. They reset on the 1st. You can still fill it in by hand." } : {}),
 }[e && e.code] || "Claude couldn't be reached. Try again.");
 
 /* ---------- Claude: identify from photos ---------- */
@@ -947,7 +949,7 @@ function renderDash() {
   dash.append(h("div", null, pipe, h("div", { class: "dashrow" }, h("div", { class: "legend" },
     parts.map(([label, count, color]) => h("span", null, h("i", { class: "dot", style: "background:" + color }), label, h("b", null, count))),
     !real.length && h("span", { class: "pill" }, "sample numbers")),
-    h("button", { class: "btn sm", id: "si-sync", type: "button", disabled: SI.busy, title: "Pull your shoes and prices from Sole Index", onclick: syncSI }, ic("sync", 15), SI.busy ? "Syncing…" : "Sole Index"))));
+    h("button", { class: "btn sm owner-only", id: "si-sync", type: "button", disabled: SI.busy, title: "Pull your shoes and prices from Sole Index", onclick: syncSI }, ic("sync", 15), SI.busy ? "Syncing…" : "Sole Index"))));
 }
 function renderShelf() {
   if (DRAG.on) return; // a card is mid-drag; the drop redraws
@@ -998,7 +1000,7 @@ function renderShelf() {
       h("h2", null, S.loaded ? "Stash is empty" : "Loading your stash…"),
       S.loaded && h("p", null, "Snap it or type it. Claude writes the listing and prices it."),
       S.loaded && h("a", { class: "btn pri", href: "#add" }, ic("cam", 18), "Add your first item"),
-      S.loaded && h("a", { class: "btn sm", href: "#import" }, ic("shoe", 16), "Import from Sole Index")));
+      S.loaded && h("a", { class: "btn sm owner-only", href: "#import" }, ic("shoe", 16), "Import from Sole Index")));
     return;
   }
   if (!rows.length) {
@@ -1430,14 +1432,15 @@ const styleCode = it => str(it.soleIndex && it.soleIndex.sku) || str(it.model);
 const stockxLink = it => { const l = httpsOnly(it.link); return l && /^https:\/\/(www\.)?stockx\.com\//i.test(l) ? l : "https://stockx.com/search?s=" + encodeURIComponent(styleCode(it) || str(it.title)); };
 const ALIAS = "https://sell.alias.org/";
 const copyChip = (label, val) => val ? h("button", { class: "chip", type: "button", onclick: () => copy(String(val), label + " copied.") }, label, h("b", null, String(val))) : null;
-let ebayConn = null, ebayAsked = false, pubRedraw = null; // eBay is the one site Garage can really check: its own connection
+let ebayConn = null, ebayAcct = "", ebayAsked = false, pubRedraw = null; // eBay is the one site Garage can really check: its own connection
 async function checkEbay() {
   if (ebayAsked) return; ebayAsked = true;
   const base = window.GARAGE_APP ? "" : (S.cfg.ebay && httpsOnly(S.cfg.ebay.url)) || null;
   if (base === null) return;
   let k = ""; try { k = window.GARAGE_APP ? localStorage.getItem("garage_key") || "" : str(S.cfg.ebay && S.cfg.ebay.key); } catch { /* private mode */ }
-  try { const r = await fetch(base + "/api/ebay/status", { headers: { "x-garage-key": k } }); if (!r.ok) return; ebayConn = !!(await r.json()).connected; } catch { return; }
+  try { const r = await fetch(base + "/api/ebay/status", { headers: { "x-garage-key": k } }); if (!r.ok) return; const j = await r.json(); ebayConn = !!j.connected; ebayAcct = str(j.account); } catch { return; }
   if (pubRedraw) pubRedraw();
+  if (!$("#v-sites").hidden) renderSites();
 }
 
 function publishUrl(k) {
@@ -2358,9 +2361,98 @@ function renderTrends() {
 
 /* ---------- sites ---------- */
 /* config/app is written whole: keep eBay + sheet settings when sites change */
+/* ---------- friends (the trial group) ----------
+   Kris invites people from here. Each one gets a private Garage of their own behind a personal link. */
+const FR = { list: null, last: null, busy: false, comp: null };
+const myKey = () => { try { return localStorage.getItem("garage_key") || ""; } catch { return ""; } };
+async function appApi(path, method = "GET", body) {
+  const r = await fetch(path, { method, headers: { "x-garage-key": myKey(), "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Couldn't do that. Check your connection.");
+  return d;
+}
+const inviteText = f => "Hey " + (str(f.name).split(" ")[0] || "there") + ", I set you up on Garage, the app I use to sell my stuff. Open this on your phone and follow the steps to add it to your Home Screen. It's your own private stash: " + f.link;
+async function loadFriends() { try { FR.list = (await appApi("/api/users")).users; } catch { FR.list = FR.list || []; } if (!$("#v-sites").hidden) renderSites(); }
+function friendsSec() {
+  const sec = h("div", { class: "sec", id: "friends" }, h("h3", { class: "caps" }, "Friends"),
+    h("p", { class: "small muted" }, "Each friend gets their own private Garage and connects their own eBay. They can't see your stash."));
+  const name = h("input", { class: "in", id: "fr-name", placeholder: "Friend's first name", autocomplete: "off", maxlength: 40 });
+  const go = h("button", { class: "btn sm pri", type: "button", id: "fr-add", disabled: FR.busy, onclick: async () => {
+    const n = name.value.trim(); if (!n) { toast("Type their name first."); return; }
+    FR.busy = true; go.disabled = true;
+    try { FR.last = await appApi("/api/users", "POST", { name: n }); await loadFriends(); } catch (e) { toast(e.message); }
+    FR.busy = false; renderSites();
+  } }, "Make invite");
+  name.addEventListener("keydown", e => { if (e.key === "Enter") go.click(); });
+  sec.append(h("div", { class: "row" }, h("div", { class: "grow" }, name), go));
+  if (FR.last) {
+    const f = FR.last, msg = inviteText(f);
+    sec.append(h("div", { class: "mcard", id: "fr-invite" },
+      h("strong", null, "Invite for " + f.name),
+      h("p", null, msg),
+      h("div", { class: "row" },
+        navigator.share ? h("button", { class: "btn sm pri", type: "button", onclick: () => navigator.share({ text: msg }).catch(() => {}) }, ic("send", 14), "Send it") : null,
+        h("button", { class: "btn sm" + (navigator.share ? "" : " pri"), type: "button", onclick: () => copy(msg, "Invite copied. Paste it in a text.") }, ic("copy", 14), "Copy"),
+        h("button", { class: "btn sm ghost", type: "button", onclick: () => { FR.last = null; renderSites(); } }, "Done")),
+      h("span", { class: "fh" }, "This link is " + f.name + "'s key, and it's only shown now. Don't open it on your own phone. Lost it? Tap New link below.")));
+  }
+  if (FR.list === null) { sec.append(h("p", { class: "small muted" }, "Loading…")); loadFriends(); }
+  else if (!FR.list.length) sec.append(h("p", { class: "small muted" }, "Nobody yet."));
+  else for (const f of FR.list) sec.append(h("div", { class: "site" }, h("div", { class: "row" },
+    h("span", { class: "grow" }, h("strong", null, f.name), h("span", { class: "small muted", style: "display:block" },
+      f.items + (f.items === 1 ? " item" : " items") + " · eBay " + (f.ebay ? "connected" : "not connected") + " · " + f.ai + " Claude write-ups this month")),
+    confirmBtn("New link", "Old link stops working. Sure?", async () => { try { FR.last = await appApi("/api/users", "POST", { id: f.id, relink: true }); } catch (e) { toast(e.message); } renderSites(); }, "btn sm"),
+    confirmBtn("Remove", "Delete their Garage?", async () => { try { await appApi("/api/users?id=" + encodeURIComponent(f.id), "DELETE"); toast(f.name + " removed."); } catch (e) { toast(e.message); } FR.list = null; renderSites(); }, "btn sm danger"))));
+  // eBay asks for one setting once an app holds other people's eBay connections
+  const comp = h("details", { class: "addmsg" }, h("summary", null, "One-time eBay setting before friends connect"));
+  comp.addEventListener("toggle", async () => {
+    if (!comp.open || comp.dataset.done) return; comp.dataset.done = "1";
+    try { FR.comp = FR.comp || await appApi("/api/ebay/compliance"); } catch (e) { comp.append(h("p", { class: "small muted" }, e.message)); return; }
+    comp.append(h("div", { class: "stack" },
+      h("p", { class: "small muted" }, "eBay wants to be able to tell Garage when someone closes their eBay account, so Garage drops that person's connection. In your eBay developer account, open Alerts & Notifications for the Production keys, choose Marketplace Account Deletion, and paste these two:"),
+      h("div", { class: "row" }, h("button", { class: "btn sm", type: "button", onclick: () => copy(FR.comp.endpoint, "Endpoint copied.") }, ic("copy", 14), "Copy endpoint"),
+        h("button", { class: "btn sm", type: "button", onclick: () => copy(FR.comp.token, "Token copied.") }, ic("copy", 14), "Copy verification token"),
+        h("a", { class: "btn sm", href: "https://developer.ebay.com/my/keys", target: "_blank", rel: "noopener" }, "Open eBay developer", ic("out", 14)))));
+  });
+  sec.append(comp);
+  return sec;
+}
+function mySec() {
+  const me = S.me || {};
+  return h("div", { class: "sec", id: "mine" }, h("h3", { class: "caps" }, "Your Garage"),
+    h("p", { class: "small muted" }, "Signed in as " + (me.name || "you") + ". Your stash is private. Kris set this up and can remove it, but your items stay yours."),
+    h("div", { class: "row" }, confirmBtn("Delete my Garage", "Erase everything for good?", async () => {
+      try { await appApi("/api/me", "DELETE"); } catch (e) { toast(e.message); return; }
+      try { localStorage.removeItem("garage_key"); localStorage.removeItem("garage_cache_v1"); } catch { /* fine */ }
+      location.href = location.pathname;
+    }, "btn sm danger")));
+}
+/* eBay line on the Sites tab, for the app: shows the real connection, and asks a friend for their ship-from ZIP first */
+function ebayLine(line, pill) {
+  const base = httpsOnly(S.cfg.ebay && S.cfg.ebay.url) || "", key = str(S.cfg.ebay && S.cfg.ebay.key);
+  checkEbay();
+  if (ebayConn) return h("div", { class: "site" }, h("div", { class: "row" }, smk("ebay"), h("span", { class: "pname grow" }, "eBay"),
+    h("span", { class: "pill sold" }, ic("check", 12), "Connected" + (ebayAcct ? " · " + ebayAcct : ""))),
+    h("span", { class: "small muted" }, "Post on eBay from any item. Photos, title and price go up for you."));
+  const owner = !S.me || S.me.owner;
+  const zip = owner ? null : h("input", { class: "in", id: "eb-zip", inputmode: "numeric", maxlength: 5, placeholder: "ZIP you ship from", autocomplete: "postal-code", style: "max-width:170px" });
+  const go = h("a", { class: "btn sm pri", href: base + "/api/ebay/connect?key=" + encodeURIComponent(key), target: "_blank", rel: "noopener", onclick: e => {
+    if (zip) {
+      const z = zip.value.trim();
+      if (!/^\d{5}$/.test(z)) { e.preventDefault(); toast("Type the 5-digit ZIP you ship from first."); zip.focus(); return; }
+      e.currentTarget.href = base + "/api/ebay/connect?key=" + encodeURIComponent(key) + "&zip=" + z;
+    }
+    ebayAsked = false; // check again when they come back
+  } }, "Connect eBay", ic("out", 14));
+  return h("div", { class: "site" }, h("div", { class: "row" }, smk("ebay"), h("span", { class: "pname grow" }, "eBay"), pill("how-api", "Official")),
+    h("span", { class: "small muted" }, "Sign in to eBay once and tap Agree. After that Garage posts to your eBay for you."),
+    h("div", { class: "row" }, zip, go));
+}
+
 function cfgDoc(extra) {
   const d = { sites: S.cfg.sites, updatedAt: nowISO() };
-  if (S.cfg.ebay) d.ebay = S.cfg.ebay;
+  const eb = window.GARAGE_APP ? S.cfg.ebayDoc : S.cfg.ebay; // a friend's key never gets written into their stash
+  if (eb) d.ebay = eb;
   if (S.cfg.sheet) d.sheet = S.cfg.sheet;
   return Object.assign(d, extra || {});
 }
@@ -2393,10 +2485,10 @@ function renderSites() {
     appUrl ? "Its own icon on your phone and Mac. Open it, then Share › Add to Home Screen (iPhone) or File › Add to Dock (Mac Safari)." : "Its own icon on your phone and Mac. Unlocks once the Garage server is up.")),
     appUrl ? h("a", { class: "btn sm pri", href: appUrl, target: "_blank", rel: "noopener" }, "Get the app", ic("out", 14)) : h("span", { class: "small muted" }, "Setting up"))));
   conn.append(
-    line("ebay", pill("how-api", "Official"), S.cfg.ebay && httpsOnly(S.cfg.ebay.url)
+    window.GARAGE_APP ? ebayLine(line, pill) : line("ebay", pill("how-api", "Official"), S.cfg.ebay && httpsOnly(S.cfg.ebay.url)
       ? h("a", { class: "btn sm pri", href: httpsOnly(S.cfg.ebay.url) + "/api/ebay/connect?key=" + encodeURIComponent(str(S.cfg.ebay.key)), target: "_blank", rel: "noopener" }, "Connect eBay", ic("out", 14))
       : h("span", { class: "small muted" }, "Setting up")),
-    ebaySetup(),
+    window.GARAGE_APP ? null : ebaySetup(),
     line("stockx", pill("how-api", "Official, by approval"), h("a", { class: "btn sm", href: "https://developer.stockx.com/portal/api-introduction", target: "_blank", rel: "noopener" }, "Apply", ic("out", 14))),
     line("whatnot", pill("how-api", "Seller API preview"), h("a", { class: "btn sm", href: "https://developers.whatnot.com/", target: "_blank", rel: "noopener" }, "Apply", ic("out", 14))),
     h("div", { class: "site" }, h("div", { class: "row" }, h("span", { class: "grow" }, h("strong", null, "Autofill sites"), h("span", { class: "small muted", style: "display:block" },
@@ -2404,6 +2496,7 @@ function renderSites() {
       ". No official door for personal accounts, so Garage Autofill fills the form in your logged-in Chrome. You hit Post.")), ext)),
     h("div", { class: "site" }, h("span", { class: "small muted" }, h("strong", null, "App only: "), "GOAT. Post copies the listing, you paste it in their app.")));
   v.append(conn);
+  if (window.GARAGE_APP && S.me) v.append(S.me.owner ? friendsSec() : mySec());
 
   /* fees */
   const rows = [];
@@ -2455,6 +2548,15 @@ route(); renderShelf();
   const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
   SHEET.mcp = mcp;
   Object.assign(S, { db, assets, sample, downloads });
+  // Inside Claude it's always Kris. In the app, the server says who the key belongs to; until it answers, show the plain version.
+  S.me = window.GARAGE_APP ? null : { owner: true };
+  document.body.classList.toggle("friend", !!window.GARAGE_APP);
+  if (window.GARAGE_APP && window.GARAGE_ME) window.GARAGE_ME.then(m => {
+    S.me = m || { owner: false, name: "" };
+    document.body.classList.toggle("friend", !S.me.owner);
+    if (!$("#v-sites").hidden) renderSites();
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && window.GARAGE_APP && !ebayConn) { ebayAsked = false; if (!$("#v-sites").hidden) checkEbay(); } });
   if (sample) { try { const lim = await sample.limits(); S.maxImages = lim && lim.images ? lim.images.maxCount : 0; } catch { S.maxImages = 0; } }
   $("#add-ai").hidden = !sample;
   if (!db) { S.loaded = true; S.dead = window.GARAGE_APP ? "Garage can't reach your stash. Check your connection, then reopen it." : "Your inventory can't be reached from this view. Open it signed in to Claude."; renderShelf(); return; }
@@ -2473,7 +2575,8 @@ route(); renderShelf();
   }, () => { clearTimeout(slowTimer); S.loaded = true; S.dead = "Lost the connection to your inventory. Reopen the page to try again."; renderShelf(); });
   db.doc("config/app").onSnapshot(snap => {
     const d = snap.exists ? snap.data() : null;
-    S.cfg = { sites: { ...DEFAULT_ON, ...((d && d.sites) || {}) }, ebay: d && d.ebay && typeof d.ebay === "object" ? d.ebay : null,
+    const ebayDoc = d && d.ebay && typeof d.ebay === "object" ? d.ebay : null;
+    S.cfg = { sites: { ...DEFAULT_ON, ...((d && d.sites) || {}) }, ebayDoc, ebay: window.GARAGE_APP && myKey() ? { url: location.origin, key: myKey() } : ebayDoc,
       sheet: d && d.sheet && typeof d.sheet === "object" ? d.sheet : null };
     sheetUi(); syncSheet(false);
     if (!$("#v-sites").hidden) renderSites();
