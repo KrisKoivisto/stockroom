@@ -5,6 +5,12 @@
 [functions]
   node_bundler = "esbuild"
 
+# Chrome reads the install file either way, but this is its proper type.
+[[headers]]
+  for = "/*.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+
 # The Garage app lives at the root of the Netlify site.
 [[redirects]]
   from = "/"
