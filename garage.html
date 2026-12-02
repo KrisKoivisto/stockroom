@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="garage-build" content="b6965dc6f06e">
+<meta name="garage-build" content="ac5d97f45a40">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -232,6 +232,9 @@ input[type=range]{width:100%;accent-color:var(--act)}
 .pkeep{white-space:nowrap}
 .pkeep::before{content:"you keep ";font-family:var(--font-b);font-size:.74rem}
 .pbtn{min-height:40px;padding:6px 14px}
+.chip.big{min-height:46px;padding:10px 18px;font-size:13px}
+.postall{display:flex;align-items:center;gap:12px}
+.pbig{flex:1;min-height:54px;font-size:1.05rem;justify-content:center}
 .pill.how-api{background:var(--info-soft);color:var(--info)}
 .pill.how-fill{background:var(--act-soft);color:var(--act-fg)}
 .pconfirm{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
@@ -1775,6 +1778,27 @@ function b64url(obj) {
   let bin = ""; bytes.forEach(b => { bin += String.fromCharCode(b); });
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+/* ---------- shoe fast lane ----------
+   Sneakers get photos, condition and price on one screen, then the four sites Kris sells shoes on, in order.
+   The full 10-point check stays one tap away under Details. */
+const FOUR = ["ebay", "fb", "goat", "stockx"];
+const isNewCond = c => /^new/i.test(str(c));
+const USED = ["Like new", "Good", "Fair"];
+const styleCode = it => str(it.soleIndex && it.soleIndex.sku) || str(it.model);
+/* StockX: the shoe's own page (its Sell button starts the listing). GOAT: individuals sell through Alias, its seller site. */
+const stockxLink = it => { const l = httpsOnly(it.link); return l && /^https:\/\/(www\.)?stockx\.com\//i.test(l) ? l : "https://stockx.com/search?s=" + encodeURIComponent(styleCode(it) || str(it.title)); };
+const ALIAS = "https://sell.alias.org/";
+const copyChip = (label, val) => val ? h("button", { class: "chip", type: "button", onclick: () => copy(String(val), label + " copied.") }, label, h("b", null, String(val))) : null;
+let ebayConn = null, ebayAsked = false, pubRedraw = null; // eBay is the one site Garage can really check: its own connection
+async function checkEbay() {
+  if (ebayAsked) return; ebayAsked = true;
+  const base = window.GARAGE_APP ? "" : (S.cfg.ebay && httpsOnly(S.cfg.ebay.url)) || null;
+  if (base === null) return;
+  let k = ""; try { k = window.GARAGE_APP ? localStorage.getItem("garage_key") || "" : str(S.cfg.ebay && S.cfg.ebay.key); } catch { /* private mode */ }
+  try { const r = await fetch(base + "/api/ebay/status", { headers: { "x-garage-key": k } }); if (!r.ok) return; ebayConn = !!(await r.json()).connected; } catch { return; }
+  if (pubRedraw) pubRedraw();
+}
+
 function publishUrl(k) {
   const site = SITES[k];
   const eb = k === "ebay" && S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? S.cfg.ebay : null;
@@ -1930,11 +1954,42 @@ function renderSheet() {
     h("summary", null, ring, h("h3", null, "Details"), dsum, h("span", { class: "chev" }, ic("chev", 16))), dinner);
   insSec.addEventListener("toggle", () => { if (insSec.open && !openKey) { const fb = INSPECT.find(x => !x.ok()); if (fb) toggle(fb.k, true); } });
   function openDetail(k) {
+    if (k === "price" && isKicks(cur)) { const f = $("#it-quick #it-price"); if (f) { f.scrollIntoView({ behavior: "smooth", block: "center" }); f.focus({ preventScroll: true }); return; } }
     insSec.open = true; toggle(k, true);
     rows[k].row.scrollIntoView({ behavior: "smooth", block: "center" });
     const f = rows[k].ed.querySelector("input,textarea"); if (f) f.focus({ preventScroll: true });
   }
-  const chk = checkBlock(); if (chk) dinner.append(chk);
+  if (!isKicks(cur)) { const chk = checkBlock(); if (chk) dinner.append(chk); }
+
+  /* ---- shoe fast lane: three things instead of ten ---- */
+  const kicks = isKicks(cur);
+  const quickSec = h("section", { class: "sec flat", id: "it-quick" });
+  let usedPick = !!cur.condition && !isNewCond(cur.condition);
+  const afterQuick = () => { drawQuick(); paint(); drawPub(); };
+  function drawQuick() {
+    const isNew = isNewCond(cur.condition), used = usedPick && !isNew;
+    const best = cur.soleIndex && cur.soleIndex.best;
+    const sug = !cur.price && (num(best && best.sell) || (cur.suggest && cur.suggest.price) || null);
+    const big = (label, on, fn) => h("button", { class: "chip big", type: "button", "aria-pressed": String(on), onclick: fn }, label);
+    const n = cur.photos.length;
+    quickSec.replaceChildren(
+      h("div", { class: "row" }, h("h3", { class: "grow caps" }, "Quick check"),
+        h("button", { class: "btn sm ghost", type: "button", onclick: () => { insSec.open = true; insSec.scrollIntoView({ behavior: "smooth", block: "start" }); } }, "Full checklist")),
+      h("div", { class: "f" }, h("span", { class: "fl" }, "Photos"),
+        h("div", { class: "row" }, h("span", { class: "grow" }, n ? n + " photo" + (n === 1 ? "" : "s") : "None yet. One is enough to post."),
+          S.assets && h("label", { class: "btn sm" + (n ? "" : " pri"), for: "it-more" }, ic("cam", 16), "Add"))),
+      h("div", { class: "f" }, h("span", { class: "fl" }, "Condition"),
+        h("div", { class: "chips wrapc", role: "group", "aria-label": "Condition" },
+          big("New in box", isNew, () => { usedPick = false; set("condition", isNew ? "" : "New with tags"); afterQuick(); }),
+          big("Used", used, () => { usedPick = !used; if (isNew || used) set("condition", ""); afterQuick(); })),
+        used ? h("div", { class: "chips wrapc", role: "group", "aria-label": "How used" }, USED.map(x =>
+          h("button", { class: "chip", type: "button", "aria-pressed": String(cur.condition === x), onclick: () => { set("condition", cur.condition === x ? "" : x); afterQuick(); } }, x))) : null,
+        used ? h("div", { class: "f" }, h("span", { class: "fl" }, "Flaws"), editors.flaws()) : null),
+      h("div", { class: "f" }, h("span", { class: "fl" }, "Price"),
+        sug ? h("div", { class: "row" }, h("button", { class: "chip", type: "button", onclick: () => { set("price", sug); afterQuick(); } }, "Use " + money(sug), best && num(best.sell) === sug && best.platform ? h("b", null, "sells on " + best.platform) : null)) : null,
+        priceBlock()));
+    const chk2 = checkBlock(); if (chk2) quickSec.append(chk2);
+  }
 
   /* ---- post it ---- */
   const pub = h("section", { class: "sec pub", id: "it-publish" });
@@ -1942,25 +1997,39 @@ function renderSheet() {
   const soldSec = h("details", { class: "sec", id: "it-soldbox", open: !!cur.sold });
   const coarse = matchMedia("(pointer:coarse)").matches;
   let moreOpen = false;
+  // The button that starts a post. For shoes, GOAT and StockX have no form to fill: it opens the right place and hands over what to type.
+  function postLink(k, cls, label) {
+    const site = SITES[k], direct = k === "ebay" && !!S.cfg.ebay, sku = styleCode(cur);
+    if (kicks && (k === "goat" || k === "stockx")) return h("a", { class: cls, href: k === "goat" ? ALIAS : stockxLink(cur), target: "_blank", rel: "noopener", "aria-label": "Post to " + site.name, onclick: () => {
+      if (k === "goat" && sku) copy(sku, "Style code copied. Search it in Alias.", "Opening Alias.");
+      else toast(k === "goat" ? "Opening Alias." : "Opening StockX. Tap Sell, then your size.");
+      pubWait = k; setTimeout(drawPub, 400);
+    } }, ic("out", 16), label || (k === "goat" ? "Alias" : "StockX"));
+    return h("a", { class: cls, href: publishUrl(k), target: "_blank", rel: "noopener", "aria-label": "Post to " + site.name, onclick: e => {
+      e.currentTarget.href = publishUrl(k);
+      const msg = direct ? "Opening eBay with your photos." : site.how === "app" ? "Listing copied. Paste it in the " + site.short + " app." : coarse ? "Listing copied. Paste it on " + site.short + "." : "Opening " + site.short + ". Autofill drops in the text and photos.";
+      copy(listingText(cur, k), msg, "Opening " + site.short + ".");
+      pubWait = k; setTimeout(drawPub, 400);
+    } }, ic("send", 16), label || "Post");
+  }
   function siteRow(k, why) {
     const site = SITES[k], p = cur.posts[k] || {}, isLive = !!p.on, keep = keepOn(k, cur.price);
     const direct = k === "ebay" && !!S.cfg.ebay;
-    const how = direct ? "Posts for you, photos included" : site.how === "app" ? "Text copied, paste it in their app" : coarse ? "Text copied for you" : "Autofill: text + photos";
+    const how = kicks && k === "goat" ? "Sells through Alias" : kicks && k === "stockx" ? "Tap Sell on the shoe's page"
+      : direct ? (ebayConn === false ? "Not connected yet. Connect it in Sites" : "Posts for you, photos included" + (ebayConn ? " · Connected" : ""))
+      : site.how === "app" ? "Text copied, paste it in their app" : coarse ? "Text copied for you" : "Autofill: text + photos";
+    const shoeLink = kicks && (k === "goat" || k === "stockx");
     const btn = isLive
       ? h("a", { class: "btn sm", href: httpsOnly(p.url) || site.mine || site.open, target: "_blank", rel: "noopener" }, httpsOnly(p.url) || !site.mine ? "View" : "My listings", ic("out", 14))
-      : h("a", { class: "btn pri pbtn", href: publishUrl(k), target: "_blank", rel: "noopener", "aria-label": "Post to " + site.name, onclick: e => {
-          e.currentTarget.href = publishUrl(k);
-          const msg = direct ? "Opening eBay with your photos." : site.how === "app" ? "Listing copied. Paste it in the " + site.short + " app." : coarse ? "Listing copied. Paste it on " + site.short + "." : "Opening " + site.short + ". Autofill drops in the text and photos.";
-          copy(listingText(cur, k), msg, "Opening " + site.short + ".");
-          pubWait = k; setTimeout(drawPub, 400);
-        } }, ic("send", 16), "Post");
+      : postLink(k, "btn pri pbtn");
     const card = h("div", { class: "pcard" + (isLive ? " live" : "") },
       h("div", { class: "pmain" }, smk(k, true),
         h("div", { class: "pinfo" },
           h("div", { class: "prow" }, h("span", { class: "pname" }, coarse ? site.short : site.name),
             isLive ? h("span", { class: "pill sold" }, ic("check", 12), "Live " + daysSince(p.at) + "d") : keep != null ? h("span", { class: "pkeep mono" }, money(Math.round(keep))) : null),
-          !isLive && h("span", { class: "small muted" }, [why, coarse && !direct && site.how !== "app" ? "" : how].filter(Boolean).join(" · "))),
+          !isLive && h("span", { class: "small muted" }, [why, coarse && !direct && !shoeLink && site.how !== "app" ? "" : how].filter(Boolean).join(" · "))),
         btn));
+    if (shoeLink && !isLive) card.append(h("div", { class: "chips wrapc" }, copyChip("Style", styleCode(cur)), copyChip("Size", str(cur.size)), copyChip("Price", cur.price ? Math.round(cur.price) : "")));
     if (pubWait === k && !isLive) {
       const link = h("input", { class: "in", type: "url", id: "pub-link-" + k, placeholder: "Paste the listing link (optional)" });
       card.append(h("div", { class: "pconfirm" },
@@ -1989,19 +2058,32 @@ function renderSheet() {
   }
   function drawPub() {
     pub.replaceChildren();
-    const live = postedOn(cur);
-    const recs = recommend(cur).filter(r => !live.includes(r.k));
+    const live = postedOn(cur), all = recommend(cur);
+    // Shoes: the four sites in a fixed order (StockX takes new pairs only). Everything else: the best three for that kind of item.
+    const usedShoe = kicks && !!cur.condition && !isNewCond(cur.condition);
+    const four = FOUR.filter(k => k !== "stockx" || !usedShoe || live.includes(k));
+    const open = all.filter(r => !live.includes(r.k));
+    const top = kicks ? four.map(k => open.find(r => r.k === k)).filter(Boolean) : open.slice(0, 3);
+    const rest = open.filter(r => !top.includes(r) && !(usedShoe && r.k === "stockx"));
     pub.append(h("div", { class: "phead" }, h("h3", { class: "caps grow" }, "Post it"), h("span", { class: "small muted" }, live.length ? "Live on " + live.length : "")));
+    pubRedraw = () => { if (pub.isConnected && !pub.contains(document.activeElement)) drawPub(); };
+    checkEbay();
     if (cur.sold) pub.append(note("good", "check", h("strong", null, "Sold for " + money(cur.sold.price) + " on " + siteName(cur.sold.site) + ".")));
     else if (!cur.price) pub.append(note("", "warn", h("strong", null, "Set a price first. "), h("button", { class: "btn sm", type: "button", style: "margin-left:6px", onclick: () => openDetail("price") }, "Set price")));
+    if (!cur.sold && cur.price) {
+      // One big button that walks the sites in order: tap, post, come back, tap the next.
+      if (top.length) pub.append(h("div", { class: "postall" }, postLink(top[0].k, "btn pri pbig", "Post next: " + SITES[top[0].k].short),
+        kicks ? h("span", { class: "small muted mono" }, (four.length - top.length + 1) + " of " + four.length) : null));
+      else if (kicks) pub.append(note("good", "check", h("strong", null, "Live on all " + four.length + ".")));
+    }
     const listEl = h("div", { class: "plist" });
     for (const k of live) listEl.append(siteRow(k, ""));
-    if (!cur.sold) {
-      listEl.append(h("span", { class: "fl" }, live.length ? "Post it here next" : "Best places for this"));
-      for (const r of recs.slice(0, 3)) listEl.append(siteRow(r.k, r.why));
+    if (!cur.sold && top.length) {
+      listEl.append(h("span", { class: "fl" }, kicks ? "Where shoes go" : live.length ? "Post it here next" : "Best places for this"));
+      for (const r of top) listEl.append(siteRow(r.k, r.why));
     }
     pub.append(listEl);
-    const rest = recs.slice(3);
+    if (usedShoe && !live.includes("stockx") && !cur.sold) pub.append(h("p", { class: "fh" }, "StockX is hidden: it only takes new, unworn pairs."));
     if (rest.length && !cur.sold) {
       const more = h("details", { class: "moresites", open: moreOpen || rest.some(r => r.k === pubWait) }, h("summary", null, "More sites (" + rest.length + ")"), h("div", { class: "plist" }, rest.map(r => siteRow(r.k, r.why))));
       more.addEventListener("toggle", () => { moreOpen = more.open; });
@@ -2129,7 +2211,13 @@ counter is the dollar amount you countered at, or 0 if you didn't counter.`;
   dinner.append(h("div", { class: "foot" },
     h("div", { class: "grid" }, fld("Where it's stored", "spot", { ph: "Closet, top shelf" }), fld("Notes", "notes")),
     h("div", { class: "row" }, confirmBtn("Delete item", "Delete for good?", deleteItem, "btn sm danger"))));
-  body.append(pub, offersSec, soldSec, insSec);
+  // Shoes that already have a photo, a condition and a price go straight to posting; the quick check drops below.
+  const quickDone = kicks && cur.photos.length >= 1 && !!cur.condition && !!cur.price;
+  if (kicks) drawQuick();
+  if (kicks && !quickDone) body.append(quickSec);
+  body.append(pub, offersSec, soldSec);
+  if (kicks && quickDone) body.append(quickSec);
+  body.append(insSec);
   onRemote = it => {
     if (!cur) return;
     if (it && !pending.posts) { cur.posts = clone(it.posts || {}); if (pubWait && cur.posts[pubWait] && cur.posts[pubWait].on) pubWait = null; }
