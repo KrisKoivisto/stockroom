@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="garage-build" content="5694c7689f3a">
+<meta name="garage-build" content="21ba17e41b59">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1533,7 +1533,8 @@ async function checkEbay() {
   if (ebayAsked) return; ebayAsked = true;
   const base = window.GARAGE_APP ? "" : (S.cfg.ebay && httpsOnly(S.cfg.ebay.url)) || null;
   if (base === null) return;
-  try { const d = await (await fetch(base + "/api/ebay/status")).json(); ebayConn = !!d.connected; } catch { return; }
+  let k = ""; try { k = window.GARAGE_APP ? localStorage.getItem("garage_key") || "" : str(S.cfg.ebay && S.cfg.ebay.key); } catch { /* private mode */ }
+  try { const r = await fetch(base + "/api/ebay/status", { headers: { "x-garage-key": k } }); if (!r.ok) return; ebayConn = !!(await r.json()).connected; } catch { return; }
   if (pubRedraw) pubRedraw();
 }
 
