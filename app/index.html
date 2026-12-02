@@ -1432,13 +1432,13 @@ const styleCode = it => str(it.soleIndex && it.soleIndex.sku) || str(it.model);
 const stockxLink = it => { const l = httpsOnly(it.link); return l && /^https:\/\/(www\.)?stockx\.com\//i.test(l) ? l : "https://stockx.com/search?s=" + encodeURIComponent(styleCode(it) || str(it.title)); };
 const ALIAS = "https://sell.alias.org/";
 const copyChip = (label, val) => val ? h("button", { class: "chip", type: "button", onclick: () => copy(String(val), label + " copied.") }, label, h("b", null, String(val))) : null;
-let ebayConn = null, ebayAcct = "", ebayAsked = false, pubRedraw = null; // eBay is the one site Garage can really check: its own connection
+let ebayConn = null, ebayAsked = false, pubRedraw = null; // eBay is the one site Garage can really check: its own connection
 async function checkEbay() {
   if (ebayAsked) return; ebayAsked = true;
   const base = window.GARAGE_APP ? "" : (S.cfg.ebay && httpsOnly(S.cfg.ebay.url)) || null;
   if (base === null) return;
   let k = ""; try { k = window.GARAGE_APP ? localStorage.getItem("garage_key") || "" : str(S.cfg.ebay && S.cfg.ebay.key); } catch { /* private mode */ }
-  try { const r = await fetch(base + "/api/ebay/status", { headers: { "x-garage-key": k } }); if (!r.ok) return; const j = await r.json(); ebayConn = !!j.connected; ebayAcct = str(j.account); } catch { return; }
+  try { const r = await fetch(base + "/api/ebay/status", { headers: { "x-garage-key": k } }); if (!r.ok) return; const j = await r.json(); ebayConn = !!j.connected; } catch { return; }
   if (pubRedraw) pubRedraw();
   if (!$("#v-sites").hidden) renderSites();
 }
@@ -2363,7 +2363,7 @@ function renderTrends() {
 /* config/app is written whole: keep eBay + sheet settings when sites change */
 /* ---------- friends (the trial group) ----------
    Kris invites people from here. Each one gets a private Garage of their own behind a personal link. */
-const FR = { list: null, last: null, busy: false, comp: null };
+const FR = { list: null, last: null, busy: false };
 const myKey = () => { try { return localStorage.getItem("garage_key") || ""; } catch { return ""; } };
 async function appApi(path, method = "GET", body) {
   const r = await fetch(path, { method, headers: { "x-garage-key": myKey(), "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -2403,18 +2403,6 @@ function friendsSec() {
       f.items + (f.items === 1 ? " item" : " items") + " · eBay " + (f.ebay ? "connected" : "not connected") + " · " + f.ai + " Claude write-ups this month")),
     confirmBtn("New link", "Old link stops working. Sure?", async () => { try { FR.last = await appApi("/api/users", "POST", { id: f.id, relink: true }); } catch (e) { toast(e.message); } renderSites(); }, "btn sm"),
     confirmBtn("Remove", "Delete their Garage?", async () => { try { await appApi("/api/users?id=" + encodeURIComponent(f.id), "DELETE"); toast(f.name + " removed."); } catch (e) { toast(e.message); } FR.list = null; renderSites(); }, "btn sm danger"))));
-  // eBay asks for one setting once an app holds other people's eBay connections
-  const comp = h("details", { class: "addmsg" }, h("summary", null, "One-time eBay setting before friends connect"));
-  comp.addEventListener("toggle", async () => {
-    if (!comp.open || comp.dataset.done) return; comp.dataset.done = "1";
-    try { FR.comp = FR.comp || await appApi("/api/ebay/compliance"); } catch (e) { comp.append(h("p", { class: "small muted" }, e.message)); return; }
-    comp.append(h("div", { class: "stack" },
-      h("p", { class: "small muted" }, "eBay wants to be able to tell Garage when someone closes their eBay account, so Garage drops that person's connection. In your eBay developer account, open Alerts & Notifications for the Production keys, choose Marketplace Account Deletion, and paste these two:"),
-      h("div", { class: "row" }, h("button", { class: "btn sm", type: "button", onclick: () => copy(FR.comp.endpoint, "Endpoint copied.") }, ic("copy", 14), "Copy endpoint"),
-        h("button", { class: "btn sm", type: "button", onclick: () => copy(FR.comp.token, "Token copied.") }, ic("copy", 14), "Copy verification token"),
-        h("a", { class: "btn sm", href: "https://developer.ebay.com/my/keys", target: "_blank", rel: "noopener" }, "Open eBay developer", ic("out", 14)))));
-  });
-  sec.append(comp);
   return sec;
 }
 function mySec() {
@@ -2432,7 +2420,7 @@ function ebayLine(line, pill) {
   const base = httpsOnly(S.cfg.ebay && S.cfg.ebay.url) || "", key = str(S.cfg.ebay && S.cfg.ebay.key);
   checkEbay();
   if (ebayConn) return h("div", { class: "site" }, h("div", { class: "row" }, smk("ebay"), h("span", { class: "pname grow" }, "eBay"),
-    h("span", { class: "pill sold" }, ic("check", 12), "Connected" + (ebayAcct ? " · " + ebayAcct : ""))),
+    h("span", { class: "pill sold" }, ic("check", 12), "Connected")),
     h("span", { class: "small muted" }, "Post on eBay from any item. Photos, title and price go up for you."));
   const owner = !S.me || S.me.owner;
   const zip = owner ? null : h("input", { class: "in", id: "eb-zip", inputmode: "numeric", maxlength: 5, placeholder: "ZIP you ship from", autocomplete: "postal-code", style: "max-width:170px" });

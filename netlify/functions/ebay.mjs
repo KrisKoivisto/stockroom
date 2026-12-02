@@ -145,22 +145,9 @@ async function publish(b) {
   return { sku, offerId, listingId, url: listingId ? "https://www.ebay.com/itm/" + listingId : "" };
 }
 
-// Which eBay account a token belongs to, so an account-closure notice from eBay can be matched to it.
-let lastWho = "";
-async function ebayWho(access) {
-  try {
-    const r = await fetch(API + "/ws/api.dll", { method: "POST", headers: { "X-EBAY-API-SITEID": "0", "X-EBAY-API-COMPATIBILITY-LEVEL": "1193", "X-EBAY-API-CALL-NAME": "GetUser",
-      "X-EBAY-API-IAF-TOKEN": access, "content-type": "text/xml" }, body: '<?xml version="1.0" encoding="utf-8"?><GetUserRequest xmlns="urn:ebay:apis:eBLBaseComponents"></GetUserRequest>' });
-    const x = await r.text(), g = t => (x.match(new RegExp("<" + t + ">([^<]+)</" + t + ">")) || [])[1] || "";
-    const out = { user: g("UserID"), eias: g("EIASToken") };
-    if (!(out.user || out.eias)) lastWho = r.status + " " + (g("LongMessage") || g("ShortMessage") || x.slice(0, 160));
-    return out.user || out.eias ? out : null;
-  } catch (e) { lastWho = String(e && e.message); return null; }
-}
-
 /* eBay's "marketplace account deletion" notices. eBay requires this of any app that keeps its users' data:
    it checks the address with a challenge, then posts here when someone closes their eBay account.
-   Garage keeps only that person's eBay connection, and this removes it. */
+   Kept ready for when Garage opens to the public. */
 const verifyToken = () => createHmac("sha256", env("GARAGE_KEY")).update("ebay-account-deletion").digest("hex");
 async function deletion(req, url) {
   if (req.method === "GET") {
@@ -169,15 +156,9 @@ async function deletion(req, url) {
     return json({ challengeResponse: createHash("sha256").update(c).update(verifyToken()).update(url.origin + url.pathname).digest("hex") });
   }
   if (req.method === "POST") {
-    const b = await req.json().catch(() => ({})), d = (b && b.notification && b.notification.data) || {};
-    const name = String(d.username || "").toLowerCase(), eias = String(d.eiasToken || "");
-    if (name || eias) {
-      const s = store();
-      for (const bl of (await s.list({ prefix: "tokens" })).blobs) {
-        const t = await s.get(bl.key, { type: "json" }), e = t && t.ebay;
-        if (e && ((eias && e.eias === eias) || (name && String(e.user || "").toLowerCase() === name))) { await s.delete(bl.key); await s.delete(bl.key.replace(/^tokens/, "setup")); }
-      }
-    }
+    await req.text().catch(() => "");
+    // Garage keeps no eBay usernames or account ids, so there is nothing of that person's to find and erase here.
+    // Their login token stops working the moment eBay closes the account.
     return json({ ok: true });
   }
   return json({ error: "Method not allowed." }, 405);
@@ -197,9 +178,8 @@ export default async (req, context) => {
       if (!code) return page("Garage", "<h1>Not connected</h1><p class=m>eBay didn't send a sign-in code. Try Connect eBay again.</p>", 400);
       return await who.run({ id: rec.uid, owner: rec.uid === "owner" }, async () => {
         const d = await tokenReq({ grant_type: "authorization_code", code, redirect_uri: env("EBAY_RUNAME") });
-        const ebay = await ebayWho(d.access_token);
         await store().setJSON(tk("tokens"), { access: d.access_token, exp: Date.now() + d.expires_in * 1000, refresh: d.refresh_token, refreshExp: Date.now() + (d.refresh_token_expires_in || 0) * 1000,
-          zip: rec.zip || "", ebay, at: new Date().toISOString() });
+          zip: rec.zip || "", at: new Date().toISOString() });
         let note = "";
         try { await ensureSetup(); } catch (e) { note = "<p class=m>Heads up: " + esc(e.message) + "</p>"; }
         return page("eBay connected", "<h1>eBay connected ✓</h1><p>Garage can post to your eBay account now.</p><p class=m>Go back to Garage. If this opened on top of it, tap Done or close this tab.</p><a href=\"/\">Back to Garage</a>" + note);
@@ -226,10 +206,8 @@ export default async (req, context) => {
 async function route(action, req, url, user) {
     if (action === "status") {
       const s = store(), t = await s.get(tk("tokens"), { type: "json" });
-      if (t && t.refresh && !t.ebay) { // connections made before Garage tracked this: fill it in once
-        try { const ebay = await ebayWho(await userToken()); if (ebay) await s.setJSON(tk("tokens"), { ...(await s.get(tk("tokens"), { type: "json" })), ebay }); } catch (e) { /* next time */ }
-      }
-      return json({ connected: !!(t && t.refresh), since: t && t.at, account: (t && t.ebay && t.ebay.user) || "", why: user.owner && lastWho ? lastWho : undefined, setup: await s.get(tk("setup"), { type: "json" }) });
+      if (t && t.ebay) { const { ebay, ...rest } = t; await s.setJSON(tk("tokens"), rest); } // drop eBay account details kept by older versions
+      return json({ connected: !!(t && t.refresh), since: t && t.at, setup: await s.get(tk("setup"), { type: "json" }) });
     }
     if (action === "compliance") {
       if (!user.owner) return json({ error: "Not allowed." }, 403);
