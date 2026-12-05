@@ -1,22 +1,33 @@
 /* Garage's colors for the CHECK tab. Loaded after Sole Index's own styles.css and changes nothing but the palette
-   and the two things that only make sense when the screens are a whole app of their own.
-   Sole Index's styles read every color from these variables, so swapping them is the whole re-skin:
-   charcoal page, ink cards, paper text, hi-vis yellow where Sole Index is red. */
+   and the few things that only make sense when the screens are a whole app of their own.
+   Sole Index's styles read every color from these variables, so swapping them is most of the re-skin.
+   Garage's colorway: asphalt / black / bright red / volt. */
 :root {
   color-scheme: dark;
   --bg: #1E1D1D;
   --surface: #141313;
   --fg: #F3F1EC;
-  --red: #FFD400;      /* the accent. Sole Index's name for it is kept so its styles keep working. */
-  --on-red: #141313;
+  --red: #CF1920;
+  --on-red: #F3F1EC;
   --cement: #AEACAE;
   --line: #2f2d2d;
   --muted: #8c8a8c;
-  --good: #F3F1EC;
-  --tint: #2b2610;
+  --good: #CEFF00;
+  --tint: #2a1416;
   --shade: #262424;
   --bar: #1E1D1D;
+  --volt: #CEFF00;
+  --asphalt-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .26 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+body { background: var(--bg) var(--asphalt-soft); }
+/* The search bar pins to the top while the page scrolls under it, so it carries the same asphalt. */
+.search { background: var(--bg) var(--asphalt-soft); }
+
+/* Volt is "go" and money in: a FLIP verdict, a profit, the best place to sell. Red stays on FLOP, losses and actions. */
+.verdict.flip { border-color: var(--volt); }
+.verdict.flip .vword { color: var(--volt); }
+td.pos { color: var(--volt); }
+.plat.best, .net.best { border-color: var(--volt); }
 
 /* Garage's own header and tabs sit above this frame, so Sole Index's title bar would be a second one. */
 .top { display: none; }
@@ -25,6 +36,5 @@ main { padding-top: 0; }
 body { padding: 0; min-height: 0; }
 body::before { display: none; }
 
-/* A stale price is a warning. In Garage's palette that's red, the one place red is used. */
 .stale { color: #FF4D55; }
 td.dash { color: #6b6969; }

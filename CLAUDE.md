@@ -3,7 +3,7 @@
 - Casual, short, direct. Short sentences. Don't let it read like AI.
 - Fewer words, more to look at. Bullets, images, charts and graphics beat paragraphs, in replies and in anything built for him. (Nov 25, 2026)
 - Kris flips sneakers and electronics. Design for that: modern, dark, bold, streetwear. Nothing cozy or crafty. (Nov 25, 2026)
-- Garage and Sole Index are becoming one app: Garage. Kris said "Yes. Combine." on Dec 5, 2026. One look for all of it: Garage's charcoal + hi-vis yellow. Sole Index's price check lives in Garage as the CHECK tab; its own site and its paper + red look go away once everything has moved. (Replaces the Dec 1 "siblings, not twins" rule.)
+- Garage and Sole Index are becoming one app: Garage. Kris said "Yes. Combine." on Dec 5, 2026. One look for all of it: asphalt, black, bright red and volt, with the original boxes icon (Kris, Dec 5, 2026: red is the original Garage color, volt is his add). Red is for things you act on and for losses; volt is for go, sold and money in. Sole Index's price check lives in Garage as the CHECK tab; its own site and its paper + red look go away once everything has moved. (Replaces the Dec 1 "siblings, not twins" rule.)
 - Every link is a clickable hyperlink with a name, never a bare URL.
 - Don't ask Kris to do things unless there's truly no other way. No Terminal, no git.
 - Triple check and search the web before saying something works.
