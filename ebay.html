@@ -98,7 +98,7 @@ async function tellGarage(url) {
   const it = doc.data, posts = { ...(it.posts || {}) };
   posts.ebay = { ...(posts.ebay || {}), on: true, at: new Date().toISOString(), url };
   const patch = { posts, updatedAt: new Date().toISOString() };
-  if (it.stage && it.stage !== "offers") patch.stage = null;
+  if (it.stage) patch.stage = null;
   const r = await fetch("/api/data", { method: "POST", headers: hdr, body: JSON.stringify({ op: "update", path: "items/" + P.id, data: patch }) });
   return r.ok;
 }

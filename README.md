@@ -19,6 +19,8 @@ Kris's stash for flipping sneakers and electronics. Snap or type an item, Claude
 
 Data lives in the artifact's own database (`items`, `trends/current`, `config/app`) and photos in its file storage. Only the owner can read it.
 
+**Statuses:** Needs info and Needs photos are switches (an item can carry one, both or neither: `need: { info, photos }`), then Ready, Posted (green) and Sold. The status sheet lists only the sites ticked in the Sites tab, and has **Remove from stash**. A removed shoe that came from Sole Index is written to `config/removed` (`keys`: model + size, style code + size) so a sync doesn't bring it back; anything else that writes shoes into `items` should skip those keys too.
+
 A Claude session refreshes the Heat tab and item prices every Monday.
 
 ## Sole Index

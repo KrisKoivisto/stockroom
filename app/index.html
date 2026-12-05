@@ -12,6 +12,7 @@
   --bg:#1E1D1D; --surface:#141313; --raise:#262424; --ink:#F3F1EC; --muted:#8c8a8c; --cement:#AEACAE; --line:#2f2d2d;
   --act:#CF1920; --act-ink:#F3F1EC; --act-fg:#FF4D55; --act-soft:#2a1416;
   --volt:#CEFF00; --volt-ink:#141313; --volt-soft:#222b05;
+  --posted:#3DDC84; --posted-ink:#0b0b0d; /* Posted is green (Kris, Dec 5, 2026) */
   --good:#CEFF00; --good-soft:#222b05; --info:#AEACAE; --info-soft:#262424; --warn:#CF1920; --warn-soft:#2a1416; --bad:#FF4D55;
   --tag:#CF1920; --tag-ink:#F3F1EC;
   --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
@@ -307,7 +308,7 @@ h1,h2,.caps,.htitle,.drop strong,.thead h3{font-family:var(--font-d);font-weight
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .pill{font:700 10.5px var(--font-m);border-radius:0;background:var(--raise);color:var(--cement)}
 .pill.sold,.pill.good{background:var(--volt);color:var(--volt-ink)}
-.pill.listed{background:var(--cement);color:var(--bg)}
+.pill.listed{background:var(--posted);color:var(--posted-ink)}
 .pill.ready{background:var(--volt);color:var(--volt-ink)}
 .pill.stale,.pill.new{background:var(--act);color:var(--act-ink)}
 .pill.how-api{background:transparent;border:1px solid var(--cement);color:var(--cement)}
@@ -367,9 +368,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .stbtn{position:absolute;left:8px;top:8px;z-index:1;border:0;cursor:pointer;min-height:28px;padding:5px 8px;gap:5px;font-size:11px;box-shadow:0 2px 6px rgba(0,0,0,.55)}
 .stbtn::after,.stbtn2::after{content:"\25BE";font-size:.8em;opacity:.7}
 .stbtn2{border:0;cursor:pointer;min-height:36px;padding:6px 10px;gap:6px;font-size:12px}
-.pill.draft{background:var(--raise);color:var(--cement)}
-.pill.photos{background:var(--raise);color:var(--act-fg);box-shadow:inset 3px 0 0 var(--act)}
-.pill.offers{background:#3DDC84;color:#0b0b0d}
+.pill.draft,.pill.photos,.pill.both{background:var(--raise);color:var(--act-fg);box-shadow:inset 3px 0 0 var(--act)}
+.pill.offers{background:var(--volt);color:var(--volt-ink)}
 .card.drag{z-index:40;pointer-events:none;border-color:var(--act);box-shadow:0 18px 44px rgba(0,0,0,.65);opacity:.96}
 #list.sorting{cursor:grabbing}
 #list.sorting .card:not(.drag){border-style:dashed}
@@ -385,6 +385,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .ovp{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--act);padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
 @media (min-width:720px){#ov{align-items:center}.ovp{border-top-width:1px;border-left:4px solid var(--act)}}
 .stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stgrid.two{grid-template-columns:repeat(2,1fr)}
+.ovfoot{border-top:1px solid var(--line);padding-top:12px}
 .stopt{justify-content:center;min-height:46px;border:2px solid transparent;cursor:pointer;font-size:11.5px;white-space:normal;text-align:center;opacity:.55}
 .stopt[aria-pressed="true"]{opacity:1;border-color:var(--ink)}
 .schip{display:inline-flex;align-items:center;gap:7px;padding:5px 10px 5px 5px;text-transform:none;letter-spacing:0}
@@ -581,30 +583,38 @@ const INBOX = { ebay: "https://mesg.ebay.com/mesgweb/ViewMessages/0", fb: "https
 const AUTOFILL_URL = "https://kriskoivisto.github.io/stockroom/autofill.html";
 const DEFAULT_ON = { ebay: true, fb: true };
 const CONDITIONS = ["New with tags", "New without tags", "Like new", "Good", "Fair", "For parts or repair"];
-/* Statuses. Garage works the status out by itself, and you can override it from the card or the item page (it.stage).
-   An open offer or message makes it "Offers"; a post that's up makes it "Posted". */
-const STATUS_LABEL = { draft: "Needs info", photos: "Needs photos", ready: "Ready", listed: "Posted", offers: "Offers", sold: "Sold" };
-const STAGES = ["draft", "photos", "ready", "listed", "offers", "sold"];
+/* Statuses. Garage works the status out by itself, and you can change it from the card or the item page.
+   An item can need info, need photos, or both at once. it.need = { info, photos } holds what was set by hand
+   (true or false, only where it differs from what Garage worked out). it.stage pins Ready or Posted.
+   Offers stopped being a status on Dec 5, 2026; the offers log on the item page is still there. */
+const STATUS_LABEL = { draft: "Needs info", photos: "Needs photos", both: "Needs info + photos", ready: "Ready", listed: "Posted", sold: "Sold" };
+const STATUS_SHORT = { ...STATUS_LABEL, both: "Info + photos" }; // what fits on a card
 const openMsgs = it => (Array.isArray(it.msgs) ? it.msgs : []).filter(m => m && m.state === "open");
-function autoStatus(it) {
-  if (it.sold) return "sold";
-  if (openMsgs(it).length) return "offers";
-  if (Object.values(it.posts || {}).some(p => p && p.on)) return "listed";
-  if (!(it.title && it.price)) return "draft";
-  if (!(it.photos || []).length) return "photos";
-  return "ready";
+const autoNeed = it => ({ info: !(it.title && it.price), photos: !(it.photos || []).length });
+/* What was set by hand. Items from before Dec 5, 2026 carry a need in it.stage ("draft", "photos"). */
+function byHand(it) {
+  const n = it.need && typeof it.need === "object" ? it.need : {}, need = {};
+  for (const k of ["info", "photos"]) if (typeof n[k] === "boolean") need[k] = n[k];
+  if (it.stage === "draft" && need.info == null) need.info = true;
+  if (it.stage === "photos" && need.photos == null) need.photos = true;
+  return { stage: it.stage === "ready" || it.stage === "listed" ? it.stage : null, need };
 }
+function needOf(it) { const a = autoNeed(it), m = byHand(it).need; return { info: m.info ?? a.info, photos: m.photos ?? a.photos }; }
+const needKey = n => n.info && n.photos ? "both" : n.info ? "draft" : n.photos ? "photos" : "";
 function statusOf(it) {
   if (it.sold) return "sold";
-  return STAGES.includes(it.stage) && it.stage !== "sold" ? it.stage : autoStatus(it);
+  const pin = byHand(it).stage;
+  if (pin) return pin;
+  if (Object.values(it.posts || {}).some(p => p && p.on)) return "listed";
+  return needKey(needOf(it)) || "ready";
 }
-const isUp = st => st === "listed" || st === "offers";
+const isUp = st => st === "listed";
 const STALE_DAYS = 30;
 
 /* ---------- state ---------- */
 const S = { db: null, assets: null, sample: null, downloads: null, maxImages: 0,
   items: [], loaded: false, slow: false, dead: "", cfg: { sites: { ...DEFAULT_ON } }, trends: null, trendsLoaded: false,
-  filter: "all", q: "", picked: [], feePrice: 150, stock: new Map(), order: [], me: null };
+  filter: "all", q: "", picked: [], feePrice: 150, stock: new Map(), order: [], removed: new Set(), me: null };
 let cur = null, curId = null;
 
 /* ---------- helpers ---------- */
@@ -990,7 +1000,7 @@ function renderDash() {
   const stale = base.filter(i => isStale(i) && dropTo(i));
   if (stale.length) dash.append(h("button", { class: "note", type: "button", style: "border:0;font:inherit;text-align:left;cursor:pointer;width:100%", onclick: () => { S.filter = "stale"; renderShelf(); } },
     ic("clock", 18), h("span", { class: "grow" }, h("strong", null, stale.length + (stale.length === 1 ? " item has" : " items have") + " sat " + STALE_DAYS + "+ days. "), "Tap to drop prices."), ic("chev", 16)));
-  const parts = [["To post", n.todo, "var(--act)"], ["Posted", n.listed, "var(--cement)"], ["Sold", n.sold, "var(--volt)"]];
+  const parts = [["To post", n.todo, "var(--act)"], ["Posted", n.listed, "var(--posted)"], ["Sold", n.sold, "var(--volt)"]];
   const total = n.todo + n.listed + n.sold;
   const pipe = h("div", { class: "pipe", role: "img", "aria-label": parts.map(p => p[1] + " " + p[0].toLowerCase()).join(", ") });
   for (const [label, count, color] of parts) if (count) pipe.append(h("i", { style: "flex:" + count + ";background:" + color, title: label + ": " + count }));
@@ -1003,17 +1013,15 @@ function renderDash() {
 function renderShelf() {
   if (DRAG.on) return; // a card is mid-drag; the drop redraws
   renderDash();
-  const counts = { all: S.items.length, todo: 0, listed: 0, offers: 0, stale: 0, sold: 0 };
+  const counts = { all: S.items.length, todo: 0, listed: 0, stale: 0, sold: 0 };
   for (const i of S.items) {
     const st = statusOf(i);
-    if (st === "draft" || st === "photos" || st === "ready") counts.todo++;
-    if (isUp(st)) counts.listed++;
-    if (st === "offers") counts.offers++;
+    if (isUp(st)) counts.listed++; else if (st !== "sold") counts.todo++;
     if (st === "sold") counts.sold++;
     if (isStale(i)) counts.stale++;
   }
   const chips = $("#chips"); chips.replaceChildren();
-  for (const [k, label] of [["all", "All"], ["todo", "To post"], ["listed", "Posted"], ["offers", "Offers"], ["stale", STALE_DAYS + "+ days"], ["sold", "Sold"]]) {
+  for (const [k, label] of [["all", "All"], ["todo", "To post"], ["listed", "Posted"], ["stale", STALE_DAYS + "+ days"], ["sold", "Sold"]]) {
     chips.append(h("button", { class: "chip", "aria-pressed": String(S.filter === k), onclick: () => { S.filter = k; renderShelf(); } }, label, h("b", null, counts[k])));
   }
   const mv = $("#moved"), appUrl = !window.GARAGE_APP && S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? httpsOnly(S.cfg.ebay.url) + "/?k=" + encodeURIComponent(str(S.cfg.ebay.key)) : "";
@@ -1029,7 +1037,6 @@ function renderShelf() {
     const st = statusOf(i);
     if (S.filter === "todo" && (isUp(st) || st === "sold")) return false;
     if (S.filter === "listed" && !isUp(st)) return false;
-    if (S.filter === "offers" && st !== "offers") return false;
     if (S.filter === "sold" && st !== "sold") return false;
     if (S.filter === "stale" && !isStale(i)) return false;
     if (q && ![i.title, i.brand, i.model, i.category, i.spot, i.notes].join(" ").toLowerCase().includes(q)) return false;
@@ -1098,7 +1105,7 @@ function itemCard(it) {
         price ? h("span", { class: "sticker" }, money(price)) : null),
       h("div", { class: "meta" }, h("span", { class: "ititle" }, it.title || "Untitled item"), sub)),
     h("button", { class: "pill stbtn " + st, type: "button", "aria-label": "Status: " + STATUS_LABEL[st] + ". Change it", onclick: e => { e.stopPropagation(); if (Date.now() - DRAG.just > 400) statusMenu(it.id); } },
-      st === "sold" && ic("check", 12), STATUS_LABEL[st]));
+      st === "sold" && ic("check", 12), STATUS_SHORT[st]));
 }
 
 /* ---------- change one item from anywhere (card, status sheet, item page) ---------- */
@@ -1122,6 +1129,7 @@ function statusMenu(id) {
   const box = h("div", { class: "ovp", role: "dialog", "aria-modal": "true", "aria-label": "Status" });
   const ov = h("div", { id: "ov" }, box);
   ov.addEventListener("click", e => { if (e.target === ov) closeOv(); });
+  const set = patch => { const it = get(); if (!it) return; if (it.sold) patch.sold = null; patchItem(id, patch); draw(); };
   const pick = k => {
     const it = get(); if (!it) return;
     if (k === "sold") {
@@ -1130,30 +1138,54 @@ function statusMenu(id) {
       const d = $("#it-soldbox"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); const f = $("#sold-price"); if (f) f.focus({ preventScroll: true }); }
       return;
     }
-    const patch = { stage: k === autoStatus({ ...it, sold: null, stage: null }) ? null : k };
-    if (it.sold) patch.sold = null;
-    patchItem(id, patch); draw();
+    const up = postedOn(it).length > 0;
+    if (k === "listed") { set({ stage: up ? null : "listed" }); return; }
+    // Ready: nothing is needed any more, whatever Garage worked out
+    const a = autoNeed(it), need = {};
+    if (a.info) need.info = false;
+    if (a.photos) need.photos = false;
+    set({ need: Object.keys(need).length ? need : null, stage: up ? "ready" : null });
+  };
+  // Needs info and Needs photos are switches: one, the other, or both.
+  const flip = k => {
+    const it = get(); if (!it) return;
+    const st = statusOf(it), on = st === "both" || st === (k === "info" ? "draft" : "photos");
+    const a = autoNeed(it), n = { ...byHand(it).need, [k]: !on }, need = {};
+    for (const x of ["info", "photos"]) if (typeof n[x] === "boolean" && n[x] !== a[x]) need[x] = n[x];
+    const patch = { need: Object.keys(need).length ? need : null, stage: null };
+    if (!on && statusOf({ ...it, ...patch, sold: null }) === "listed") { toast("Still posted on " + postedOn(it).map(s => SITES[s].short).join(", ") + ". Turn that off below first."); return; }
+    set(patch);
   };
   const post = (k, on) => {
     const it = get(); if (!it) return;
     const posts = clone(it.posts || {}), old = posts[k] || {};
     posts[k] = { ...old, on, at: on ? (old.on && old.at ? old.at : nowISO()) : old.at || "" };
-    const patch = { posts }, anyOn = Object.values(posts).some(p => p && p.on);
-    if (it.stage && !(it.stage === "offers" && anyOn)) patch.stage = null;
+    const patch = { posts };
+    if (it.stage) patch.stage = null;
     patchItem(id, patch); draw();
   };
   const draw = () => {
     const it = get(); if (!it) { closeOv(); return; }
     const st = statusOf(it);
-    const first = Object.keys(SITES).filter(k => S.cfg.sites[k] || (it.posts && it.posts[k] && it.posts[k].on) || (it.bestSites || []).includes(k));
-    const sites = [...first, ...Object.keys(SITES).filter(k => !first.includes(k))];
+    // Only the sites ticked in Sites, plus anywhere this item is already up.
+    const sites = Object.keys(SITES).filter(k => S.cfg.sites[k] || (it.posts && it.posts[k] && it.posts[k].on));
+    const opt = (cls, label, on, fn, icon) => h("button", { class: "pill stopt " + cls, type: "button", "aria-pressed": String(on), onclick: fn }, icon && ic(icon, 12), label);
     box.replaceChildren(
       h("div", { class: "row" }, h("h3", { class: "caps grow" }, "Status"), h("button", { class: "btn sm pri", type: "button", onclick: closeOv }, "Done")),
       h("p", { class: "small muted" }, it.title || "Untitled item"),
-      h("div", { class: "stgrid" }, STAGES.map(k => h("button", { class: "pill stopt " + k, type: "button", "aria-pressed": String(st === k), onclick: () => pick(k) }, k === "sold" && ic("check", 12), STATUS_LABEL[k]))),
+      h("span", { class: "fl" }, "Needs · one or both"),
+      h("div", { class: "stgrid two" },
+        opt("draft", "Info", st === "draft" || st === "both", () => flip("info")),
+        opt("photos", "Photos", st === "photos" || st === "both", () => flip("photos"))),
+      h("div", { class: "stgrid" },
+        opt("ready", STATUS_LABEL.ready, st === "ready", () => pick("ready")),
+        opt("listed", STATUS_LABEL.listed, st === "listed", () => pick("listed")),
+        opt("sold", STATUS_LABEL.sold, st === "sold", () => pick("sold"), "check")),
       h("span", { class: "fl" }, "Posted on"),
       h("div", { class: "chips wrapc" }, sites.map(k => { const on = !!(it.posts && it.posts[k] && it.posts[k].on);
-        return h("button", { class: "chip schip", type: "button", "aria-pressed": String(on), onclick: () => post(k, !on) }, smk(k), SITES[k].short); })));
+        return h("button", { class: "chip schip", type: "button", "aria-pressed": String(on), onclick: () => post(k, !on) }, smk(k), SITES[k].short); })),
+      h("p", { class: "fh" }, "Your sites only. ", h("a", { href: "#sites", onclick: async () => { closeOv(); if (curId) await closeItem(); } }, "Change in Sites")),
+      h("div", { class: "row ovfoot" }, confirmBtn("Remove from stash", "Remove for good?", () => removeItem(id), "btn sm danger")));
   };
   draw();
   document.body.append(ov);
@@ -1835,7 +1867,7 @@ function renderSheet() {
             const at = nowISO(), url = httpsOnly(link.value);
             cur.posts[k] = { ...(cur.posts[k] || {}), on: true, at, url };
             const patch = { posts: cur.posts };
-            if (cur.stage && cur.stage !== "offers") { cur.stage = null; patch.stage = null; }
+            if (cur.stage) { cur.stage = null; patch.stage = null; }
             queueSave(patch); pubWait = null; drawAll(); paint(); toast("Live on " + site.short);
           } }, ic("check", 16), "It's live"),
           h("button", { class: "btn sm", type: "button", onclick: () => { pubWait = null; drawPub(); } }, "Not yet"))));
@@ -1894,7 +1926,7 @@ function renderSheet() {
   }
 
   /* ---- offers & messages: a log per item, so nothing gets lost across sites ---- */
-  const saveMsgs = () => { const patch = { msgs: cur.msgs }; if (cur.stage && cur.stage !== "offers") { cur.stage = null; patch.stage = null; } queueSave(patch); };
+  const saveMsgs = () => queueSave({ msgs: cur.msgs });
   async function draftReply(m, btn) {
     btn.disabled = true; btn.lastChild.textContent = "Writing…";
     const p = `You help a reseller answer a buyer on ${siteName(m.site)}. Write the seller's reply.
@@ -2006,7 +2038,7 @@ counter is the dollar amount you countered at, or 0 if you didn't counter.`;
   /* ---- footer ---- */
   dinner.append(h("div", { class: "foot" },
     h("div", { class: "grid" }, fld("Where it's stored", "spot", { ph: "Closet, top shelf" }), fld("Notes", "notes")),
-    h("div", { class: "row" }, confirmBtn("Delete item", "Delete for good?", deleteItem, "btn sm danger"))));
+    h("div", { class: "row" }, confirmBtn("Remove from stash", "Remove for good?", () => removeItem(curId), "btn sm danger"))));
   // Shoes that already have a photo, a condition and a price go straight to posting; the quick check drops below.
   const quickDone = kicks && cur.photos.length >= 1 && !!cur.condition && !!cur.price;
   if (kicks) drawQuick();
@@ -2176,13 +2208,26 @@ function priceBlock() {
   wrap.append(h("div", { class: "f" }, h("span", { class: "fl" }, "Check real prices"), links));
   return wrap;
 }
-async function deleteItem() {
-  const id = curId, photos = [...cur.photos];
-  clearTimeout(saveTimer); pending = {};
-  try { await S.db.doc("items/" + id).delete(); } catch { toast("Couldn't delete. Check your connection."); return; }
+/* Remove an item for good, from the status sheet or the item page. A shoe that came from Sole Index is also written
+   down in config/removed first, so the next Sole Index sync doesn't bring it straight back. */
+async function removeItem(id) {
+  const open = curId === id && !!cur, it = open ? cur : S.items.find(i => i.id === id);
+  if (!it) return;
+  if (!S.db) { toast("Your inventory isn't connected."); return; }
+  const photos = [...(it.photos || [])], keys = it.soleIndex ? siKeys(it).filter(k => !S.removed.has(k)) : [];
+  if (open) { clearTimeout(saveTimer); pending = {}; }
+  try {
+    if (keys.length) { keys.forEach(k => S.removed.add(k)); await saveRemoved(); }
+    await S.db.doc("items/" + id).delete();
+  } catch {
+    if (keys.length) { keys.forEach(k => S.removed.delete(k)); saveRemoved().catch(() => {}); }
+    toast("Couldn't remove it. Check your connection."); return;
+  }
   if (S.assets) for (const p of photos) { try { await S.assets.delete(p); } catch { /* leftover file */ } }
   S.items = S.items.filter(i => i.id !== id);
-  curId = null; await closeItem(); toast("Deleted");
+  closeOv();
+  if (open) { curId = null; await closeItem(); } else renderShelf();
+  toast("Removed");
 }
 async function photoBlobs() {
   const out = [];
@@ -2244,6 +2289,10 @@ const SI = { busy: false }, SI_EXPORT = window.GARAGE_APP ? "/api/export?status=
 /* "Men's US 11", "US 11" and "11" are the same size */
 const normSize = v => str(v).toLowerCase().replace(/men'?s|women'?s|wmns|\bus\b|size|\s/g, "");
 const keyOf = it => str(it.model).toLowerCase().replace(/\s+/g, "") + "|" + normSize(it.size);
+/* Shoes removed from the stash by hand (config/removed). The one-tap sync skips them; ticking one in the paste-in import brings it back. */
+const siKeys = it => { const sku = str(it.soleIndex && it.soleIndex.sku).toLowerCase(); return [str(it.model) ? keyOf(it) : "", sku ? "sku:" + sku + "|" + normSize(it.size) : ""].filter(Boolean); };
+const wasRemoved = it => siKeys(it).some(k => S.removed.has(k));
+const saveRemoved = () => S.db.doc("config/removed").set({ keys: [...S.removed].slice(-500), updatedAt: nowISO() });
 const slug = s => str(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70);
 const objOf = v => v && typeof v === "object" && !Array.isArray(v) ? clone(v) : null;
 const numOf = v => typeof v === "number" ? (Number.isFinite(v) ? v : null) : num(v);
@@ -2337,7 +2386,7 @@ function readExport(text) {
   const items = r && r.items ? r.items : [];
   const anyOwn = items.some(isOwn);
   /* shoes marked Own come pre-ticked; if none are, tick everything */
-  imp.rows = items.map(it => ({ it, on: !anyOwn || isOwn(it), match: findMatch(it) }));
+  imp.rows = items.map(it => ({ it, on: (!anyOwn || isOwn(it)) && !wasRemoved(it), match: findMatch(it) }));
   impStatus(r && r.error ? r.error : "", "");
   drawImport();
 }
@@ -2359,7 +2408,7 @@ function drawImport() {
         h("span", { class: "ititle" }, it.title || it.model),
         h("span", { class: "sub" }, it.size || "No size set",
           tag && h("span", { class: "pill" }, tag),
-          r.match ? h("span", { class: "pill listed" }, "Update") : h("span", { class: "pill new" }, "New"),
+          r.match ? h("span", { class: "pill" }, "Update") : wasRemoved(it) ? h("span", { class: "pill" }, "Removed") : h("span", { class: "pill new" }, "New"),
           r.match && isUp(st) ? "keeps your asking price" : r.match && st === "sold" ? "sold, market data only" : null)),
       it.price ? h("span", { class: "sticker" }, money(it.price)) : h("span", { class: "small muted" }, "no price")));
   });
@@ -2407,6 +2456,9 @@ async function runImport() {
   const rows = imp.rows.filter(r => r.on);
   if (!rows.length) return;
   imp.busy = true; drawImport();
+  // ticking a shoe that was removed earlier brings it back for good
+  const back = rows.flatMap(r => siKeys(r.it)).filter(k => S.removed.has(k));
+  if (back.length) { back.forEach(k => S.removed.delete(k)); try { await saveRemoved(); } catch { /* it still imports; the next sync may skip it */ } }
   const { failed, bits } = await importItems(rows.map(r => r.it), (n, of) => impStatus("Saving " + n + " of " + of + "…"));
   imp.busy = false;
   if (failed) {
@@ -2429,7 +2481,7 @@ async function syncSI() {
     catch { toast("Couldn't reach Sole Index. Try again in a minute."); return; }
     const p = parseExport(text);
     if (!p || p.error) { toast(p && /no shoes/.test(p.error) ? "Nothing marked Own in Sole Index yet." : "Sole Index sent something Garage can't read."); return; }
-    const { failed, bits } = await importItems(p.items);
+    const { failed, bits } = await importItems(p.items.filter(it => findMatch(it) || !wasRemoved(it)));
     toast(failed ? "Sole Index: " + failed + " didn't save. Tap it again." : "Sole Index: " + (bits.join(", ") || "nothing new"));
   } finally { SI.busy = false; renderShelf(); }
 }
@@ -2738,6 +2790,10 @@ route(); renderShelf();
       sheet: d && d.sheet && typeof d.sheet === "object" ? d.sheet : null };
     sheetUi(); syncSheet(false);
     if (!$("#v-sites").hidden) renderSites();
+  }, () => {});
+  db.doc("config/removed").onSnapshot(snap => {
+    S.removed = new Set(snap.exists && Array.isArray(snap.data().keys) ? snap.data().keys.map(str).filter(Boolean) : []);
+    if (imp.rows.length && !imp.busy) drawImport();
   }, () => {});
   db.doc("config/order").onSnapshot(snap => {
     const ids = snap.exists && Array.isArray(snap.data().ids) ? snap.data().ids.map(str) : [];
