@@ -4,16 +4,19 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
 <style>
-/* Layout: a dark grid of product shots with yellow price stickers under a stat strip. Tabs sit at the thumb on phones, in the header on wide screens. */
+/* Layout: a dark grid of product shots with red price stickers under a stat strip. Tabs sit at the thumb on phones, in the header on wide screens. */
 :root{
-  /* Same family as Sole Index (type, layout, cement), its own jersey: Garage is charcoal + hi-vis yellow, Sole Index is paper + red.
-     Yellow carries black ink. Red is kept for real errors only (--bad). */
+  /* Garage's own colorway, the original one plus volt (Kris, Dec 5, 2026): asphalt / black / bright red / volt.
+     Asphalt is the page. Black is the cards. Bright red is anything you act on or that needs you.
+     Volt is the pop: go, done, money in. It carries black ink and is used sparingly so it stays loud. */
   --bg:#1E1D1D; --surface:#141313; --raise:#262424; --ink:#F3F1EC; --muted:#8c8a8c; --cement:#AEACAE; --line:#2f2d2d;
-  --act:#FFD400; --act-ink:#141313; --act-fg:#FFD400; --act-soft:#2b2610;
-  --good:#F3F1EC; --good-soft:#262424; --info:#AEACAE; --info-soft:#262424; --warn:#FFD400; --warn-soft:#2b2610; --bad:#FF4D55;
-  --tag:#FFD400; --tag-ink:#141313;
+  --act:#CF1920; --act-ink:#F3F1EC; --act-fg:#FF4D55; --act-soft:#2a1416;
+  --volt:#CEFF00; --volt-ink:#141313; --volt-soft:#222b05;
+  --good:#CEFF00; --good-soft:#222b05; --info:#AEACAE; --info-soft:#262424; --warn:#CF1920; --warn-soft:#2a1416; --bad:#FF4D55;
+  --tag:#CF1920; --tag-ink:#F3F1EC;
   --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
   --asphalt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --asphalt-soft:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .26 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --font-d:"Anton",Impact,sans-serif;
   --font-b:"Manrope",system-ui,-apple-system,sans-serif;
   --font-m:"JetBrains Mono",ui-monospace,Menlo,monospace;
@@ -21,7 +24,7 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font-family:var(--font-b);font-size:15px;line-height:1.45;padding-bottom:88px;-webkit-font-smoothing:antialiased}
+body{background:var(--bg) var(--asphalt-soft);color:var(--ink);font-family:var(--font-b);font-size:15px;line-height:1.45;padding-bottom:88px;-webkit-font-smoothing:antialiased}
 h1,h2,h3{margin:0;text-wrap:balance;line-height:1.1}
 h1,h2{font-family:var(--font-d);font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
 h1{font-size:1.15rem;display:flex;align-items:center;gap:9px}
@@ -133,7 +136,7 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 .ph button{margin-top:4px;width:100%}
 
 /* sheet */
-#sheet{position:fixed;inset:0;z-index:30;overflow-y:auto;background:var(--bg)}
+#sheet{position:fixed;inset:0;z-index:30;overflow-y:auto;background:var(--bg) var(--asphalt-soft)}
 .shead{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
 .shead .wrap{display:flex;align-items:center;gap:12px;padding-block:calc(env(safe-area-inset-top,0px) + 10px) 10px}
 .sbody{padding-block:16px calc(40px + env(safe-area-inset-bottom,0px))}
@@ -234,9 +237,9 @@ body.checking{padding-bottom:0}
 .prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .prow.sub{padding-top:2px}
 .pname{font-weight:700}
-.pkeep{font-size:.86rem;color:var(--muted)}
+.pkeep{font-size:.86rem;color:var(--volt)}
 .pkeep{white-space:nowrap}
-.pkeep::before{content:"you keep ";font-family:var(--font-b);font-size:.74rem}
+.pkeep::before{content:"you keep ";font-family:var(--font-b);font-size:.74rem;color:var(--muted)}
 .pbtn{min-height:40px;padding:6px 14px}
 .friend .owner-only{display:none!important}
 .chip.big{min-height:46px;padding:10px 18px;font-size:13px}
@@ -271,7 +274,7 @@ body.checking{padding-bottom:0}
 .imp-row input{flex:none;width:20px;height:20px;accent-color:var(--act)}
 .imp-ph{flex:none;width:52px;height:52px;border-radius:0;object-fit:cover;background:var(--raise);display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .pic img.stock,.ph img.stock,img.imp-ph.stock{object-fit:contain;background:#fff}
-.fee .top{font-weight:700;color:var(--act-fg)}
+.fee .top{font-weight:700;color:var(--volt)}
 
 /* ---- Sole Index family ---- */
 body{padding-bottom:40px}
@@ -303,13 +306,14 @@ h1,h2,.caps,.htitle,.drop strong,.thead h3{font-family:var(--font-d);font-weight
 .chip{font:700 12px var(--font-m);letter-spacing:.04em;text-transform:uppercase;border-radius:0;background:var(--surface);border:1px solid var(--line);color:var(--cement)}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .pill{font:700 10.5px var(--font-m);border-radius:0;background:var(--raise);color:var(--cement)}
-.pill.sold,.pill.good{background:var(--ink);color:var(--bg)}
+.pill.sold,.pill.good{background:var(--volt);color:var(--volt-ink)}
 .pill.listed{background:var(--cement);color:var(--bg)}
-.pill.ready,.pill.stale,.pill.new{background:var(--act);color:var(--act-ink)}
+.pill.ready{background:var(--volt);color:var(--volt-ink)}
+.pill.stale,.pill.new{background:var(--act);color:var(--act-ink)}
 .pill.how-api{background:transparent;border:1px solid var(--cement);color:var(--cement)}
 .pill.how-fill{background:transparent;border:1px solid var(--act);color:var(--act-fg)}
 .note,.note.info,.note.good{background:var(--surface);border-left:4px solid var(--act);border-radius:0;color:var(--ink)}
-.note.info{border-left-color:var(--cement)} .note.good{border-left-color:var(--ink)}
+.note.info{border-left-color:var(--cement)} .note.good{border-left-color:var(--volt)}
 .note .ic,.note.info .ic,.note.good .ic{color:var(--cement)}
 /* iPhone bleed zone: the strip behind the clock is always painted, so the page never scrolls through it */
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:25;pointer-events:none}
@@ -327,16 +331,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .kpi b{font:400 clamp(1.5rem,7vw,2.2rem)/1 var(--font-d);letter-spacing:.01em}
 .pub{border:1px solid var(--line);border-left:4px solid var(--act)}
 .pcard{background:var(--bg)}
-.pcard.live{border-color:var(--ink)}
+.pcard.live{border-color:var(--volt)}
 .pname{font-family:var(--font-b);font-weight:800}
 .pic{background:var(--raise)}
 .pic img.stock,.ph img.stock{background:#fff}
 .sticker,.sticker.big{clip-path:none;border-radius:0;font:400 18px/1 var(--font-d);letter-spacing:.02em;padding:6px 9px;background:var(--tag);color:var(--tag-ink)}
 .sticker.big{font-size:28px;padding:8px 12px}
 .pic .sticker{right:0;bottom:0}
-.ring{background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--act) calc(var(--p)*1%),var(--line) 0);font:400 18px var(--font-d)}
+.ring{background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--volt) calc(var(--p)*1%),var(--line) 0);font:400 18px var(--font-d)}
 .mk{border-color:var(--act)}
-.irow.ok .mk{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.irow.ok .mk{border-color:var(--volt);background:var(--volt);color:var(--volt-ink)}
 .inum{font:400 11px var(--font-m)}
 .ilab{font-weight:800}
 .how span{background:var(--act);color:var(--act-ink);border-radius:0}
@@ -711,13 +715,13 @@ function openCropper(blob, opts) {
 .cropper button{font:inherit;color:inherit;background:#1E1D1D;border:1px solid #3a3838;border-radius:0;min-height:44px;padding:0 14px;cursor:pointer}
 .cr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px))}
 .cr-top b{font:400 18px Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase}
-.cropper .cr-go{background:#FFD400;border-color:#FFD400;color:#141313;font-weight:800}
+.cropper .cr-go{background:#CF1920;border-color:#CF1920;color:#F3F1EC;font-weight:800}
 .cr-stage{flex:1;min-height:0;display:grid;place-items:center;padding:8px 12px;overflow:hidden}
 .cr-fit{position:relative;overflow:hidden;touch-action:none}
 .cr-fit canvas{display:block;width:100%;height:100%}
 .cr-box{position:absolute;border:2px solid #F3F1EC;box-shadow:0 0 0 4000px rgba(0,0,0,.62);cursor:move}
 .cr-box i{position:absolute;width:34px;height:34px}
-.cr-box i::after{content:"";position:absolute;inset:0;border:0 solid #FFD400}
+.cr-box i::after{content:"";position:absolute;inset:0;border:0 solid #CEFF00}
 .cr-box i[data-h=nw]{left:0;top:0;cursor:nwse-resize}.cr-box i[data-h=nw]::after{border-width:5px 0 0 5px}
 .cr-box i[data-h=ne]{right:0;top:0;cursor:nesw-resize}.cr-box i[data-h=ne]::after{border-width:5px 5px 0 0}
 .cr-box i[data-h=sw]{left:0;bottom:0;cursor:nesw-resize}.cr-box i[data-h=sw]::after{border-width:0 0 5px 5px}
@@ -727,7 +731,7 @@ function openCropper(blob, opts) {
 .cr-chips button{flex:1;font:700 11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;padding:0 8px;white-space:nowrap}
 .cr-chips button[aria-pressed=true]{background:#F3F1EC;color:#1E1D1D;border-color:#F3F1EC}
 .cr-br{display:flex;align-items:center;gap:10px;font:700 11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;color:#AEACAE}
-.cr-br input{flex:1;accent-color:#FFD400;height:32px}`;
+.cr-br input{flex:1;accent-color:#CEFF00;height:32px}`;
       document.head.appendChild(st);
     }
     const el = document.createElement('div');
@@ -986,7 +990,7 @@ function renderDash() {
   const stale = base.filter(i => isStale(i) && dropTo(i));
   if (stale.length) dash.append(h("button", { class: "note", type: "button", style: "border:0;font:inherit;text-align:left;cursor:pointer;width:100%", onclick: () => { S.filter = "stale"; renderShelf(); } },
     ic("clock", 18), h("span", { class: "grow" }, h("strong", null, stale.length + (stale.length === 1 ? " item has" : " items have") + " sat " + STALE_DAYS + "+ days. "), "Tap to drop prices."), ic("chev", 16)));
-  const parts = [["To post", n.todo, "var(--act)"], ["Posted", n.listed, "var(--cement)"], ["Sold", n.sold, "var(--ink)"]];
+  const parts = [["To post", n.todo, "var(--act)"], ["Posted", n.listed, "var(--cement)"], ["Sold", n.sold, "var(--volt)"]];
   const total = n.todo + n.listed + n.sold;
   const pipe = h("div", { class: "pipe", role: "img", "aria-label": parts.map(p => p[1] + " " + p[0].toLowerCase()).join(", ") });
   for (const [label, count, color] of parts) if (count) pipe.append(h("i", { style: "flex:" + count + ";background:" + color, title: label + ": " + count }));
@@ -2129,7 +2133,7 @@ function priceBlock() {
     if (cur.floor) gauge.append(h("div", { class: "g-floor", style: "left:" + lab(cur.floor) }, h("span", null, "low " + money(cur.floor))));
     if (cur.price) gauge.append(h("div", { class: "g-ask", style: "left:" + lab(cur.price) }, h("span", null, money(cur.price))));
     gauge.setAttribute("aria-label", [cur.price && "Asking " + money(cur.price), est && "range " + money(est.low) + " to " + money(est.high)].filter(Boolean).join(", "));
-    if (est) gl.append(h("span", null, h("i", { class: "dot", style: "background:var(--good);border-radius:0;width:16px;height:6px" }), /sole index/i.test(str(est.note)) ? "Sole Index" : /ebay live/i.test(str(est.note)) ? "eBay live" : "Claude's guess", h("b", null, money(est.low) + "–" + money(est.high))));
+    if (est) gl.append(h("span", null, h("i", { class: "dot", style: "background:var(--ink);border-radius:0;width:16px;height:6px" }), /sole index/i.test(str(est.note)) ? "Sole Index" : /ebay live/i.test(str(est.note)) ? "eBay live" : "Claude's guess", h("b", null, money(est.low) + "–" + money(est.high))));
     if (cur.comps.length) gl.append(h("span", null, h("i", { class: "dot", style: "background:var(--s1)" }), "Prices seen", h("b", null, cur.comps.length)));
   };
   drawGauge();
