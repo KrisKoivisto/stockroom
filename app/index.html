@@ -195,7 +195,7 @@ input[type=range]{width:100%;accent-color:var(--act)}
 #v-check{margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)))}
 #check-frame{display:block;width:100%;border:0;background:var(--bg);height:calc(100dvh - var(--check-top,150px) - env(safe-area-inset-bottom,0px));min-height:320px}
 body.checking{padding-bottom:0}
-@media (max-width:719px){body.checking .brand{display:none}body.checking .top .wrap{padding-block:calc(env(safe-area-inset-top,0px) + 8px) 6px}}
+@media (max-width:719px){body.checking .brand{display:none}body.checking .top .wrap{padding-block:8px 6px}body.checking #getapp-btn{display:none}}
 /* Five tabs on a phone: the captions under the names don't fit, so the names stand alone. */
 @media (max-width:519px){#nav:has(#nav-check:not([hidden])) a{padding:10px 8px;align-items:center}#nav:has(#nav-check:not([hidden])) a small{display:none}#nav:has(#nav-check:not([hidden])) a b{font-size:20px}}
 /* live prices */
