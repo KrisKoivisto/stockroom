@@ -27,6 +27,20 @@ A Claude session refreshes the Heat tab and item prices every Monday.
 
 The artifact can't call other sites, so the page can't pull from Sole Index itself. A Claude session can: read `https://sole-index-app.netlify.app/api/export?status=own` and write the items with the same matching rules.
 
+## Live prices
+
+Type an item ("Oculus VR headset") and Garage shows what it's listed for on eBay right now: used, new, refurb and for-parts, with real listings to tap through. eBay's own item details become tap questions (which model, how much storage), and each answer tightens the numbers and fills in the title, model and specs.
+
+| Path | What it is |
+|---|---|
+| `netlify/functions/prices.mjs` | `POST /api/prices { q, cat?, picked? }`. Asks eBay where a seller would list it, then searches that category. Answers are reused for 20 minutes. |
+| `netlify/lib/prices.mjs` | The number work: grouping by condition, dropping add-ons and junk prices, choosing which questions to ask. |
+| `app/index.html` | The Live prices section on the item screen (`liveLookup`, `drawLive`). App only: inside Claude the page can't reach eBay. |
+
+- Uses the same eBay app login Garage posts with (`EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`). No extra keys.
+- These are asking prices from live Buy It Now listings in the US, shipping included. eBay doesn't share sold prices through this API; the section links to eBay's sold search for that.
+- Shoes keep their Sole Index numbers and don't show this section.
+
 ## Selling accounts
 
 | How | Sites |
