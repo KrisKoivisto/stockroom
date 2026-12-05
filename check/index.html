@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Copied from the sole-index repo by scripts/sync-check.mjs. Edit there, then run the script. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sole Index: Flip or Flop?</title>
+<meta name="description" content="Scan a sneaker box or type a name. Every platform's price per size, what it actually sells for, and what you'd net after fees.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css">
+<meta name="color-scheme" content="dark">
+<meta name="darkreader-lock">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<div id="demo" class="demo" hidden>SAMPLE PRICES · live data not hooked up yet</div>
+
+<header class="top">
+  <button id="home" class="brand" aria-label="Home">
+    <span class="kicker">/// flip or flop?</span>
+    <span class="word">SOLE<b>INDEX</b></span>
+  </button>
+</header>
+
+<main>
+  <form id="search" class="search" autocomplete="off">
+    <input id="q" type="search" inputmode="search" placeholder="Shoe name or style code" aria-label="Shoe name, style code or barcode">
+    <button type="button" id="scan" class="scan" aria-label="Scan box barcode">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17 8v8" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span>SCAN</span>
+    </button>
+    <button type="button" id="findpic" class="scan alt" aria-label="Find a shoe from a photo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <span>PHOTO</span>
+    </button>
+  </form>
+
+  <nav class="modes" id="modes" role="tablist" aria-label="Mode">
+    <button type="button" role="tab" data-mode="price">PRICE<small>what it costs everywhere</small></button>
+    <button type="button" role="tab" data-mode="net">NET<small>what you'd pocket</small></button>
+    <button type="button" role="tab" data-view="mine">OWN<small>my stockroom</small></button>
+  </nav>
+
+  <div id="error" class="error" hidden></div>
+
+  <section id="homeview">
+    <p class="hint" id="hint">Type a name (“Jordan 4 Bred”) and pick from the matches, tap PHOTO to find a shoe from a picture, or SCAN the barcode on the box.</p>
+    <h2 class="label">Your shoes <span id="dbcount" class="mono"></span></h2>
+    <p class="hint">What you’re selling, then everything you’re hunting. Press and hold a shoe (or right-click) to remove it from the feed, move it, or change its tag.</p>
+    <div id="tracked" class="tracked"></div>
+  </section>
+
+  <section id="mineview" hidden>
+    <h2 class="label">My Stockroom</h2>
+    <p class="hint">Every shoe you've looked up. Tag it: <b>Selling</b> (yours, for sale), <b>Own</b> (yours, keeping it), <b>Hunting</b> (want it), or <b>Looked</b> (just browsing). <b>Press and hold</b> a shoe for quick changes.</p>
+    <div class="mfilter" id="mfilter" role="tablist" aria-label="Show"></div>
+    <div class="exportbar" id="exportbar"></div>
+    <div id="minelist" class="minelist"></div>
+  </section>
+
+  <section id="searchview" hidden></section>
+
+  <section id="result" hidden></section>
+  <div id="loading" class="loading" hidden><span></span><b id="loadmsg">Pulling every platform…</b></div>
+</main>
+
+<div id="scanner" class="scanner" hidden>
+  <video id="video" playsinline muted></video>
+  <div class="frame"><i></i></div>
+  <p class="scanmsg" id="scanmsg">Point at the barcode on the box label</p>
+  <p class="scandiag" id="scandiag"></p>
+  <div class="scanbar">
+    <button id="scancancel" type="button">Cancel</button>
+    <button id="scanphoto" type="button">Take photo</button>
+    <button id="scantype" type="button">Type it</button>
+  </div>
+</div>
+
+<input id="photo" type="file" accept="image/*" capture="environment" hidden>
+<input id="mypic" type="file" accept="image/*" hidden>
+<input id="findfile" type="file" accept="image/*" hidden>
+<script src="embed.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

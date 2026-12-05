@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="garage-build" content="0761effc53bc">
+<meta name="garage-build" content="f8b6a0c7ff4f">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -205,6 +205,13 @@ input[type=range]{width:100%;accent-color:var(--act)}
 .ring{--p:0;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-m);font-weight:700;font-size:.82rem;
   background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--act) calc(var(--p)*1%),var(--line) 0)}
 .sec.flat{padding:14px 14px 8px}
+/* CHECK tab: Sole Index's price check in a frame that fills the rest of the screen. The frame brings its own gutters. */
+#v-check{margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)))}
+#check-frame{display:block;width:100%;border:0;background:var(--bg);height:calc(100dvh - var(--check-top,150px) - env(safe-area-inset-bottom,0px));min-height:320px}
+body.checking{padding-bottom:0}
+@media (max-width:719px){body.checking .brand{display:none}body.checking .top .wrap{padding-block:calc(env(safe-area-inset-top,0px) + 8px) 6px}}
+/* Five tabs on a phone: the captions under the names don't fit, so the names stand alone. */
+@media (max-width:519px){#nav:has(#nav-check:not([hidden])) a{padding:10px 8px;align-items:center}#nav:has(#nav-check:not([hidden])) a small{display:none}#nav:has(#nav-check:not([hidden])) a b{font-size:20px}}
 /* live prices */
 #it-live{padding-bottom:14px}
 .kpi.pick{font:inherit;color:inherit;text-align:left;cursor:pointer}
@@ -291,7 +298,7 @@ h1,h2,.caps,.htitle,.drop strong,.thead h3{font-family:var(--font-d);font-weight
 .kicker{font:400 11px var(--font-m);color:var(--cement);letter-spacing:.08em;text-transform:uppercase}
 .word{font:400 34px/1 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
 .word b{font-weight:400;color:var(--act)}
-#nav{position:static;display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--ink);background:var(--surface);padding:0;gap:0}
+#nav{position:static;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:2px solid var(--ink);background:var(--surface);padding:0;gap:0}
 #nav a{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;color:var(--muted);text-decoration:none;border-radius:0;border-right:1px solid var(--line);text-transform:none;letter-spacing:0;font:inherit}
 #nav a:last-child{border-right:0}
 #nav a b{font:400 22px/1 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
@@ -446,6 +453,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
   <h1 class="brand"><span class="kicker">/// Snap it. Price it. Flip it.</span><span class="word"><b>Garage</b></span></h1>
   <nav id="nav" aria-label="Sections">
     <a href="#shelf" data-v="shelf"><b>Stash</b><small>what you're flipping</small></a>
+    <a href="#check" data-v="check" id="nav-check" class="owner-only" hidden><b>Check</b><small>flip or flop</small></a>
     <a href="#add" data-v="add"><b>Add</b><small>snap it · type it</small></a>
     <a href="#trends" data-v="trends"><b>Heat</b><small>heat · bricks</small></a>
     <a href="#sites" data-v="sites"><b>Sites</b><small>accounts · fees</small></a>
@@ -514,6 +522,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
     <div id="imp-preview" class="stack"></div>
   </section>
 
+  <section id="v-check" hidden><iframe id="check-frame" title="Price check: flip or flop" allow="camera; clipboard-write; web-share"></iframe></section>
   <section id="v-trends" class="stack" hidden></section>
   <section id="v-sites" class="stack" hidden></section>
 </main>
@@ -1402,15 +1411,37 @@ function listingText(it, key) {
 const searchWords = it => encodeURIComponent(str(it.search) || [it.brand, it.model].filter(Boolean).join(" ") || str(it.title));
 
 /* ---------- routing ---------- */
-const VIEWS = ["shelf", "add", "trends", "sites", "import"];
+const VIEWS = ["shelf", "add", "check", "trends", "sites", "import"];
+/* CHECK: Sole Index's price check runs in a frame from /check/. App only (inside Claude the page can't load it),
+   and Kris only for now: the shoe list behind it is his own. */
+// "Is this Kris?" takes a moment to come back from the server. The last answer is remembered on the device so the tab
+// is there right away on the next open. The server still checks every request, so the memory only decides what's shown.
+let ownerHint = false; try { ownerHint = !!window.GARAGE_APP && localStorage.getItem("garage_owner") === "1"; } catch { /* private mode */ }
+const checkOn = () => !!window.GARAGE_APP && (S.me && S.me.id ? !!S.me.owner : ownerHint); // no id = the server couldn't be asked (offline)
+let checkQ = null; // a shoe handed over before the frame has loaded
+function sizeCheck() {
+  const f = $("#check-frame"); if (!f || $("#v-check").hidden) return;
+  document.documentElement.style.setProperty("--check-top", Math.round(f.getBoundingClientRect().top + scrollY) + "px");
+}
+function showCheck() {
+  const f = $("#check-frame");
+  if (!f.getAttribute("src")) { f.src = "check/" + (checkQ ? "?q=" + encodeURIComponent(checkQ) : ""); checkQ = null; }
+  else if (checkQ != null) { try { f.contentWindow.postMessage({ garage: "check", q: checkQ }, location.origin); } catch { /* frame still loading: it opens on its home */ } checkQ = null; }
+  scrollTo(0, 0); sizeCheck();
+}
+function openCheck(q) { checkQ = str(q); if (location.hash === "#check") showCheck(); else location.hash = "#check"; }
+addEventListener("resize", sizeCheck);
 function route() {
-  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "shelf";
+  let v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "shelf";
+  if (v === "check" && !checkOn()) v = "shelf";
+  document.body.classList.toggle("checking", v === "check");
   for (const name of VIEWS) $("#v-" + name).hidden = name !== v;
   for (const a of document.querySelectorAll("#nav a")) {
     if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   if (v === "trends") renderTrends();
   if (v === "sites") renderSites();
+  if (v === "check") showCheck();
 }
 addEventListener("hashchange", route);
 
@@ -2609,7 +2640,10 @@ function priceBlock() {
         si.lowestAsk && num(si.lowestAsk.price) && "Lowest ask " + money(num(si.lowestAsk.price)) + (str(si.lowestAsk.platform) ? " on " + str(si.lowestAsk.platform) : ""),
         si.lastSale && num(si.lastSale.price) && "Last sale " + money(num(si.lastSale.price))].filter(Boolean);
         return facts.length ? h("div", { class: "chips wrapc" }, facts.map(f => h("span", { class: "pill" }, f))) : null; })(),
-      httpsOnly(si.openUrl) && h("div", { class: "row" }, h("a", { class: "btn sm", href: httpsOnly(si.openUrl), target: "_blank", rel: "noopener" }, "Open in Sole Index", ic("out", 14)))));
+      httpsOnly(si.openUrl) && h("div", { class: "row" }, checkOn()
+        // In the app, the shoe's full price check opens in Garage's own CHECK tab.
+        ? h("button", { class: "btn sm", type: "button", onclick: async () => { let q = ""; try { q = new URL(httpsOnly(si.openUrl)).searchParams.get("q") || ""; } catch { /* no query */ } q = q || str(si.sku) || str(cur.model); await closeItem(); openCheck(q); } }, ic("shoe", 14), "Open in price check")
+        : h("a", { class: "btn sm", href: httpsOnly(si.openUrl), target: "_blank", rel: "noopener" }, "Open in Sole Index", ic("out", 14)))));
   }
   const links = h("div", { class: "row" });
   for (const k of ["ebay", "stockx", "goat", "grailed", "mercari"]) if (SITES[k].find)
@@ -3132,6 +3166,7 @@ function renderSites() {
 route(); renderShelf();
 (async () => {
   const c = window.claude;
+  if (ownerHint) { document.body.classList.remove("friend"); $("#nav-check").hidden = false; route(); }
   if (!c || !c.use) { S.loaded = true; S.dead = window.GARAGE_APP ? "Open Garage from your install link. It's on the Sites tab of Garage in Claude." : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
   const use = n => c.use(n).catch(() => null);
   const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
@@ -3139,10 +3174,15 @@ route(); renderShelf();
   Object.assign(S, { db, assets, sample, downloads });
   // Inside Claude it's always Kris. In the app, the server says who the key belongs to; until it answers, show the plain version.
   S.me = window.GARAGE_APP ? null : { owner: true };
-  document.body.classList.toggle("friend", !!window.GARAGE_APP);
+  document.body.classList.toggle("friend", !!window.GARAGE_APP && !ownerHint);
   if (window.GARAGE_APP && window.GARAGE_ME) window.GARAGE_ME.then(m => {
     S.me = m || { owner: false, name: "" };
-    document.body.classList.toggle("friend", !S.me.owner);
+    // No answer (offline) isn't a "no": the device keeps showing what it showed last time.
+    document.body.classList.toggle("friend", m ? !m.owner : !ownerHint);
+    if (m) { ownerHint = !!m.owner; try { if (m.owner) localStorage.setItem("garage_owner", "1"); else localStorage.removeItem("garage_owner"); } catch { /* private mode */ } }
+    $("#nav-check").hidden = !checkOn();
+    if (!checkOn() && location.hash === "#check") location.hash = "#shelf";
+    if (location.hash === "#check") route(); // opened straight onto CHECK: the tab was waiting to learn who this is
     if (!$("#v-sites").hidden) renderSites();
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && window.GARAGE_APP && !ebayConn) { ebayAsked = false; if (!$("#v-sites").hidden) checkEbay(); } });

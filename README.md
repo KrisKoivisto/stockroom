@@ -27,6 +27,22 @@ A Claude session refreshes the Heat tab and item prices every Monday.
 
 The artifact can't call other sites, so the page can't pull from Sole Index itself. A Claude session can: read `https://sole-index-app.netlify.app/api/export?status=own` and write the items with the same matching rules.
 
+## CHECK tab (Sole Index, inside Garage)
+
+Garage and Sole Index are becoming one app. Stage 1 is live: Sole Index's price check (scan, name search, sizes, PRICE / NET, Flip or Flop, the Selling / Own / Hunting / Looked lists) is a tab in Garage, in Garage's colors, behind Garage's login.
+
+| Path | What it is |
+|---|---|
+| `check/app.js`, `agg.js`, `fees.js`, `crop.js`, `styles.css`, `index.html` | Sole Index's screens, copied as they are from the `sole-index` repo by `scripts/sync-check.mjs`. Don't edit these here. |
+| `check/theme.css`, `check/embed.js`, `check/install.js` | Garage's own pieces: the charcoal + yellow palette, the login and address handling, and a stand-in for Sole Index's install button. |
+| `netlify/functions/check.mjs` | Carries the screens' requests (`/api/tracked`, `/api/search`, `/api/lookup`, `/api/mine`, `/api/export`, `/api/photo`, `/api/log`) to Sole Index's price engine, after checking Garage's key. |
+| `app/index.html` | The tab, the frame that holds it, and "Open in price check" on a shoe (`openCheck`). |
+
+- App only, and Kris only for now: the shoe list behind it is his.
+- To bring Sole Index changes across: `node scripts/sync-check.mjs <path to sole-index checkout>`, then `node scripts/build-app.mjs`.
+
+**Still to come:** one stash (Sole Index's lists move into Garage's, and the sync and import between them goes away), then the price engine itself moves into this site, then Sole Index's own site is retired and locked.
+
 ## Live prices
 
 Type an item ("Oculus VR headset") and Garage shows what it's listed for on eBay right now: used, new, refurb and for-parts, with real listings to tap through. eBay's own item details become tap questions (which model, how much storage), and each answer tightens the numbers and fills in the title, model and specs.

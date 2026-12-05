@@ -3,13 +3,13 @@
 - Casual, short, direct. Short sentences. Don't let it read like AI.
 - Fewer words, more to look at. Bullets, images, charts and graphics beat paragraphs, in replies and in anything built for him. (Nov 25, 2026)
 - Kris flips sneakers and electronics. Design for that: modern, dark, bold, streetwear. Nothing cozy or crafty. (Nov 25, 2026)
-- Garage and Sole Index are siblings, not twins. Same type and layout, each with its own color so he can tell them apart at a glance: Garage is charcoal + hi-vis yellow, Sole Index is paper + red. Don't repaint one in the other's colors. (Dec 1, 2026; replaces the Nov 29 "Sole Index look" for Garage)
+- Garage and Sole Index are becoming one app: Garage. Kris said "Yes. Combine." on Dec 5, 2026. One look for all of it: Garage's charcoal + hi-vis yellow. Sole Index's price check lives in Garage as the CHECK tab; its own site and its paper + red look go away once everything has moved. (Replaces the Dec 1 "siblings, not twins" rule.)
 - Every link is a clickable hyperlink with a name, never a bare URL.
 - Don't ask Kris to do things unless there's truly no other way. No Terminal, no git.
 - Triple check and search the web before saying something works.
 - Recommend one thing, marked 🔹.
 - Kris is a self-taught app developer. When a tool or term comes up (Xcode, Terminal, Netlify, TestFlight, GitHub...), add a short sidebar: what it is, where it sits in the process, how much it matters, alternatives, and the newer way if there is one. Until he says he's comfortable.
-- Structure matters. Each project lives and builds in its own repo. Borrowing another project's repo is a stopgap only, and gets flagged as one.
+- Structure matters. Each project lives and builds in its own repo. Borrowing another project's repo is a stopgap only, and gets flagged as one. Sole Index is no longer its own project: it is part of Garage and its code is moving into this repo. (Dec 5, 2026)
 - End every reply with a TL;DR. (Rule set Nov 10, 2026; the date is not part of the heading.) Bullets in this order:
   - 🔴 Emergencies only, rarely used. Kris must act for the work to continue, or something unforeseen is blocking it.
   - 🔨 Bigger-picture check: does this still serve what he set out to do? Only with hard evidence or data, or when it contradicts something he said before (then update these rules).
