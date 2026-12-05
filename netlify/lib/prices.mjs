@@ -81,7 +81,8 @@ export function mergeValues(vals) {
 
 // Which details to ask about, from eBay's count of listings per detail value.
 // picked: the answers already given ({ "Model": "Meta Quest 2" }).
-export function questions(aspectDistributions, picked = {}, max = 3) {
+// max: how many questions; top: how many answers each one offers.
+export function questions(aspectDistributions, picked = {}, max = 3, top = 6) {
   const out = [];
   const storageDone = STORAGE.some(k => picked[k]);
   for (const a of aspectDistributions || []) {
@@ -95,13 +96,46 @@ export function questions(aspectDistributions, picked = {}, max = 3) {
     if (merged.length < 2 || sum < 6) continue;
     // Worth asking only if the answer isn't already obvious (one value owning nearly every listing).
     if (merged[0].n / sum > 0.88) continue;
-    const options = merged.filter(v => v.n / sum >= 0.03).slice(0, 6);
+    const options = merged.filter(v => v.n / sum >= (top > 6 ? 0.01 : 0.03)).slice(0, top);
     if (options.length < 2) continue;
     out.push({ aspect: name, options, rank });
   }
   out.sort((a, b) => a.rank - b.rank);
   const firstStorage = out.find(q => STORAGE.includes(ASK[q.rank]));
   return out.filter(q => !STORAGE.includes(ASK[q.rank]) || q === firstStorage).slice(0, max).map(({ rank, ...q }) => q);
+}
+
+// "Which one?" Sellers rarely fill in eBay's Model box for some things (massage guns, speakers, vacuums), so the
+// model question comes back thin. The titles still say it: "Theragun Mini", "Theragun Prime", "Theragun PRO".
+// This reads the word that follows what was typed, across every listing that came back, and offers the ones that repeat.
+// Only for a short search (one or two words): the word after a long phrase is rarely a model name.
+const VAR_NOISE = new Set(("massage massager gun percussion percussive handheld device therapy deep tissue muscle new brand by with for and the in of on w wireless bluetooth "
+  + "portable cordless electric original genuine authentic oem smart black white blue red navy sand grey gray silver gold pink green rose desert model series edition version only "
+  + "read tested works working great good excellent condition used open box sealed nib nwt nwob free shipping fast lot bundle set kit case charger gen generation gb tb "
+  + "console system headphones earbuds speaker tablet phone laptop watch camera player men mens women womens size world home").split(" "));
+const varKey = t => t.toLowerCase().replace(/^(\d+)(st|nd|rd|th)$/, "$1").replace(/^(\d+)\.0$/, "$1");
+export function variants(titles, q, top = 16) {
+  const qw = String(q).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  if (!qw.length || qw.length > 3) return [];
+  const anchor = qw[qw.length - 1], seen = new Map(), inTitles = new Map();
+  for (const title of titles) {
+    const toks = String(title).replace(/[^A-Za-z0-9.+]+/g, " ").split(" ").filter(Boolean);
+    for (const t of new Set(toks.map(t => varKey(t)))) inTitles.set(t, (inTitles.get(t) || 0) + 1);
+    const i = toks.findIndex(t => t.toLowerCase() === anchor);
+    const raw = i < 0 ? "" : (toks[i + 1] || "").replace(/^\.+|\.+$/g, "");
+    const k = varKey(raw);
+    if (!k || (k.length < 2 && !/\d/.test(k)) || k.length > 14 || VAR_NOISE.has(k) || qw.includes(k)
+      || /\d{3,}/.test(k) || /^\d+(gb|tb|mb|in|mm|oz|ml|w|v)$/.test(k)) continue; // sizes, storage and part numbers aren't a model
+    const hit = seen.get(k) || { n: 0, forms: new Map() };
+    hit.n++; hit.forms.set(raw, (hit.forms.get(raw) || 0) + 1);
+    seen.set(k, hit);
+  }
+  const min = Math.max(3, Math.ceil(titles.length * 0.015));
+  // A word in half the titles is the brand or the product itself ("Therabody", "PlayStation"), not a choice.
+  const out = [...seen.entries()].filter(([k, v]) => v.n >= min && (inTitles.get(k) || 0) < titles.length * 0.5).map(([, v]) => v).sort((a, b) => b.n - a.n).slice(0, top)
+    // the spelling most sellers use ("PRO", "Mini", "2nd") is the one that finds the most listings when searched
+    .map(v => ({ v: [...v.forms.entries()].sort((a, b) => b[1] - a[1])[0][0], n: v.n }));
+  return out.length >= 2 ? out : [];
 }
 
 // Add-ons and spare parts get filed in the product's own category ("128GB main board", "head strap for Quest 2").
@@ -124,7 +158,7 @@ export function addonTest(q) {
 }
 
 // The full answer for the app, from eBay's search response. q: what the seller typed.
-export function summarize(search, { picked = {}, per = 5, q = "" } = {}) {
+export function summarize(search, { picked = {}, per = 5, q = "", max = 3, top = 6, wide = false } = {}) {
   const isAddon = addonTest(q);
   const rows = (search.itemSummaries || []).map(listing).filter(Boolean).filter(r => r.group && !isAddon(r.title));
   const by = g => rows.filter(r => r.group === g);
@@ -145,7 +179,11 @@ export function summarize(search, { picked = {}, per = 5, q = "" } = {}) {
   const ref = search.refinement || {};
   const conds = {};
   for (const c of ref.conditionDistributions || []) { const g = groupOf(c.conditionId); if (g) conds[g] = (conds[g] || 0) + (Number(c.matchCount) || 0); }
-  return { total: Number(search.total) || 0, groups, listings, counts: conds, questions: questions(ref.aspectDistributions, picked) };
+  const out = { total: Number(search.total) || 0, groups, listings, counts: conds, questions: questions(ref.aspectDistributions, picked, max, top) };
+  // Asked only where eBay's own Model question is thin; where sellers do fill it in, that one is better.
+  const model = out.questions.find(x => x.aspect === "Model");
+  if (wide) out.variants = picked.Model || (model && model.options.length >= 5) ? [] : variants(rows.map(r => r.title), q);
+  return out;
 }
 
 // eBay's detail filter: categoryId:123,Model:{Oculus Quest 2|Meta Quest 2},Storage Capacity:{128 GB}

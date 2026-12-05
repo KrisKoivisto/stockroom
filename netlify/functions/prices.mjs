@@ -1,6 +1,8 @@
 // Garage's live prices: what an item is listed for on eBay right now, used and new, plus the details worth asking about.
 // GET  /api/prices                               -> { ready }
 // POST /api/prices { q, cat?, picked? }          -> { q, cat, cats, picked, total, groups, listings, counts, questions, at }
+//   q can also be a scanned barcode (8 to 14 digits): the answer then carries barcode: true and name (what it turned out to be)
+//   wide    true for the CHECK tab's search: more listings back (24 a group, not 5) and more answers per question
 //   q       what the seller typed, or the listing's search words
 //   cat     an eBay category id to look in (left out: eBay's first suggestion for where a seller would list it)
 //   picked  answers so far, by eBay detail name: { "Model": ["Oculus Quest 2", "Meta Quest 2"], "Storage Capacity": ["128 GB"] }
@@ -54,7 +56,25 @@ async function categories(token, q) {
   return ((d && d.categorySuggestions) || []).slice(0, 3).map(c => ({ id: String(c.category.categoryId), name: String(c.category.categoryName || "") }));
 }
 
-export async function lookup(token, { q, cat, picked }) {
+// The words most of the listings share, in the order the first one uses them: what a barcode turned out to be.
+function sharedName(titles) {
+  if (!titles.length) return "";
+  const toks = t => String(t).replace(/[^A-Za-z0-9.+\- ]+/g, " ").split(/\s+/).filter(Boolean);
+  const seen = new Map();
+  for (const t of titles) for (const w of new Set(toks(t).map(x => x.toLowerCase()))) seen.set(w, (seen.get(w) || 0) + 1);
+  const need = Math.max(1, Math.ceil(titles.length * 0.5));
+  return toks(titles[0]).filter(w => seen.get(w.toLowerCase()) >= need).slice(0, 8).join(" ");
+}
+
+export async function lookup(token, { q, cat, picked, wide }) {
+  const size = wide ? { per: 24, top: 12, wide: true } : {};
+  // A scanned barcode: eBay matches it to the listings that carry the same product code. No category or questions needed.
+  if (/^\d{8,14}$/.test(q)) {
+    const hit = await search(token, { gtin: q, limit: "200", filter: BASE_FILTER, fieldgroups: "MATCHING_ITEMS,CONDITION_REFINEMENTS" });
+    const out = summarize(hit, { q: "", per: size.per });
+    const first = ((hit.itemSummaries || [])[0] || {}).categories || [];
+    return { q, barcode: true, name: sharedName((hit.itemSummaries || []).map(i => i.title)), cat: first[0] ? { id: String(first[0].categoryId), name: String(first[0].categoryName || "") } : null, cats: [], picked: {}, ...out, questions: [] };
+  }
   let cats = await categories(token, q).catch(() => []);
   if (!cat) {
     cat = cats[0] ? cats[0].id : "";
@@ -72,12 +92,12 @@ export async function lookup(token, { q, cat, picked }) {
   const af = aspectFilter(cat, picked);
   if (af) params.aspect_filter = af;
   const main = await search(token, params);
-  let out = summarize(main, { picked, q });
+  let out = summarize(main, { picked, q, ...size });
   // Best-match order can crowd out used ones behind a wall of new stock. If so, ask for used on their own.
   if ((!out.groups.used || out.groups.used.n < 8) && (out.counts.used || 0) > ((out.groups.used && out.groups.used.n) || 0)) {
     const used = await search(token, { ...params, limit: "100", fieldgroups: "MATCHING_ITEMS", filter: BASE_FILTER + ",conditionIds:{" + USED_IDS + "}" });
     const merged = { ...main, itemSummaries: [...(main.itemSummaries || []).filter(i => !USED_IDS.split("|").includes(String(i.conditionId))), ...(used.itemSummaries || [])] };
-    out = summarize(merged, { picked, q });
+    out = summarize(merged, { picked, q, ...size });
   }
   const name = (cats.find(c => c.id === cat) || {}).name
     || (((main.itemSummaries || [])[0] || {}).categories || []).filter(c => String(c.categoryId) === cat).map(c => c.categoryName)[0] || "";
@@ -94,7 +114,7 @@ export function cleanInput(body) {
     const vals = (Array.isArray(v) ? v : [v]).map(x => String(x == null ? "" : x).trim().slice(0, 80)).filter(Boolean).slice(0, 4);
     if (key && vals.length) picked[key] = vals;
   }
-  return { q, cat, picked };
+  return { q, cat, picked, wide: body.wide === true };
 }
 
 export default async req => {
@@ -108,7 +128,7 @@ export default async req => {
   if (input.q.length < 2) return json({ error: "Type what it is first.", code: "bad_request" }, 400);
 
   const cache = getStore({ name: "garage-prices", consistency: "strong" });
-  const key = "q/" + createHash("sha256").update(JSON.stringify([input.q.toLowerCase(), input.cat, input.picked])).digest("hex").slice(0, 40);
+  const key = "q/" + createHash("sha256").update(JSON.stringify(input.wide ? [input.q.toLowerCase(), input.cat, input.picked, "wide"] : [input.q.toLowerCase(), input.cat, input.picked])).digest("hex").slice(0, 40);
   try {
     const hit = await cache.get(key, { type: "json" });
     if (hit && Date.now() - new Date(hit.at).getTime() < KEEP_MIN * 60000) return json(hit);

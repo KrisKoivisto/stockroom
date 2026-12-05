@@ -38,3 +38,43 @@ body::before { display: none; }
 
 .stale { color: #FF4D55; }
 td.dash { color: #6b6969; }
+
+/* Inside Garage this page starts below Garage's own tabs, never under the phone's notch. Sole Index's styles
+   leave room for the notch (it was the whole screen there). On an iPhone that room pushed the search bar down
+   over the PRICE / NET / OWN tabs and left an empty band above it. */
+.search, .demo { top: 0; }
+.scanmsg { top: 28px; }
+
+/* Tighter on a phone: every row here sits under Garage's header and tabs, so height is short. */
+.label { margin: 16px 0 8px; }
+.back { margin-bottom: 2px; }
+.hint { margin: 6px 0 14px; }
+@media (max-width: 519px) {
+  .modes button { padding: 8px 10px 7px; }
+  .modes button small { display: none; }
+}
+/* Sole Index gives these a display of their own, which beats the plain "hidden" switch. */
+#searchview [hidden] { display: none !important; }
+
+/* eBay results under a search (check/ebay.js). */
+.ebx { margin-top: 4px; }
+.ebx.busy { opacity: .55; pointer-events: none; }
+.ebx-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; }
+.ebx-k { font: 700 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cement); margin-right: 2px; }
+.ebx-chip { background: var(--surface); border: 1px solid var(--line); color: var(--fg); font: 600 13px var(--body); padding: 7px 10px; min-height: 34px; }
+.ebx-chip small { font: 400 10px var(--mono); color: var(--muted); margin-left: 3px; }
+.ebx-chip i { font-style: normal; margin-left: 4px; }
+.ebx-chip.on, .ebx-chip[aria-pressed="true"] { background: var(--volt); border-color: var(--volt); color: var(--surface); }
+.ebx-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 2px solid var(--fg); margin: 12px 0 8px; }
+.ebx-tabs button { background: transparent; border: 0; padding: 8px 8px 7px; text-align: left; font: 400 18px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; color: var(--cement); }
+.ebx-tabs button small { display: block; font: 400 10px var(--mono); letter-spacing: 0; margin-top: 3px; color: var(--muted); }
+.ebx-tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+.ebx-tabs button[aria-selected="true"] small { color: var(--bg); opacity: .7; }
+.ebx-line { margin: 0 0 10px; font: 400 11px var(--mono); color: var(--cement); }
+.ebx-line b { font: 400 18px var(--display); color: var(--volt); margin-right: 2px; }
+a.ebx-tile { color: inherit; text-decoration: none; }
+.ebx-tile .pic { background-size: contain; }
+.ebx .loading { padding: 24px 0; }
+.ebx-name { font: 700 14px var(--body); }
+.error.ebx-has { display: none; }
+.ebx-cats { margin-top: 14px; }

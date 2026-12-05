@@ -110,7 +110,7 @@
      An item that came over from Sole Index (it.soleIndex.sku) sends its cover photo back, so the shoe shows
      your photo there too. Sole Index keeps a photo you set there by hand, and only swaps out a real stock
      photo if you ask it to. `siPhoto` on the item remembers which photo was sent. */
-  const SI_PHOTO = "https://sole-index-app.netlify.app/api/photo";
+  const SI_PHOTO = "/api/photo"; // this site carries it to the price engine (netlify/functions/check.mjs)
   const siTried = new Set();
   let siTimer = 0, siBusy = false;
   const siSoon = () => { clearTimeout(siTimer); siTimer = setTimeout(siSync, 2500); };
@@ -139,7 +139,7 @@
           const bmp = await createImageBitmap(await r0.blob());
           const data = siJpeg(bmp, 1000, 560 * 1024), thumb = siJpeg(bmp, 400, 56 * 1024);
           if (!data) continue;
-          const r = await fetch(SI_PHOTO, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sku, src: "garage", data, thumb }) });
+          const r = await fetch(SI_PHOTO, { method: "POST", headers: { "content-type": "application/json", "x-garage-key": key }, body: JSON.stringify({ sku, src: "garage", data, thumb }) });
           if (r.ok && docs.has(path)) await write("update", path, { siPhoto: pid });
         } catch (e) { console.warn("Sole Index photo", sku, e); }
       }

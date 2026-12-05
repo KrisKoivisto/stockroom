@@ -195,7 +195,7 @@ input[type=range]{width:100%;accent-color:var(--act)}
 #v-check{margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)))}
 #check-frame{display:block;width:100%;border:0;background:var(--bg);height:calc(100dvh - var(--check-top,150px) - env(safe-area-inset-bottom,0px));min-height:320px}
 body.checking{padding-bottom:0}
-@media (max-width:719px){body.checking .brand{display:none}body.checking .top .wrap{padding-block:calc(env(safe-area-inset-top,0px) + 8px) 6px}}
+@media (max-width:719px){body.checking .brand{display:none}body.checking .top .wrap{padding-block:8px 6px}body.checking #getapp-btn{display:none}}
 /* Five tabs on a phone: the captions under the names don't fit, so the names stand alone. */
 @media (max-width:519px){#nav:has(#nav-check:not([hidden])) a{padding:10px 8px;align-items:center}#nav:has(#nav-check:not([hidden])) a small{display:none}#nav:has(#nav-check:not([hidden])) a b{font-size:20px}}
 /* live prices */
@@ -497,7 +497,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
       <div><span><svg class="ic" width="24" height="24"><use href="#i-copy"/></svg></span>Tap COPY</div>
       <div><span><svg class="ic" width="24" height="24"><use href="#i-in"/></svg></span>Paste here</div>
     </div>
-    <div class="row"><a class="btn sm" href="https://sole-index-app.netlify.app/?view=mine" target="_blank" rel="noopener">Open Sole Index<svg class="ic" width="14" height="14"><use href="#i-out"/></svg></a></div>
+    <div class="row"><a class="btn sm" id="imp-open" href="https://sole-index-app.netlify.app/?view=mine" target="_blank" rel="noopener">Open Sole Index<svg class="ic" width="14" height="14"><use href="#i-out"/></svg></a></div>
     <label class="f"><span class="fl">Paste the export</span>
       <textarea id="imp-text" class="in" rows="4" placeholder="Tap COPY in Sole Index, then paste here" spellcheck="false" autocomplete="off"></textarea></label>
     <div class="row">
@@ -2238,7 +2238,9 @@ async function refine() {
 const SI_FORMAT = "sole-index/stockroom-items";
 const SI_STATUS = { own: "Own", target: "Hunting", browse: "Looked" };
 const imp = { rows: [], busy: false };
-const SI = { busy: false }, SI_EXPORT = "https://sole-index-app.netlify.app/api/export?status=own";
+/* The hosted app asks its own site, which carries the request to the price engine behind Garage's login.
+   The copy that runs inside Claude has no site of its own, so it still asks the engine's address. */
+const SI = { busy: false }, SI_EXPORT = window.GARAGE_APP ? "/api/export?status=own" : "https://sole-index-app.netlify.app/api/export?status=own";
 /* "Men's US 11", "US 11" and "11" are the same size */
 const normSize = v => str(v).toLowerCase().replace(/men'?s|women'?s|wmns|\bus\b|size|\s/g, "");
 const keyOf = it => str(it.model).toLowerCase().replace(/\s+/g, "") + "|" + normSize(it.size);
@@ -2423,7 +2425,7 @@ async function syncSI() {
   SI.busy = true; renderDash();
   try {
     let text;
-    try { const r = await fetch(SI_EXPORT, { cache: "no-store" }); if (!r.ok) throw 0; text = await r.text(); }
+    try { const r = await fetch(SI_EXPORT, window.GARAGE_APP ? { cache: "no-store", headers: { "x-garage-key": myKey() } } : { cache: "no-store" }); if (!r.ok) throw 0; text = await r.text(); }
     catch { toast("Couldn't reach Sole Index. Try again in a minute."); return; }
     const p = parseExport(text);
     if (!p || p.error) { toast(p && /no shoes/.test(p.error) ? "Nothing marked Own in Sole Index yet." : "Sole Index sent something Garage can't read."); return; }
@@ -2432,6 +2434,8 @@ async function syncSI() {
   } finally { SI.busy = false; renderShelf(); }
 }
 let impTimer;
+/* in the hosted app the shoe list is one tab over, not another site */
+if (window.GARAGE_APP) { const a = $("#imp-open"); a.href = "#check"; a.removeAttribute("target"); a.removeAttribute("rel"); a.firstChild.textContent = "Open price check"; }
 $("#imp-text").addEventListener("input", e => { clearTimeout(impTimer); const v = e.target.value; impTimer = setTimeout(() => readExport(v), 250); });
 $("#imp-file").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = "";

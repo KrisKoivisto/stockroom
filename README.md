@@ -35,6 +35,7 @@ Garage and Sole Index are becoming one app. Stage 1 is live: Sole Index's price 
 |---|---|
 | `check/app.js`, `agg.js`, `fees.js`, `crop.js`, `styles.css`, `index.html` | Sole Index's screens, copied as they are from the `sole-index` repo by `scripts/sync-check.mjs`. Don't edit these here. |
 | `check/theme.css`, `check/embed.js`, `check/install.js` | Garage's own pieces: the asphalt / black / red / volt palette, the login and address handling, and a stand-in for Sole Index's install button. |
+| `check/ebay.js` | Search for anything that isn't a shoe: typed, from a photo, or from a barcode. Drops stray matches, then shows eBay's live listings with questions to narrow it down (`/api/prices`). |
 | `netlify/functions/check.mjs` | Carries the screens' requests (`/api/tracked`, `/api/search`, `/api/lookup`, `/api/mine`, `/api/export`, `/api/photo`, `/api/log`) to Sole Index's price engine, after checking Garage's key. |
 | `app/index.html` | The tab, the frame that holds it, and "Open in price check" on a shoe (`openCheck`). |
 
