@@ -7,7 +7,7 @@
       color...) and the listings themselves. It is Garage's own live-prices lookup (/api/prices), the one an item's
       page uses. A photo is searched by what the photo match read off it; a barcode by its number.
    A search that is clearly a shoe keeps its matches as they are and gets one button that pulls eBay in.
-   3. Five sites side by side, under the eBay listings: what it sold for on eBay and Mercari, and what it is
+   3. Five sites side by side, at the top of the results: what it sold for on eBay and Mercari, and what it is
       listed for on Depop, OfferUp and Facebook (those two near home). One button, Garage's /api/market. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -43,26 +43,31 @@
   // 3. Five sites.
   const mk = new Map(); // per thing compared: { state: "busy" | "done" | "error", d, tab, open, msg }
   let mkReady = false;
-  const mkName = (q, st, d) => (d && d.barcode ? d.name || "" : [q, ...st.extra].join(" ")).trim();
-  const day = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ""); return m ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m[2] - 1] + " " + Number(m[3]) : ""; };
+  // What to compare: the search as typed plus any "Which one?" answers. A barcode waits for eBay to say what it is.
+  const mkName = q => {
+    const e = $("#ebx"), d = e && e.dataset.ebq === q ? e._d : null;
+    return (/^\d{8,14}$/.test(q) ? (d && d.barcode && d.name) || "" : [q, ...stateOf(q).extra].join(" ")).trim();
+  };
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  // "Nov 26" this year, "Dec 2025" for anything older.
+  const day = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ""); return !m ? "" : Number(m[1]) === new Date().getFullYear() ? MONTHS[m[2] - 1] + " " + Number(m[3]) : MONTHS[m[2] - 1] + " " + m[1]; };
   const mkBand = (s, tab) => (s.ok ? (s.said ? s[tab] : s.any) : null);
   const bucks = n => (n >= 20 ? "$" + Math.round(n).toLocaleString("en-US") : money(n)); // whole dollars read faster side by side
 
-  function market(q, st, d) {
-    const name = mkName(q, st, d);
+  function market(name) {
     if (!mkReady || !name) return "";
     const m = mk.get(name.toLowerCase());
-    if (!m) return `<div class="mkx"><button type="button" class="morebtn" data-mk>Compare 5 sites</button><p class="ebx-line mkx-note">Sold prices on eBay and Mercari · asking on Depop, OfferUp and Facebook</p></div>`;
-    if (m.state === "busy") return `<div class="mkx"><div class="loading"><span></span><b>Checking 5 sites…</b></div></div>`;
-    if (m.state === "error") return `<div class="mkx"><h2 class="label">5 sites</h2><div class="error">${esc(m.msg)} ${m.again ? '<button type="button" class="ebx-chip" data-mk>Try again</button>' : ""}</div></div>`;
+    if (!m) return `<button type="button" class="morebtn" data-mk>Compare 5 sites</button><p class="ebx-line mkx-note">Sold prices on eBay and Mercari · asking on Depop, OfferUp and Facebook</p>`;
+    if (m.state === "busy") return `<div class="loading"><span></span><b>Checking 5 sites…</b></div>`;
+    if (m.state === "error") return `<h3 class="label">5 sites</h3><div class="error">${esc(m.msg)} ${m.again ? '<button type="button" class="ebx-chip" data-mk>Try again</button>' : ""}</div>`;
     const src = m.d.sources || [], split = src.some(s => s.ok && s.said && (s.used || s.new));
     const bands = src.map(s => mkBand(s, m.tab)), live = bands.filter(Boolean);
     const lo = Math.min(...live.map(b => b.low)), hi = Math.max(...live.map(b => b.high)), span = hi - lo || 1;
     const at = v => Math.max(0, Math.min(100, (v - lo) / span * 100));
     const tabN = t => src.reduce((n, s) => n + ((s.ok && s.said && s[t] && s[t].n) || 0), 0);
     const left = typeof m.d.left === "number" ? Math.floor(m.d.left / (m.d.per || 5)) : null;
-    return `<div class="mkx">
-      <h2 class="label">5 sites <span class="mono">“${esc(name)}”</span></h2>
+    // Not an h2: the screen's own code and reading() below take the first h2.label in the box as the results heading.
+    return `<h3 class="label">5 sites <span class="mono">“${esc(name)}”</span></h3>
       ${split ? `<div class="ebx-tabs" role="tablist">${[["used", "Used"], ["new", "New"]].map(([k, t]) => `<button type="button" role="tab" data-mktab="${k}" aria-selected="${k === m.tab}">${t}<small>${count(tabN(k))} priced</small></button>`).join("")}</div>` : ""}
       <div class="mkx-rows">${src.map((s, i) => {
         const b = bands[i], open = m.open === s.id && b;
@@ -82,16 +87,25 @@
             <div class="avg">${money(r.total)}<small>${s.kind === "sold" ? "sold on" : "on"} ${esc(s.name)}</small></div>
           </a>`).join("")}</div></div>` : ""}`;
       }).join("")}</div>
-      <p class="ebx-line mkx-note">Middle price, with the usual low to high. Tap a site for its listings.${m.d.kept ? " Saved from earlier today." : ""}${left != null ? ` ${count(left)} compares left.` : ""}</p>
-    </div>`;
+      <p class="ebx-line mkx-note">Middle price, with the usual low to high. Tap a site for its listings.${m.d.kept ? " Saved from earlier today." : ""}${left != null ? ` ${count(left)} compares left.` : ""}</p>`;
+  }
+  function drawMk() {
+    const box = $("#mkx"); if (!box) return;
+    const html = market(mkName(box.dataset.ebq));
+    if (box._html !== html) { box.innerHTML = html; box._html = html; }
+    box.hidden = !html;
+  }
+  function mkSection(q) {
+    const box = document.createElement("section");
+    box.id = "mkx"; box.className = "mkx"; box.dataset.ebq = q; box.hidden = true;
+    return box;
   }
 
-  async function compare(sec, q, st) {
-    const name = mkName(q, st, sec._d), k = name.toLowerCase();
+  async function compare(name) {
+    const k = name.toLowerCase();
     if (!name || (mk.get(k) || {}).state === "busy") return;
     const m = { state: "busy", tab: "used", open: "" }; mk.set(k, m);
-    const show = () => { if (sec.isConnected && sec._d && mkName(q, st, sec._d).toLowerCase() === k) draw(sec, q, st, sec._d); };
-    show();
+    drawMk();
     try {
       let d, batch;
       for (let i = 0; i < 8; i++) { // the sites answer in 1 to 10 seconds; each ask waits up to 5
@@ -108,7 +122,7 @@
       m.state = "error"; m.again = !["quota", "owner_only", "not_configured"].includes(e.code);
       m.msg = e.code ? e.message : "Couldn't check the other sites just now.";
     }
-    show();
+    drawMk();
   }
 
   function draw(sec, q, st, d) {
@@ -121,7 +135,6 @@
     // With a "Which one?" row on screen, eBay's own thin Model question (two choices) only repeats it.
     const qs = (d.questions || []).filter(qu => !((d.variants || []).length && qu.aspect === "Model"));
     sec.innerHTML = `
-      ${market(q, st, d)}
       <h2 class="label">On eBay now <span class="mono">${count(d.total)} listed${d.cat && d.cat.name ? " · " + esc(d.cat.name) : ""}</span></h2>
       ${d.barcode && d.name ? `<div class="ebx-row"><span class="ebx-k">That barcode is</span><b class="ebx-name">${esc(d.name)}</b><button type="button" class="ebx-chip" data-name="${esc(d.name)}">See every listing</button></div>` : ""}
       ${narrowed ? `<div class="ebx-row"><span class="ebx-k">Narrowed to</span>${st.extra.map((w, i) => `<button type="button" class="ebx-chip on" data-drop="${i}" aria-label="Clear ${esc(w)}">${esc(w)} <i>×</i></button>`).join("")}${answered.map(a => `<button type="button" class="ebx-chip on" data-clear="${esc(a)}" aria-label="Clear ${esc(a)}">${esc(st.labels[a] || a)} <i>×</i></button>`).join("")}</div>` : ""}
@@ -138,6 +151,7 @@
         </a>`).join("")}</div>` : `<p class="hint">${d.barcode ? "No eBay listing carries that barcode. Type the name, or tap PHOTO." : "Nothing listed on eBay matches that" + (narrowed ? ". Clear an answer above to widen it." : " in this category.")}</p>`}
       ${cats.length > 1 && !narrowed ? `<div class="ebx-row ebx-cats"><span class="ebx-k">Wrong kind of thing? Look in</span>${cats.map(c => `<button type="button" class="ebx-chip" data-cat="${esc(c.id)}" aria-pressed="${d.cat && c.id === d.cat.id}">${esc(c.name)}</button>`).join("")}</div>` : ""}`;
     sec._d = d;
+    drawMk(); // a "Which one?" answer changes what's compared; a barcode now has a name
   }
 
   async function load(sec, q) {
@@ -150,7 +164,8 @@
       if (d.cat && d.cat.id) st.cat = d.cat.id;
       draw(sec, q, st, d);
       // Under a "no shoe found" line: once eBay has it, that line's advice (style code, box label) no longer fits.
-      const err = $("#error"); if (err && sec.parentNode === err.parentNode && sec.previousElementSibling === err) err.classList.toggle("ebx-has", d.total > 0);
+      const err = $("#error"), up = sec.previousElementSibling, above = up && up.id === "mkx" ? up.previousElementSibling : up; // the compare sits between the two
+      if (err && sec.parentNode === err.parentNode && above === err) err.classList.toggle("ebx-has", d.total > 0);
     } catch (e) {
       if (mine !== turn || !sec.isConnected) return;
       sec._d = null;
@@ -172,12 +187,6 @@
     const b = e.target.closest("button"); if (!b) return;
     const q = sec.dataset.ebq, st = stateOf(q), d = sec._d;
     if (b.dataset.go != null || b.dataset.again != null) return load(sec, q);
-    if (b.dataset.mk != null) return compare(sec, q, st);
-    if (b.dataset.mktab || b.dataset.src) {
-      const m = d && mk.get(mkName(q, st, d).toLowerCase()); if (!m) return;
-      if (b.dataset.mktab) { m.tab = b.dataset.mktab; m.open = ""; } else m.open = m.open === b.dataset.src ? "" : b.dataset.src;
-      return draw(sec, q, st, d);
-    }
     if (b.dataset.name) { const f = $("#search"), i = $("#q"); if (f && i) { i.value = b.dataset.name; f.requestSubmit(); } return; } // on to the full search by name
     if (b.dataset.tab) { st.tab = b.dataset.tab; if (d) draw(sec, q, st, d); return; }
     if (b.dataset.cat) { if (b.dataset.cat === st.cat) return; st.cat = b.dataset.cat; st.picked = {}; st.labels = {}; return load(sec, q); }
@@ -190,6 +199,16 @@
       st.picked[qu.aspect] = (o.also && o.also.length ? o.also : [o.v]).slice(0, 4); st.labels[qu.aspect] = o.v;
       return load(sec, q);
     }
+  });
+
+  document.addEventListener("click", e => {
+    const box = e.target.closest && e.target.closest("#mkx"); if (!box) return;
+    const b = e.target.closest("button"); if (!b) return;
+    const name = mkName(box.dataset.ebq), m = mk.get(name.toLowerCase());
+    if (b.dataset.mk != null) return compare(name);
+    if (!m) return;
+    if (b.dataset.mktab) { m.tab = b.dataset.mktab; m.open = ""; } else if (b.dataset.src) m.open = m.open === b.dataset.src ? "" : b.dataset.src; else return;
+    drawMk();
   });
 
   // What to ask eBay, from whatever the screen just did. Typing, a photo and a barcode all end up here.
@@ -227,12 +246,14 @@
   }
 
   function dress() {
-    const now = reading(), loose = $("main > #ebx");
-    if (loose && !(now && now.under && loose.dataset.ebq === now.q)) { loose.remove(); const err = $("#error"); if (err) err.classList.remove("ebx-has"); }
+    const now = reading(), loose = $("main > #ebx"), looseMk = $("main > #mkx");
+    if (loose && !(now && now.under && loose.dataset.ebq === now.q)) { loose.remove(); if (looseMk) looseMk.remove(); const err = $("#error"); if (err) err.classList.remove("ebx-has"); }
     if (!now || !now.q) return;
-    if (now.under) { if (!$("main > #ebx")) now.under.after(section(now.q, true)); return; }
+    // 3. The compare goes on top of whatever the search found; eBay's listings go under it.
+    if (now.under) { if (!$("main > #ebx")) { now.under.after(mkSection(now.q), section(now.q, true)); drawMk(); } return; }
     const { box, label, grid } = now;
     if ($("#ebx", box)) return;
+    label.before(mkSection(now.q));
     // 1. Strays: a match has to share at least half of the typed words (one of one, one of two, two of three...).
     const { kept, cut } = prune(grid, now.q, now.hide);
     const shown = now.hide ? kept : kept + cut;
@@ -242,6 +263,7 @@
     if (shown === 0) { label.hidden = true; grid.hidden = true; if (more) more.hidden = true; }
     if (auto && hint) hint.hidden = true; // "add the year, the color, GS" is advice for a shoe
     (more && !more.hidden ? more : grid).after(section(now.q, auto));
+    drawMk();
   }
 
   const start = () => {
@@ -251,8 +273,7 @@
     dress();
     // Is the compare switched on for whoever is signed in? Then show its button (on a search already on screen too).
     fetch("/api/market").then(r => (r.ok ? r.json() : {})).then(j => {
-      mkReady = !!j.ready; const sec = $("#ebx");
-      if (mkReady && sec && sec._d) draw(sec, sec.dataset.ebq, stateOf(sec.dataset.ebq), sec._d);
+      mkReady = !!j.ready; drawMk();
     }).catch(() => {});
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
