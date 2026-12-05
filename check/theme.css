@@ -78,3 +78,27 @@ a.ebx-tile { color: inherit; text-decoration: none; }
 .ebx-name { font: 700 14px var(--body); }
 .error.ebx-has { display: none; }
 .ebx-cats { margin-top: 14px; }
+
+/* Five sites side by side, on top of the results (check/ebay.js, part 3). Volt is sold: money that actually changed hands. */
+.mkx { margin: 12px 0 10px; }
+.mkx[hidden] { display: none; }
+.mkx h3.label { margin-top: 0; }
+.mkx .morebtn { margin-top: 0; border-color: var(--red); }
+.mkx .loading { padding: 24px 0; }
+.mkx-note { margin: 8px 0 0; }
+.mkx-rows { border: 2px solid var(--fg); }
+.mkx-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 5px 10px; align-items: center; width: 100%; background: transparent; border: 0; border-top: 1px solid var(--line); padding: 11px 10px 10px; text-align: left; color: var(--fg); }
+.mkx-row:first-child { border-top: 0; }
+.mkx-row[aria-expanded="true"] { background: var(--surface); }
+.mkx-row.none { color: var(--muted); }
+.mkx-name { font: 400 19px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; }
+.mkx-name small { display: block; font: 700 9px var(--mono); letter-spacing: .06em; margin-top: 4px; color: var(--muted); }
+.mkx-row.sold .mkx-name small { color: var(--volt); }
+.mkx-bar { position: relative; height: 14px; background: var(--surface); }
+.mkx-row[aria-expanded="true"] .mkx-bar { background: var(--bg); }
+.mkx-bar i { position: absolute; top: 4px; bottom: 4px; background: var(--cement); }
+.mkx-row.sold .mkx-bar i { background: var(--volt); }
+.mkx-bar b { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--fg); }
+.mkx-mid { font: 400 22px/1 var(--display); min-width: 58px; text-align: right; }
+.mkx-sub { grid-column: 2 / -1; font: 400 10px var(--mono); color: var(--muted); }
+.mkx-open { padding: 8px 10px 12px; border-top: 1px solid var(--line); background: var(--surface); }

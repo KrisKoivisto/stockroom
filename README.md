@@ -36,6 +36,7 @@ Garage and Sole Index are becoming one app. Stage 1 is live: Sole Index's price 
 | `check/app.js`, `agg.js`, `fees.js`, `crop.js`, `styles.css`, `index.html` | Sole Index's screens, copied as they are from the `sole-index` repo by `scripts/sync-check.mjs`. Don't edit these here. |
 | `check/theme.css`, `check/embed.js`, `check/install.js` | Garage's own pieces: the asphalt / black / red / volt palette, the login and address handling, and a stand-in for Sole Index's install button. |
 | `check/ebay.js` | Search for anything that isn't a shoe: typed, from a photo, or from a barcode. Drops stray matches, then shows eBay's live listings with questions to narrow it down (`/api/prices`). |
+| `check/ebay.js` (part 3) | COMPARE 5 SITES: sold prices on eBay and Mercari, asking prices on Depop, OfferUp and Facebook, side by side (`/api/market`). |
 | `netlify/functions/check.mjs` | Carries the screens' requests (`/api/tracked`, `/api/search`, `/api/lookup`, `/api/mine`, `/api/export`, `/api/photo`, `/api/log`) to Sole Index's price engine, after checking Garage's key. |
 | `app/index.html` | The tab, the frame that holds it, and "Open in price check" on a shoe (`openCheck`). |
 
@@ -52,6 +53,8 @@ Type an item ("Oculus VR headset") and Garage shows what it's listed for on eBay
 |---|---|
 | `netlify/functions/prices.mjs` | `POST /api/prices { q, cat?, picked? }`. Asks eBay where a seller would list it, then searches that category. Answers are reused for 20 minutes. |
 | `netlify/lib/prices.mjs` | The number work: grouping by condition, dropping add-ons and junk prices, choosing which questions to ask. |
+| `netlify/functions/market.mjs` | `POST /api/market { q }`. One search each on eBay sold, Mercari sold, Depop, OfferUp and Facebook, through [Soldgraph](https://soldgraph.com) (`SOLDGRAPH_KEY`). 5 requests a compare; a compare is kept for a day, so a repeat is free. Owner only. OfferUp and Facebook look around `EBAY_ZIP`. |
+| `netlify/lib/market.mjs` | Reads those answers: keeps listings that carry every typed word, drops add-ons and parts, splits used from new, works out low / middle / high. |
 | `app/index.html` | The Live prices section on the item screen (`liveLookup`, `drawLive`). App only: inside Claude the page can't reach eBay. |
 
 - Uses the same eBay app login Garage posts with (`EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`). No extra keys.
