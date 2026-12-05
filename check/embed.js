@@ -1,0 +1,50 @@
+/* Garage's side of the CHECK tab. Runs inside the /check/ frame, before Sole Index's own code.
+   Sole Index's screens were written as a whole app at the top of their own site. Here they are one tab of Garage,
+   so three things are adjusted from the outside, without touching that code:
+   1. Every request to the price engine carries Garage's key (the engine sits behind Garage's login).
+   2. Addresses the screens write for themselves ("/", "?q=…") stay under /check/. Left alone, "/" would be
+      Garage's own front page, and a restored tab could load Garage inside Garage.
+   3. Links that leave for other sites open outside the frame. */
+(() => {
+  let key = "";
+  try { key = localStorage.getItem("garage_key") || ""; } catch { /* private mode */ }
+
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (input, init = {}) => {
+    const url = typeof input === "string" ? input : input && input.url;
+    let mine = false;
+    try { const u = new URL(url, location.href); mine = u.origin === location.origin && u.pathname.startsWith("/api/"); } catch { /* not an address */ }
+    if (!mine) return realFetch(input, init);
+    const headers = new Headers(init.headers || (typeof input !== "string" && input.headers) || {});
+    headers.set("x-garage-key", key);
+    return realFetch(input, { ...init, headers });
+  };
+
+  const HOME = "/check/";
+  const keep = url => {
+    if (url == null) return url;
+    try { const u = new URL(String(url), location.href); if (u.origin === location.origin) return HOME + u.search + u.hash; } catch { /* leave it */ }
+    return url;
+  };
+  for (const fn of ["pushState", "replaceState"]) {
+    const real = history[fn].bind(history);
+    history[fn] = (state, title, url) => real(state, title, keep(url));
+  }
+
+  // Garage already has a service worker for this site; the frame doesn't register a second one.
+  if (navigator.serviceWorker) try { navigator.serviceWorker.register = () => Promise.resolve(); } catch { /* read-only in some browsers */ }
+
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a) return;
+    let u; try { u = new URL(a.href, location.href); } catch { return; }
+    if (u.origin !== location.origin && !a.target) { a.target = "_blank"; a.rel = "noopener"; }
+  }, true);
+
+  // Garage can hand over a shoe to open ("Open in price check" on an item).
+  window.addEventListener("message", e => {
+    if (e.origin !== location.origin || !e.data || e.data.garage !== "check") return;
+    const q = String(e.data.q || "").slice(0, 200);
+    location.href = HOME + (q ? "?q=" + encodeURIComponent(q) : "");
+  });
+})();

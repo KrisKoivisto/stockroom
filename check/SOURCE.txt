@@ -1,0 +1,2 @@
+Copied from the sole-index repo by scripts/sync-check.mjs.
+At: 34752bc 2026-12-03 Home feed = Selling + Hunting (v21); name match list + photo search (v22)
