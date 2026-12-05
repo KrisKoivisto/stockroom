@@ -9,6 +9,8 @@ const runtime = readFileSync(new URL("../app/runtime.js", import.meta.url), "utf
 const at = src.indexOf("<script>");
 if (at < 0) throw new Error("No <script> in app/index.html");
 
+// color-scheme + darkreader-lock: Garage is already dark. Dark-mode extensions and browser "force dark" settings
+// otherwise repaint it anyway: the yellow goes mustard, the tabs go purple, and the selected tab loses its highlight.
 // No manifest link here on purpose: app/runtime.js adds it for every browser but Apple's (see its install block).
 const head = `<!doctype html>
 <html lang="en">
@@ -20,6 +22,8 @@ const head = `<!doctype html>
 <meta name="apple-mobile-web-app-title" content="Garage">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1E1D1D">
+<meta name="color-scheme" content="dark">
+<meta name="darkreader-lock">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
 <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
