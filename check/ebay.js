@@ -165,7 +165,8 @@
     const g = st.tab && d.groups[st.tab], rows = (st.tab && d.listings && d.listings[st.tab]) || [];
     const answered = Object.keys(st.picked), narrowed = st.extra.length + answered.length;
     const last = st.extra.length ? st.extra[st.extra.length - 1] + " " : "";
-    const cats = (d.cats || []).filter(c => c && c.id);
+    // eBay offers its nearest aisles as "look in" choices. An adult aisle is never offered next to a massager or a toy.
+    const cats = (d.cats || []).filter(c => c && c.id && (!/\b(sex|adult)\b/i.test(c.name || "") || (d.cat && c.id === d.cat.id)));
     // With a "Which one?" row on screen, eBay's own thin Model question (two choices) only repeats it.
     const qs = (d.questions || []).filter(qu => !((d.variants || []).length && qu.aspect === "Model"));
     sec.innerHTML = `

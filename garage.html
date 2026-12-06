@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="garage-build" content="df8626dd7a2c">
+<meta name="garage-build" content="5791a11d4b90">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -514,7 +514,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
     <div class="row"><a class="btn sm" href="#shelf"><svg class="ic" width="16" height="16"><use href="#i-back"/></svg>Stash</a></div>
     <h2>Bring in your sneakers</h2>
     <div class="how">
-      <div><span><svg class="ic" width="24" height="24"><use href="#i-box"/></svg></span>CHECK, then OWN</div>
+      <div><span><svg class="ic" width="24" height="24"><use href="#i-box"/></svg></span>Open the list</div>
       <div><span><svg class="ic" width="24" height="24"><use href="#i-copy"/></svg></span>Tap COPY</div>
       <div><span><svg class="ic" width="24" height="24"><use href="#i-in"/></svg></span>Paste here</div>
     </div>
@@ -1434,15 +1434,16 @@ const VIEWS = ["shelf", "add", "check", "trends", "sites", "import"];
 // is there right away on the next open. The server still checks every request, so the memory only decides what's shown.
 let ownerHint = false; try { ownerHint = !!window.GARAGE_APP && localStorage.getItem("garage_owner") === "1"; } catch { /* private mode */ }
 const checkOn = () => !!window.GARAGE_APP && (S.me && S.me.id ? !!S.me.owner : ownerHint); // no id = the server couldn't be asked (offline)
-let checkQ = null; // a shoe handed over before the frame has loaded
+let checkQ = null, checkMine = false; // a thing to open, or the sneaker list, handed over before the frame has loaded
 function sizeCheck() {
   const f = $("#check-frame"); if (!f || $("#v-check").hidden) return;
   document.documentElement.style.setProperty("--check-top", Math.round(f.getBoundingClientRect().top + scrollY) + "px");
 }
 function showCheck() {
   const f = $("#check-frame");
-  if (!f.getAttribute("src")) { f.addEventListener("load", () => f.classList.add("in"), { once: true }); f.src = "check/" + (checkQ ? "?q=" + encodeURIComponent(checkQ) : ""); checkQ = null; }
-  else if (checkQ != null) { try { f.contentWindow.postMessage({ garage: "check", q: checkQ }, location.origin); } catch { /* frame still loading: it opens on its home */ } checkQ = null; }
+  if (!f.getAttribute("src")) { f.addEventListener("load", () => f.classList.add("in"), { once: true }); f.src = "check/" + (checkMine ? "?view=mine" : checkQ ? "?q=" + encodeURIComponent(checkQ) : ""); }
+  else if (checkMine || checkQ != null) { try { f.contentWindow.postMessage(checkMine ? { garage: "check", view: "mine" } : { garage: "check", q: checkQ }, location.origin); } catch { /* frame still loading: it opens on its home */ } }
+  checkQ = null; checkMine = false;
   scrollTo(0, 0); sizeCheck();
 }
 function openCheck(q) { checkQ = str(q); if (location.hash === "#check") showCheck(); else location.hash = "#check"; }
@@ -1468,7 +1469,7 @@ addEventListener("message", e => {
 const LIVE_NAMES = { used: "Used", new: "New", refurb: "Refurb", parts: "For parts" };
 function liveFrom(d, q, picked, labels, asked, auto) {
   const clean = o => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).slice(0, 12));
-  return { q: str(q).slice(0, 120), cat: d.cat && d.cat.id ? { id: str(d.cat.id), name: str(d.cat.name) } : null, cats: (Array.isArray(d.cats) ? d.cats : []).slice(0, 3), picked: clean(picked), labels: clean(labels), asked,
+  return { q: str(q).slice(0, 120), cat: d.cat && d.cat.id ? { id: str(d.cat.id), name: str(d.cat.name) } : null, cats: (Array.isArray(d.cats) ? d.cats : []).filter(c => c && (!/\b(sex|adult)\b/i.test(str(c.name)) || (d.cat && c.id === d.cat.id))).slice(0, 3), picked: clean(picked), labels: clean(labels), asked,
     total: num(d.total) || 0, groups: d.groups && typeof d.groups === "object" ? d.groups : {}, listings: d.listings && typeof d.listings === "object" ? d.listings : {}, counts: d.counts && typeof d.counts === "object" ? d.counts : {}, at: str(d.at) || nowISO(), auto: auto || {} };
 }
 // The group that matches an item: new if it's marked new, otherwise used, otherwise whatever eBay has.
@@ -3017,7 +3018,7 @@ async function syncSI() {
 }
 let impTimer;
 /* in the hosted app the shoe list is one tab over, not another site */
-if (window.GARAGE_APP) { const a = $("#imp-open"); a.href = "#check"; a.removeAttribute("target"); a.removeAttribute("rel"); a.firstChild.textContent = "Open price check"; }
+if (window.GARAGE_APP) { const a = $("#imp-open"); a.href = "#check"; a.removeAttribute("target"); a.removeAttribute("rel"); a.addEventListener("click", () => { checkMine = true; }); }
 $("#imp-text").addEventListener("input", e => { clearTimeout(impTimer); const v = e.target.value; impTimer = setTimeout(() => readExport(v), 250); });
 $("#imp-file").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = "";
