@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="garage-build" content="5791a11d4b90">
+<meta name="garage-build" content="eadedbff2227">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,10 +13,10 @@
 <meta name="color-scheme" content="dark">
 <meta name="darkreader-lock">
 <meta name="robots" content="noindex">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3">
-<link rel="icon" href="favicon.ico?v=3" sizes="48x48">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
+<link rel="icon" href="favicon.ico?v=4" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=4">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Garage</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
@@ -358,6 +358,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .sticker,.sticker.big{clip-path:none;border-radius:0;font:400 18px/1 var(--font-d);letter-spacing:.02em;padding:6px 9px;background:var(--tag);color:var(--tag-ink)}
 .sticker.big{font-size:28px;padding:8px 12px}
 .pic .sticker{right:0;bottom:0}
+.sticker.sold{background:var(--volt);color:var(--volt-ink)}
+.kpi.in b{color:var(--volt)} .kpi.out b{color:var(--act-fg)}
 .ring{background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--volt) calc(var(--p)*1%),var(--line) 0);font:400 18px var(--font-d)}
 .mk{border-color:var(--act)}
 .irow.ok .mk{border-color:var(--volt);background:var(--volt);color:var(--volt-ink)}
@@ -846,7 +848,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
     const first = String(m.name || "").split(" ")[0];
     const title = el("h2"); title.innerHTML = inApp ? "Open this in <b>" + (IOS ? "Safari" : "Chrome") + "</b> first" : phone ? "Put <b>Garage</b> on your Home Screen" : "Open <b>Garage</b> on your phone";
     const box = el("div", { id: "welcome", className: "gwel" }, css, el("div", { className: "w" },
-      el("img", { src: "icon-192.png?v=3", alt: "" }),
+      el("img", { src: "icon-192.png?v=4", alt: "" }),
       el("span", { className: "kicker", textContent: "/// Welcome" + (first ? ", " + first : "") }),
       title,
       el("p", { textContent: inApp ? "You're inside another app's browser, and it can't save Garage to your phone." : phone ? "It takes 10 seconds. After that it opens like any other app, with its own icon." : "You can still look around here." }),
@@ -923,7 +925,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
       x.setAttribute("aria-label", "Hide this");
       x.addEventListener("click", () => done(true));
       box = el("div", { id: "getapp" }, css,
-        el("img", { src: "icon-192.png?v=3", alt: "" }),
+        el("img", { src: "icon-192.png?v=4", alt: "" }),
         el("div", { className: "ga-t" }, el("b", null, "Get the app"), el("span", null, "Own icon. Full screen.")),
         go, x, steps);
       box.setAttribute("role", "region");
@@ -1503,11 +1505,12 @@ function renderDash() {
   const profit = sold.reduce((s, i) => s + ((i.sold.price || 0) - (i.sold.fee || 0) - (i.sold.ship || 0) - (i.cost || 0)), 0);
   const n = { todo: 0, listed: 0, sold: sold.length };
   for (const i of open) (isUp(statusOf(i)) ? n.listed++ : n.todo++);
-  const kpi = (icon, label, big, sub) => h("div", { class: "kpi" }, h("span", { class: "fl" }, ic(icon, 14), label), h("b", null, big), h("small", null, sub));
+  // Money in shows in volt, a loss in red. Asking prices stay red.
+  const kpi = (icon, label, big, sub, tone) => h("div", { class: "kpi" + (tone ? " " + tone : "") }, h("span", { class: "fl" }, ic(icon, 14), label), h("b", null, big), h("small", null, sub));
   dash.append(h("div", { class: "kpis" },
     kpi("tag", "In stock", money(asking) || "$0", open.length + (open.length === 1 ? " item" : " items")),
-    kpi("check", "Sold", money(soldSum) || "$0", sold.length + (sold.length === 1 ? " item" : " items")),
-    kpi("cash", "Profit", money(profit) || "$0", "after fees")));
+    kpi("check", "Sold", money(soldSum) || "$0", sold.length + (sold.length === 1 ? " item" : " items"), soldSum > 0 ? "in" : ""),
+    kpi("cash", "Profit", money(profit) || "$0", "after fees", profit > 0 ? "in" : profit < 0 ? "out" : "")));
   const stale = base.filter(i => isStale(i) && dropTo(i));
   if (stale.length) dash.append(h("button", { class: "note", type: "button", style: "border:0;font:inherit;text-align:left;cursor:pointer;width:100%", onclick: () => { S.filter = "stale"; renderShelf(); } },
     ic("clock", 18), h("span", { class: "grow" }, h("strong", null, stale.length + (stale.length === 1 ? " item has" : " items have") + " sat " + STALE_DAYS + "+ days. "), "Tap to drop prices."), ic("chev", 16)));
@@ -1613,7 +1616,7 @@ function itemCard(it) {
     h("button", { class: "copen", type: "button", onclick: () => { if (Date.now() - DRAG.just > 400) openItem(it.id); } },
       h("div", { class: "pic" },
         photo ? h("img", { src: photo.src, alt: "", loading: "lazy", draggable: "false", class: photo.stock ? "stock" : null }) : ic(/sneaker|shoe/i.test(str(it.category)) || it.soleIndex ? "shoe" : "tag", 48),
-        price ? h("span", { class: "sticker" }, money(price)) : null),
+        price ? h("span", { class: "sticker" + (st === "sold" ? " sold" : "") }, money(price)) : null),
       h("div", { class: "meta" }, h("span", { class: "ititle" }, it.title || "Untitled item"), sub)),
     h("button", { class: "pill stbtn " + st, type: "button", "aria-label": "Status: " + STATUS_LABEL[st] + ". Change it", onclick: e => { e.stopPropagation(); if (Date.now() - DRAG.just > 400) statusMenu(it.id); } },
       st === "sold" && ic("check", 12), STATUS_SHORT[st]));
