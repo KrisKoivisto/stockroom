@@ -23,8 +23,8 @@ let state = {
   basis: store.get('basis', 'sold'),
 };
 const HINTS = {
-  price: 'Type a name (“Jordan 4 Bred”) and pick from the matches, tap PHOTO to find a shoe from a picture, or SCAN the barcode on the box.',
-  net: 'Scan or type a shoe, punch in what you paid, and see what you’d actually pocket on every platform after fees and shipping. Flip or flop.',
+  price: 'Type what it is, tap PHOTO, or SCAN a barcode. See what it goes for, then add it to your stash.',
+  net: 'Sneakers only for now: look one up, punch in what you paid, and see what you’d pocket on every platform after fees and shipping.',
 };
 function setMode(m) {
   state.mode = m;
@@ -41,6 +41,7 @@ async function loadTracked() {
     const j = await (await fetch('/api/tracked')).json();
     $('#demo').hidden = !j.demo;
     $('#dbcount').textContent = j.demo ? '' : `${j.selling || 0} selling · ${j.hunting || 0} hunting`;
+    $('#kicksfeed').hidden = !j.items.length; // nobody who sells toys needs an empty sneaker shelf
     $('#tracked').innerHTML = j.items.length ? j.items.map((t) => {
       const pic = picOf(t.sku, t.image, t.photo);
       const price = t.mean ? `${money(t.mean)}<small>avg</small>` : t.ask ? `${money(t.ask)}<small>lowest ask</small>` : t.srcLast ? `${money(t.srcLast)}<small>last GOAT sale</small>` : '<small>tap to price</small>';
@@ -52,9 +53,9 @@ async function loadTracked() {
         <div class="name">${esc(t.name)}</div>
         <div class="avg">${price}</div>
         ${t.sales72h ? `<div class="hot">${t.sales72h} sold in 72h</div>` : ''}
-      </button>`; }).join('') : '<p class="hint">Nothing here yet. Tag a shoe <b>Selling</b> or <b>Hunting</b> and it shows up on this screen.</p>';
+      </button>`; }).join('') : '';
   } catch {
-    $('#tracked').innerHTML = '';
+    $('#tracked').innerHTML = ''; $('#kicksfeed').hidden = true;
   }
 }
 
@@ -68,7 +69,7 @@ function showFound(j, q) {
   const n = j.items.length;
   $('#searchview').innerHTML = `
     <button class="back" id="back">← Home</button>
-    ${j.photo ? `<div class="yours">${j.thumb ? `<img src="${j.thumb}" alt="Your photo">` : ''}<p class="hint">${j.looksLike ? `Looks like: <b>${esc(j.looksLike)}</b>${j.codes?.length ? ` <span class="mono">${esc(j.codes.join(' · '))}</span>` : ''}` : 'Closest shoes to your photo.'}</p></div>` : ''}
+    ${j.photo ? `<div class="yours">${j.thumb ? `<img src="${j.thumb}" alt="Your photo">` : ''}<p class="hint">${j.looksLike ? `Looks like: <b>${esc(j.looksLike)}</b>${j.codes?.length ? ` <span class="mono">${esc(j.codes.join(' · '))}</span>` : ''}` : 'Closest matches to your photo.'}</p></div>` : ''}
     <h2 class="label">${j.photo ? 'Tap the one that matches' : `Matches for “${esc(q)}”`} <span class="mono">${n}</span></h2>
     <div class="tracked">${j.items.map((t) => `
       <button class="tile" data-found data-q="${esc('id:' + t.id + '|' + t.sku)}">
@@ -78,7 +79,7 @@ function showFound(j, q) {
         <div class="avg">${t.ask ? `${money(t.ask)}<small>lowest ask</small>` : t.lastSale ? `${money(t.lastSale)}<small>last sale</small>` : '<small>tap to price</small>'}</div>
       </button>`).join('')}</div>
     ${j.more ? `<button type="button" class="morebtn" id="moreshoes" data-fq="${esc(q)}">More matches</button>` : ''}
-    <p class="hint">${j.photo ? 'Not here? Photo matching gets the colors right but can mix up models (high vs mid vs low). Its guess is in the search box: fix a word and hit Go.' : 'Not here? Add a word (the year, the color, “low”, “GS” for kids’ sizes), or tap PHOTO and use a picture.'}</p>`;
+    <p class="hint">${j.photo ? 'Not here? Photo matching can mix up models that look alike. Its guess is in the search box: fix a word and hit Go.' : 'Not here? Add a word (the model, the year, the color, the size), or tap PHOTO and use a picture.'}</p>`;
   $('#searchview').hidden = false;
 }
 async function findShoes(q, { push = true, page = 1 } = {}) {
@@ -108,14 +109,16 @@ async function findShoes(q, { push = true, page = 1 } = {}) {
     showFound(j, q);
   } catch (e) {
     $('#error').innerHTML = e.error === 'not-found'
-      ? `Nothing found for “${esc(q)}”. Try fewer words, the style code from the box label, or tap PHOTO and use a picture.`
-      : 'Search is down right now. Try again in a bit, or scan the box.';
+      ? `Nothing found for “${esc(q)}”. Try fewer words, the model number, or tap PHOTO and use a picture.`
+      : 'Search is down right now. Try again in a bit, or scan the barcode.';
     $('#error').hidden = false; $('#homeview').hidden = false;
   } finally { $('#loading').hidden = true; loadMsg(); }
 }
-// Find a shoe from a picture: eBay matches look-alike listings, and what they share names the shoe.
+// Find it from a picture: eBay matches look-alike listings, and what they share names the thing.
+// The picture itself is kept (window.checkPhoto) so "Add to stash" can hand it to Garage: no second photo.
 async function findByPhoto(file) {
   if (!file) return;
+  window.checkPhoto = null;
   $('#homeview').hidden = true; $('#mineview').hidden = true; $('#result').hidden = true; $('#error').hidden = true; $('#searchview').hidden = true;
   selectTabs('main');
   loadMsg('Matching your photo…'); $('#loading').hidden = false;
@@ -124,9 +127,11 @@ async function findByPhoto(file) {
     try { bmp = await createImageBitmap(file); } catch { throw { error: 'unreadable' }; }
     const image = jpegUnder(bmp, 1000, 420 * 1024), thumb = jpegUnder(bmp, 200, 30 * 1024);
     if (!image) throw { error: 'unreadable' };
+    window.checkPhoto = { file, thumb, looksLike: '' };
     const r = await fetch('/api/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image }), signal: AbortSignal.timeout(28000) });
     const j = await r.json().catch(() => ({ error: 'upstream' }));
     if (j.error) throw j;
+    if (window.checkPhoto) window.checkPhoto.looksLike = j.looksLike || '';
     if (!j.items.length) throw { error: 'no-match', looksLike: j.looksLike };
     lastPhoto = { ...j, thumb };
     $('#q').value = j.looksLike || ''; // its guess, ready to fix a word (high → mid) and search again
@@ -134,7 +139,7 @@ async function findByPhoto(file) {
     showFound(lastPhoto, '');
   } catch (e) {
     $('#error').innerHTML = e.error === 'unreadable' ? 'Couldn’t open that picture. Try a JPG or a screenshot of it.'
-      : e.error === 'no-match' || e.error === 'bad-photo' ? `Couldn’t match that photo${e.looksLike ? ` (closest read: “${esc(e.looksLike)}”)` : ''}. A clear side view of one shoe works best, or type what you know (“Jordan 11 low white”).`
+      : e.error === 'no-match' || e.error === 'bad-photo' ? `Couldn’t match that photo${e.looksLike ? ` (closest read: “${esc(e.looksLike)}”)` : ''}. One item, straight on, in good light works best. Or type what you know.`
       : 'Photo search is down right now. Try again in a bit, or type the name.';
     $('#error').hidden = false; $('#homeview').hidden = false;
   } finally { $('#loading').hidden = true; loadMsg(); }
@@ -168,9 +173,9 @@ async function lookup(q, { fresh = false, push = true, direct = false } = {}) {
     else if (j.backup) toast('StockX live feed is down. StockX prices are a few hours old; the rest are live.');
   } catch (e) {
     const msg = {
-      'barcode-unknown': `Couldn't match barcode ${esc(e.barcode)} to a shoe yet. Type the style code from the box label (like FV5029-006) and it'll be remembered.`,
-      'not-found': `No shoe found for “${esc(e.query || q)}”. Try fewer words, the style code from the box label, or tap PHOTO and use a picture.`,
-      upstream: 'The live price feed is down right now and this shoe has no saved prices yet. Shoes you’ve already looked up still work (see OWN, your Stockroom). Try this one again in a bit.',
+      'barcode-unknown': `Couldn't match barcode ${esc(e.barcode)} yet. Type the name or the model number instead.`,
+      'not-found': `Nothing found for “${esc(e.query || q)}”. Try fewer words, the model number, or tap PHOTO and use a picture.`,
+      upstream: 'The live price feed is down right now and this one has no saved prices yet. Sneakers you’ve already looked up still work (see OWN). Try this one again in a bit.',
     }[e.error] || (e.name === 'TimeoutError' ? 'The live price feed is too slow right now. Try again in a bit.' : 'Something went wrong. Try again.');
     $('#error').innerHTML = msg;
     $('#error').hidden = false;
@@ -447,7 +452,7 @@ const scanHit = (code) => { closeScan(); if (navigator.vibrate) navigator.vibrat
 
 async function startScan() {
   $('#scanner').hidden = false;
-  scanMsg('Point at the barcode on the box label');
+  scanMsg('Point at the barcode');
   diag.tries = 0; diag.errs = []; diag.cam = null; showDiag();
   report('open');
   const video = $('#video');
@@ -673,7 +678,7 @@ async function showMine({ push = true } = {}) {
   $('#homeview').hidden = true; $('#result').hidden = true; $('#error').hidden = true; $('#searchview').hidden = true;
   $('#mineview').hidden = false;
   if (push && location.search !== '?view=mine') history.pushState({ view: 'mine' }, '', '?view=mine');
-  if (!mine.items.length) $('#minelist').innerHTML = '<p class="hint">Loading your shoes…</p>';
+  if (!mine.items.length) $('#minelist').innerHTML = '<p class="hint">Loading your sneakers…</p>';
   await loadMine();
   renderMine();
 }
@@ -686,7 +691,7 @@ function renderMine() {
   const exp = f === 'all' ? 'all' : f;
   const n = rows.length;
   $('#exportbar').innerHTML = n ? `
-    <div class="ex-t"><b>Send to Garage</b>${n} ${f === 'all' ? '' : esc(STATUS_WORD[f]).toLowerCase() + ' '}shoe${n === 1 ? '' : 's'} with size, cost, every platform’s price, payouts after fees and the best place to sell.</div>
+    <div class="ex-t"><b>Export this list</b>${n} ${f === 'all' ? '' : esc(STATUS_WORD[f]).toLowerCase() + ' '}sneaker${n === 1 ? '' : 's'} with size, cost and prices, as a file. The sync button on your stash already pulls in the ones you own. This is only for a copy to keep.</div>
     <button type="button" id="excopy" data-exp="${exp}">COPY</button>
     <button type="button" id="exshare" data-exp="${exp}">SAVE FILE</button>
     <a class="ghost" href="/api/export?status=${exp}" target="_blank" rel="noopener">raw link</a>` : '';
@@ -707,7 +712,7 @@ function renderMine() {
       </div>
       ${statusBar(m.sku, m.status)}
     </div>`;
-  }).join('') : `<p class="hint">${mine.items.length ? 'Nothing tagged that way yet.' : 'Your Stockroom is empty. Every shoe you scan or search lands here.'}</p>`;
+  }).join('') : `<p class="hint">${mine.items.length ? 'Nothing tagged that way yet.' : 'Nothing here yet. Every sneaker you scan or search lands here.'}</p>`;
 }
 // ---------- Press and hold a Stockroom row: status, order, remove ----------
 // Order: a row you move gets a `rank`; rows without one sort by when you last looked. Newest/highest first.
@@ -749,7 +754,7 @@ function openRowSheet(sku, tile) {
       <button type="button" data-row="${tile ? 'fdown' : 'down'}">${tile ? 'Later' : 'Down'}</button>
     </div>
     ${tile ? '<div class="ps-t">Selling and Hunting show on the home feed. Own and Looked don’t.</div>' : ''}
-    ${inList ? '<button type="button" data-row="remove">Remove from Stockroom</button>' : '<div class="ps-t">Not in your Stockroom yet. Pick one to add it.</div>'}
+    ${inList ? '<button type="button" data-row="remove">Remove from my sneakers</button>' : '<div class="ps-t">Not in your sneakers yet. Pick one to add it.</div>'}
     <button type="button" data-row="cancel" class="ps-x">Cancel</button>
   </div>`;
   document.body.appendChild(el);
@@ -829,8 +834,8 @@ async function doExport(exp, how) {
   let text;
   try { text = await exportJson(exp); } catch { toast('Export failed. Try again.'); return; }
   const n = JSON.parse(text).count;
-  const name = `sole-index-${exp}-${new Date().toISOString().slice(0, 10)}.json`;
-  if (how === 'copy') { toast((await copyText(text)) ? `Copied ${n} shoe${n === 1 ? '' : 's'}. Paste into Garage.` : 'Copy blocked here. Use Save file.'); return; }
+  const name = `garage-sneakers-${exp}-${new Date().toISOString().slice(0, 10)}.json`;
+  if (how === 'copy') { toast((await copyText(text)) ? `Copied ${n} sneaker${n === 1 ? '' : 's'}.` : 'Copy blocked here. Use Save file.'); return; }
   const file = new File([text], name, { type: 'application/json' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
@@ -842,7 +847,13 @@ async function doExport(exp, how) {
 const fieldTimers = {};
 
 // ---------- Wiring ----------
-$('#search').addEventListener('submit', (e) => { e.preventDefault(); $('#q').blur(); lookup($('#q').value); });
+$('#search').addEventListener('submit', (e) => {
+  e.preventDefault(); $('#q').blur();
+  // A photo stays with the search while the words still describe it (fixing "high" to "mid"). A different thing drops it.
+  const ph = window.checkPhoto, w = (t) => String(t || '').toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2);
+  if (ph && !w($('#q').value).some((x) => w(ph.looksLike).includes(x))) window.checkPhoto = null;
+  lookup($('#q').value);
+});
 $('#scan').addEventListener('click', startScan);
 $('#scan').addEventListener('pointerdown', () => { getDetector().catch(() => {}); }, { once: true });
 $('#scancancel').addEventListener('click', closeScan);
@@ -857,9 +868,11 @@ $('#q').addEventListener('blur', () => $('#q').setAttribute('inputmode', 'search
 const goHome = () => {
   $('#result').hidden = true; $('#error').hidden = true; $('#mineview').hidden = true; $('#searchview').hidden = true; $('#homeview').hidden = false; $('#q').value = '';
   state.fromFound = false;
+  window.checkPhoto = null;
   selectTabs('main');
   loadTracked();
 };
+$('#allmine').addEventListener('click', () => showMine());
 $('#home').addEventListener('click', () => { history.pushState({}, '', '/'); goHome(); });
 
 document.addEventListener('click', (e) => {

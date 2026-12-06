@@ -8,7 +8,9 @@
       page uses. A photo is searched by what the photo match read off it; a barcode by its number.
    A search that is clearly a shoe keeps its matches as they are and gets one button that pulls eBay in.
    3. Five sites side by side, at the top of the results: what it sold for on eBay and Mercari, and what it is
-      listed for on Depop, OfferUp and Facebook (those two near home). One button, Garage's /api/market. */
+      listed for on Depop, OfferUp and Facebook (those two near home). One button, Garage's /api/market.
+   4. On top of all of it: what the thing is (with the photo, when it came from one) and ADD TO STASH. One tap hands
+      Garage the name, the photo and these exact prices, so the item opens in the stash with the same numbers. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -125,6 +127,38 @@
     drawMk();
   }
 
+  // 4. What it is, and the way into the stash.
+  const framed = window.parent !== window;
+  const nameOf = q => { const e = $("#ebx"), d = e && e.dataset.ebq === q ? e._d : null; return (/^\d{8,14}$/.test(q) ? (d && d.name) || "" : [q, ...stateOf(q).extra].join(" ")).trim(); };
+  function drawHead() {
+    const box = $("#ebh"); if (!box) return;
+    const q = box.dataset.ebq, e = $("#ebx"), d = e && e.dataset.ebq === q ? e._d : null, name = nameOf(q), ph = window.checkPhoto;
+    const thumb = ph && /^data:image\//.test(ph.thumb || "") ? ph.thumb : "";
+    const html = name ? `${box.parentNode === $("main") ? '<button type="button" class="back" data-home>← Home</button>' : ""}${thumb ? `<img src="${thumb}" alt="Your photo">` : ""}
+      <div class="ebh-what"><span class="ebx-k">${thumb ? "Looks like" : /^\d{8,14}$/.test(q) ? "That barcode is" : "Price check"}</span><b>${esc(name)}</b></div>
+      ${framed && d && d.total > 0 ? `<button type="button" class="ebh-add" data-stash${box._sent ? " disabled" : ""}>${box._sent ? "Adding…" : "+ Add to stash"}</button>` : ""}` : "";
+    if (box._html !== html) { box.innerHTML = html; box._html = html; }
+    box.hidden = !html;
+  }
+  function headSection(q) {
+    const box = document.createElement("section");
+    box.id = "ebh"; box.className = "ebh"; box.dataset.ebq = q; box.hidden = true;
+    return box;
+  }
+  function stash(box) {
+    const q = box.dataset.ebq, e = $("#ebx"), d = e && e.dataset.ebq === q ? e._d : null, st = stateOf(q), ph = window.checkPhoto;
+    if (!d || !framed || box._sent) return;
+    box._sent = true; drawHead();
+    setTimeout(() => { box._sent = false; drawHead(); }, 4000); // Garage takes it from here; if it didn't, the button comes back
+    window.parent.postMessage({ garage: "stash", name: nameOf(q), q: [/^\d{8,14}$/.test(q) ? d.name || q : q, ...st.extra].join(" ").trim(), prices: d,
+      picked: st.cat ? st.picked : {}, labels: st.cat ? st.labels : {}, tab: st.tab, photo: ph && ph.file ? ph.file : null }, location.origin);
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("#ebh [data-stash]");
+    if (b) return stash(b.closest("#ebh"));
+    if (e.target.closest && e.target.closest("#ebh [data-home]")) { const h = $("#home"); if (h) h.click(); }
+  });
+
   function draw(sec, q, st, d) {
     const groups = GROUPS.filter(([g]) => d.groups && d.groups[g]);
     if (!groups.some(([g]) => g === st.tab)) st.tab = (groups.find(([g]) => g === "used") || groups[0] || [""])[0];
@@ -136,7 +170,7 @@
     const qs = (d.questions || []).filter(qu => !((d.variants || []).length && qu.aspect === "Model"));
     sec.innerHTML = `
       <h2 class="label">On eBay now <span class="mono">${count(d.total)} listed${d.cat && d.cat.name ? " · " + esc(d.cat.name) : ""}</span></h2>
-      ${d.barcode && d.name ? `<div class="ebx-row"><span class="ebx-k">That barcode is</span><b class="ebx-name">${esc(d.name)}</b><button type="button" class="ebx-chip" data-name="${esc(d.name)}">See every listing</button></div>` : ""}
+      ${d.barcode && d.name ? `<div class="ebx-row"><button type="button" class="ebx-chip" data-name="${esc(d.name)}">See every listing for it</button></div>` : ""}
       ${narrowed ? `<div class="ebx-row"><span class="ebx-k">Narrowed to</span>${st.extra.map((w, i) => `<button type="button" class="ebx-chip on" data-drop="${i}" aria-label="Clear ${esc(w)}">${esc(w)} <i>×</i></button>`).join("")}${answered.map(a => `<button type="button" class="ebx-chip on" data-clear="${esc(a)}" aria-label="Clear ${esc(a)}">${esc(st.labels[a] || a)} <i>×</i></button>`).join("")}</div>` : ""}
       ${(d.variants || []).length && st.extra.length < 3 ? `<div class="ebx-row"><span class="ebx-k">Which one?</span>${d.variants.map((v, i) => `<button type="button" class="ebx-chip" data-v="${i}">${esc(last + v.v)}</button>`).join("")}</div>` : ""}
       ${qs.map(qu => `<div class="ebx-row"><span class="ebx-k">${esc(qu.aspect)}?</span>${qu.options.map((o, i) => `<button type="button" class="ebx-chip" data-a="${esc(qu.aspect)}" data-i="${i}">${esc(o.v)} <small>${count(o.n)}</small></button>`).join("")}</div>`).join("")}
@@ -152,6 +186,7 @@
       ${cats.length > 1 && !narrowed ? `<div class="ebx-row ebx-cats"><span class="ebx-k">Wrong kind of thing? Look in</span>${cats.map(c => `<button type="button" class="ebx-chip" data-cat="${esc(c.id)}" aria-pressed="${d.cat && c.id === d.cat.id}">${esc(c.name)}</button>`).join("")}</div>` : ""}`;
     sec._d = d;
     drawMk(); // a "Which one?" answer changes what's compared; a barcode now has a name
+    drawHead();
   }
 
   async function load(sec, q) {
@@ -164,7 +199,8 @@
       if (d.cat && d.cat.id) st.cat = d.cat.id;
       draw(sec, q, st, d);
       // Under a "no shoe found" line: once eBay has it, that line's advice (style code, box label) no longer fits.
-      const err = $("#error"), up = sec.previousElementSibling, above = up && up.id === "mkx" ? up.previousElementSibling : up; // the compare sits between the two
+      const err = $("#error"); let above = sec.previousElementSibling;
+      while (above && (above.id === "mkx" || above.id === "ebh")) above = above.previousElementSibling; // the compare and the head sit between the two
       if (err && sec.parentNode === err.parentNode && above === err) err.classList.toggle("ebx-has", d.total > 0);
     } catch (e) {
       if (mine !== turn || !sec.isConnected) return;
@@ -247,13 +283,13 @@
 
   function dress() {
     const now = reading(), loose = $("main > #ebx"), looseMk = $("main > #mkx");
-    if (loose && !(now && now.under && loose.dataset.ebq === now.q)) { loose.remove(); if (looseMk) looseMk.remove(); const err = $("#error"); if (err) err.classList.remove("ebx-has"); }
+    if (loose && !(now && now.under && loose.dataset.ebq === now.q)) { loose.remove(); if (looseMk) looseMk.remove(); const h = $("main > #ebh"); if (h) h.remove(); const err = $("#error"); if (err) err.classList.remove("ebx-has"); }
     if (!now || !now.q) return;
     // 3. The compare goes on top of whatever the search found; eBay's listings go under it.
-    if (now.under) { if (!$("main > #ebx")) { now.under.after(mkSection(now.q), section(now.q, true)); drawMk(); } return; }
+    if (now.under) { if (!$("main > #ebx")) { now.under.after(headSection(now.q), mkSection(now.q), section(now.q, true)); drawMk(); drawHead(); } return; }
     const { box, label, grid } = now;
     if ($("#ebx", box)) return;
-    label.before(mkSection(now.q));
+    label.before(headSection(now.q), mkSection(now.q));
     // 1. Strays: a match has to share at least half of the typed words (one of one, one of two, two of three...).
     const { kept, cut } = prune(grid, now.q, now.hide);
     const shown = now.hide ? kept : kept + cut;
@@ -263,7 +299,7 @@
     if (shown === 0) { label.hidden = true; grid.hidden = true; if (more) more.hidden = true; }
     if (auto && hint) hint.hidden = true; // "add the year, the color, GS" is advice for a shoe
     (more && !more.hidden ? more : grid).after(section(now.q, auto));
-    drawMk();
+    drawMk(); drawHead();
   }
 
   const start = () => {

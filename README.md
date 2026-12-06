@@ -29,21 +29,22 @@ A Claude session refreshes the Heat tab and item prices every Monday.
 
 The artifact can't call other sites, so the page can't pull from Sole Index itself. A Claude session can: read `https://sole-index-app.netlify.app/api/export?status=own` and write the items with the same matching rules.
 
-## CHECK tab (Sole Index, inside Garage)
+## CHECK tab (price check for anything)
 
-Garage and Sole Index are becoming one app. Stage 1 is live: Sole Index's price check (scan, name search, sizes, PRICE / NET, Flip or Flop, the Selling / Own / Hunting / Looked lists) is a tab in Garage, in Garage's colors, behind Garage's login.
+CHECK started as Sole Index, a sneaker app, and is now Garage's price check for anything: type it, scan it or snap it, see what it goes for, add it to the stash in one tap. The sneaker tools (per-size prices, PRICE / NET, the Selling / Own / Hunting / Looked lists) are still there and show up when a sneaker is on screen.
 
 | Path | What it is |
 |---|---|
-| `check/app.js`, `agg.js`, `fees.js`, `crop.js`, `styles.css`, `index.html` | Sole Index's screens, copied as they are from the `sole-index` repo by `scripts/sync-check.mjs`. Don't edit these here. |
-| `check/theme.css`, `check/embed.js`, `check/install.js` | Garage's own pieces: the asphalt / black / red / volt palette, the login and address handling, and a stand-in for Sole Index's install button. |
+| `check/app.js`, `agg.js`, `fees.js`, `crop.js`, `styles.css`, `index.html` | The screens. They came from the `sole-index` repo and have lived here since Dec 5, 2026: edit them here. |
+| `check/theme.css`, `check/embed.js`, `check/install.js` | Garage's palette (asphalt / black / red / volt), the login and address handling, and what changed when a sneaker app became one tab: PRICE / NET / OWN only show with a sneaker or the sneaker list on screen. |
 | `check/ebay.js` | Search for anything that isn't a shoe: typed, from a photo, or from a barcode. Drops stray matches, then shows eBay's live listings with questions to narrow it down (`/api/prices`). |
 | `check/ebay.js` (part 3) | COMPARE 5 SITES: sold prices on eBay and Mercari, asking prices on Depop, OfferUp and Facebook, side by side (`/api/market`). |
-| `netlify/functions/check.mjs` | Carries the screens' requests (`/api/tracked`, `/api/search`, `/api/lookup`, `/api/mine`, `/api/export`, `/api/photo`, `/api/log`) to Sole Index's price engine, after checking Garage's key. |
-| `app/index.html` | The tab, the frame that holds it, and "Open in price check" on a shoe (`openCheck`). |
+| `check/ebay.js` (part 4) | What it is (with the snapped photo) and **ADD TO STASH**. The frame posts the name, the photo and the eBay numbers on screen to Garage (`{ garage: "stash" }`). |
+| `netlify/functions/check.mjs` | Carries the screens' requests (`/api/tracked`, `/api/search`, `/api/lookup`, `/api/mine`, `/api/export`, `/api/photo`, `/api/log`) to the price engine in the `sole-index` repo, after checking Garage's key. |
+| `app/index.html` | The tab, the frame that holds it, "Open in price check" on a shoe (`openCheck`), and the other end of ADD TO STASH: it runs the normal Add with the photo and name filled in, and the item opens with the same eBay numbers (`liveFrom`). |
 
-- App only, and Kris only for now: the shoe list behind it is his.
-- To bring Sole Index changes across: `node scripts/sync-check.mjs <path to sole-index checkout>`, then `node scripts/build-app.mjs`.
+- App only, and Kris only for now: the sneaker list behind it is his.
+- One lookup everywhere: CHECK and an item's Live prices both ask `/api/prices` the same way (`wide`), so the same words give the same numbers.
 
 **Still to come:** one stash (Sole Index's lists move into Garage's, and the sync and import between them goes away), then the price engine itself moves into this site, then Sole Index's own site is retired and locked.
 

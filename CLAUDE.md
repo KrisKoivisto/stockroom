@@ -4,6 +4,7 @@
 - Fewer words, more to look at. Bullets, images, charts and graphics beat paragraphs, in replies and in anything built for him. (Nov 25, 2026)
 - Kris flips sneakers and electronics. Design for that: modern, dark, bold, streetwear. Nothing cozy or crafty. (Nov 25, 2026)
 - Garage and Sole Index are becoming one app: Garage. Kris said "Yes. Combine." on Dec 5, 2026. One look for all of it: asphalt, black, bright red and volt, with the original boxes icon (Kris, Dec 5, 2026: red is the original Garage color, volt is his add). Red is for things you act on and for losses; volt is for go, sold and money in. Posted is green (Kris, Dec 5, 2026). Sole Index's price check lives in Garage as the CHECK tab. Its old address is locked and only shows a "moved to Garage" page; the paper + red look is retired. (Kris said "lock", Dec 5, 2026) (Replaces the Dec 1 "siblings, not twins" rule.)
+- Garage is for selling anything, not only sneakers. Every screen has to make sense to someone selling kids' toys. Sneaker tools (sizes, PRICE / NET / OWN, the watchlist, StockX and GOAT) only show when a sneaker is on screen. One photo, one lookup, one set of prices: CHECK hands a result straight to the stash. (Kris, Dec 6, 2026: "Imagine a housewife taking that path while she's trying to sell kids toys.")
 - Every link is a clickable hyperlink with a name, never a bare URL.
 - Don't ask Kris to do things unless there's truly no other way. No Terminal, no git.
 - Triple check and search the web before saying something works.

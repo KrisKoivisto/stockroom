@@ -192,9 +192,11 @@ input[type=range]{width:100%;accent-color:var(--act)}
 .ring{--p:0;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-m);font-weight:700;font-size:.82rem;
   background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--act) calc(var(--p)*1%),var(--line) 0)}
 .sec.flat{padding:14px 14px 8px}
-/* CHECK tab: Sole Index's price check in a frame that fills the rest of the screen. The frame brings its own gutters. */
+/* CHECK tab: the price check in a frame that fills the rest of the screen. The frame brings its own gutters.
+   It stays invisible until its page has loaded: an empty frame paints white, which flashed on every first open. */
 #v-check{margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)))}
-#check-frame{display:block;width:100%;border:0;background:var(--bg);height:calc(100dvh - var(--check-top,150px) - env(safe-area-inset-bottom,0px));min-height:320px}
+#check-frame{display:block;width:100%;border:0;background:var(--bg);height:calc(100dvh - var(--check-top,150px) - env(safe-area-inset-bottom,0px));min-height:320px;color-scheme:dark}
+#check-frame:not(.in){visibility:hidden}
 body.checking{padding-bottom:0}
 @media (max-width:719px){body.checking .brand{display:none}body.checking .top .wrap{padding-block:8px 6px}body.checking #getapp-btn{display:none}}
 /* Five tabs on a phone: the captions under the names don't fit, so the names stand alone. */
@@ -442,7 +444,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
   <h1 class="brand"><span class="kicker">/// Snap it. Price it. Flip it.</span><span class="word"><b>Garage</b></span></h1>
   <nav id="nav" aria-label="Sections">
     <a href="#shelf" data-v="shelf"><b>Stash</b><small>what you're flipping</small></a>
-    <a href="#check" data-v="check" id="nav-check" class="owner-only" hidden><b>Check</b><small>flip or flop</small></a>
+    <a href="#check" data-v="check" id="nav-check" class="owner-only" hidden><b>Check</b><small>what it goes for</small></a>
     <a href="#add" data-v="add"><b>Add</b><small>snap it · type it</small></a>
     <a href="#trends" data-v="trends"><b>Heat</b><small>heat · bricks</small></a>
     <a href="#sites" data-v="sites"><b>Sites</b><small>accounts · fees</small></a>
@@ -472,13 +474,13 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
     <label class="drop" for="pick">
       <svg class="ic" width="40" height="40"><use href="#i-cam"/></svg>
       <strong>Add photos</strong>
-      <span class="muted small">Optional. Box label, soles, ports, every flaw.</span>
+      <span class="muted small">Optional. Front, back, labels, every flaw.</span>
     </label>
     <input id="pick" type="file" accept="image/*" multiple hidden>
     <div id="picked" class="thumbs"></div>
     <div class="grid">
       <label class="f" style="grid-column:1/-1"><span class="fl">Extra details (optional)</span>
-        <textarea id="add-notes" class="in" placeholder="OG box, worn twice. Or: works, no charger."></textarea></label>
+        <textarea id="add-notes" class="in" placeholder="Works, missing one piece. Or: worn twice, has the box."></textarea></label>
       <label class="f"><span class="fl">You paid</span>
         <input id="add-cost" class="in" inputmode="decimal" placeholder="$0"></label>
     </div>
@@ -488,30 +490,30 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
       <button id="add-stop" class="btn" hidden>Stop</button>
     </div>
     <div id="add-status" class="note info" hidden></div>
-    <a class="note info owner-only" href="#import" style="text-decoration:none;color:var(--ink)"><svg class="ic" width="18" height="18"><use href="#i-shoe"/></svg><span class="grow"><strong>Shoes already in Sole Index?</strong> Bring them in with prices, no typing.</span><svg class="ic" width="16" height="16"><use href="#i-chev"/></svg></a>
+    <a class="note info owner-only" href="#import" style="text-decoration:none;color:var(--ink)"><svg class="ic" width="18" height="18"><use href="#i-shoe"/></svg><span class="grow"><strong>Sneakers on your CHECK list?</strong> Bring them in with prices, no typing.</span><svg class="ic" width="16" height="16"><use href="#i-chev"/></svg></a>
   </section>
 
   <section id="v-import" class="stack" hidden>
     <div class="row"><a class="btn sm" href="#shelf"><svg class="ic" width="16" height="16"><use href="#i-back"/></svg>Stash</a></div>
-    <h2>Import from Sole Index</h2>
+    <h2>Bring in your sneakers</h2>
     <div class="how">
-      <div><span><svg class="ic" width="24" height="24"><use href="#i-box"/></svg></span>Open MINE</div>
+      <div><span><svg class="ic" width="24" height="24"><use href="#i-box"/></svg></span>CHECK, then OWN</div>
       <div><span><svg class="ic" width="24" height="24"><use href="#i-copy"/></svg></span>Tap COPY</div>
       <div><span><svg class="ic" width="24" height="24"><use href="#i-in"/></svg></span>Paste here</div>
     </div>
-    <div class="row"><a class="btn sm" id="imp-open" href="https://sole-index-app.netlify.app/?view=mine" target="_blank" rel="noopener">Open Sole Index<svg class="ic" width="14" height="14"><use href="#i-out"/></svg></a></div>
+    <div class="row"><a class="btn sm" id="imp-open" href="https://sole-index-app.netlify.app/?view=mine" target="_blank" rel="noopener">Open the sneaker list<svg class="ic" width="14" height="14"><use href="#i-out"/></svg></a></div>
     <label class="f"><span class="fl">Paste the export</span>
-      <textarea id="imp-text" class="in" rows="4" placeholder="Tap COPY in Sole Index, then paste here" spellcheck="false" autocomplete="off"></textarea></label>
+      <textarea id="imp-text" class="in" rows="4" placeholder="Tap COPY on the sneaker list, then paste here" spellcheck="false" autocomplete="off"></textarea></label>
     <div class="row">
       <label class="btn sm" for="imp-file"><svg class="ic" width="16" height="16"><use href="#i-in"/></svg>Open a saved file</label>
       <input id="imp-file" type="file" accept=".json,application/json,text/plain" hidden>
-      <span class="fh">From SAVE FILE in Sole Index</span>
+      <span class="fh">From SAVE FILE on the sneaker list</span>
     </div>
     <div id="imp-status" class="note info" hidden></div>
     <div id="imp-preview" class="stack"></div>
   </section>
 
-  <section id="v-check" hidden><iframe id="check-frame" title="Price check: flip or flop" allow="camera; clipboard-write; web-share"></iframe></section>
+  <section id="v-check" hidden><iframe id="check-frame" title="Price check" allow="camera; clipboard-write; web-share"></iframe></section>
   <section id="v-trends" class="stack" hidden></section>
   <section id="v-sites" class="stack" hidden></section>
 </main>
@@ -947,8 +949,8 @@ const searchWords = it => encodeURIComponent(str(it.search) || [it.brand, it.mod
 
 /* ---------- routing ---------- */
 const VIEWS = ["shelf", "add", "check", "trends", "sites", "import"];
-/* CHECK: Sole Index's price check runs in a frame from /check/. App only (inside Claude the page can't load it),
-   and Kris only for now: the shoe list behind it is his own. */
+/* CHECK: the price check runs in a frame from /check/. App only (inside Claude the page can't load it),
+   and Kris only for now: the sneaker list behind it is his own. */
 // "Is this Kris?" takes a moment to come back from the server. The last answer is remembered on the device so the tab
 // is there right away on the next open. The server still checks every request, so the memory only decides what's shown.
 let ownerHint = false; try { ownerHint = !!window.GARAGE_APP && localStorage.getItem("garage_owner") === "1"; } catch { /* private mode */ }
@@ -960,11 +962,40 @@ function sizeCheck() {
 }
 function showCheck() {
   const f = $("#check-frame");
-  if (!f.getAttribute("src")) { f.src = "check/" + (checkQ ? "?q=" + encodeURIComponent(checkQ) : ""); checkQ = null; }
+  if (!f.getAttribute("src")) { f.addEventListener("load", () => f.classList.add("in"), { once: true }); f.src = "check/" + (checkQ ? "?q=" + encodeURIComponent(checkQ) : ""); checkQ = null; }
   else if (checkQ != null) { try { f.contentWindow.postMessage({ garage: "check", q: checkQ }, location.origin); } catch { /* frame still loading: it opens on its home */ } checkQ = null; }
   scrollTo(0, 0); sizeCheck();
 }
 function openCheck(q) { checkQ = str(q); if (location.hash === "#check") showCheck(); else location.hash = "#check"; }
+/* ADD TO STASH on a CHECK result. The frame hands over what it found: the name, the photo that was snapped and the
+   exact eBay numbers on screen. It goes through the same Add as a typed item, so the listing gets written the same way,
+   and the item opens with those numbers: one photo, one lookup, one set of prices. */
+let addSeed = null;
+addEventListener("message", e => {
+  const f = $("#check-frame"), m = e.data;
+  if (e.origin !== location.origin || !f || e.source !== f.contentWindow || !m || m.garage !== "stash") return;
+  const name = str(m.name).trim().slice(0, 120);
+  if (!name) return;
+  if (adding) { toast("Still saving the last one."); return; }
+  S.picked.forEach(p => URL.revokeObjectURL(p.url));
+  S.picked = m.photo instanceof Blob && /^image\//.test(m.photo.type || "image/") ? [{ file: m.photo, url: URL.createObjectURL(m.photo) }] : [];
+  $("#add-name").value = name; $("#add-notes").value = ""; $("#add-cost").value = "";
+  addSeed = { q: str(m.q).trim().slice(0, 120) || name, prices: m.prices && typeof m.prices === "object" ? m.prices : null,
+    picked: m.picked && typeof m.picked === "object" ? m.picked : {}, labels: m.labels && typeof m.labels === "object" ? m.labels : {}, fromPhoto: !!S.picked.length };
+  location.hash = "#add"; renderPicked();
+  addItem(!!S.sample);
+});
+/* eBay's answer, in the shape an item keeps it (it.live). Used by an item's own lookup and by a CHECK hand-over. */
+const LIVE_NAMES = { used: "Used", new: "New", refurb: "Refurb", parts: "For parts" };
+function liveFrom(d, q, picked, labels, asked, auto) {
+  const clean = o => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).slice(0, 12));
+  return { q: str(q).slice(0, 120), cat: d.cat && d.cat.id ? { id: str(d.cat.id), name: str(d.cat.name) } : null, cats: (Array.isArray(d.cats) ? d.cats : []).slice(0, 3), picked: clean(picked), labels: clean(labels), asked,
+    total: num(d.total) || 0, groups: d.groups && typeof d.groups === "object" ? d.groups : {}, listings: d.listings && typeof d.listings === "object" ? d.listings : {}, counts: d.counts && typeof d.counts === "object" ? d.counts : {}, at: str(d.at) || nowISO(), auto: auto || {} };
+}
+// The group that matches an item: new if it's marked new, otherwise used, otherwise whatever eBay has.
+const liveGroupOf = (L, cond) => (/^new/i.test(str(cond)) && L.groups.new ? "new" : ["used", "new", "refurb", "parts"].find(g => L.groups[g])) || "";
+const liveEst = (L, g) => { const st = g && L.groups[g]; return st ? { low: st.low, high: st.high, note: "eBay live, " + LIVE_NAMES[g].toLowerCase() + " asking", at: L.at } : null; };
+const liveComps = (L, g) => (L.listings[g] || []).map(x => ({ low: x.total, high: x.total, note: x.title, src: "ebay-live" }));
 addEventListener("resize", sizeCheck);
 function route() {
   let v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "shelf";
@@ -1008,7 +1039,7 @@ function renderDash() {
   dash.append(h("div", null, pipe, h("div", { class: "dashrow" }, h("div", { class: "legend" },
     parts.map(([label, count, color]) => h("span", null, h("i", { class: "dot", style: "background:" + color }), label, h("b", null, count))),
     !real.length && h("span", { class: "pill" }, "sample numbers")),
-    h("button", { class: "btn sm owner-only", id: "si-sync", type: "button", disabled: SI.busy, title: "Pull your shoes and prices from Sole Index", onclick: syncSI }, ic("sync", 15), SI.busy ? "Syncing…" : "Sole Index"))));
+    h("button", { class: "btn sm owner-only", id: "si-sync", type: "button", disabled: SI.busy, title: "Pull the sneakers you own, with prices, from CHECK", onclick: syncSI }, ic("sync", 15), SI.busy ? "Syncing…" : "Sneakers"))));
 }
 function renderShelf() {
   if (DRAG.on) return; // a card is mid-drag; the drop redraws
@@ -1056,7 +1087,7 @@ function renderShelf() {
       h("h2", null, S.loaded ? "Stash is empty" : "Loading your stash…"),
       S.loaded && h("p", null, "Snap it or type it. Claude writes the listing and prices it."),
       S.loaded && h("a", { class: "btn pri", href: "#add" }, ic("cam", 18), "Add your first item"),
-      S.loaded && h("a", { class: "btn sm owner-only", href: "#import" }, ic("shoe", 16), "Import from Sole Index")));
+      S.loaded && h("a", { class: "btn sm owner-only", href: "#import" }, ic("shoe", 16), "Bring in your sneakers")));
     return;
   }
   if (!rows.length) {
@@ -1310,7 +1341,9 @@ async function addItem(useAI) {
   if (!S.picked.length && !typed) { addStatus("Type what it is, or add a photo."); return; }
   adding = true; $("#add-ai").disabled = $("#add-plain").disabled = true;
   const notes = $("#add-notes").value.trim(), cost = num($("#add-cost").value);
-  const aiNotes = [notes, link ? "The seller pasted this product link. You can't open links, so read the brand and exact model from its text if they are there: " + link.slice(0, 500) : ""].filter(Boolean).join("\n\n");
+  const seed = addSeed; addSeed = null;
+  const aiNotes = [notes, link ? "The seller pasted this product link. You can't open links, so read the brand and exact model from its text if they are there: " + link.slice(0, 500) : "",
+    seed && seed.fromPhoto ? 'A photo match against live listings read this item as: "' + name + '". Treat that as a lead, not a fact: go by the photo.' : ""].filter(Boolean).join("\n\n");
   try {
     addStatus(S.picked.length ? "Getting the photos ready…" : "Saving…");
     const blobs = await Promise.all(S.picked.map(p => shrink(p.file)));
@@ -1318,7 +1351,7 @@ async function addItem(useAI) {
     let aiP = Promise.resolve();
     if (useAI) {
       addCtl = new AbortController(); $("#add-stop").hidden = false;
-      aiP = identify(blobs, aiNotes, addCtl.signal, name).then(r => { ai = fromAI(r); }, e => { aiNote = sampleMsg(e); });
+      aiP = identify(blobs, aiNotes, addCtl.signal, seed && seed.fromPhoto ? "" : name).then(r => { ai = fromAI(r); }, e => { aiNote = sampleMsg(e); });
     }
     const ids = []; let failed = 0;
     if (S.assets) {
@@ -1335,13 +1368,20 @@ async function addItem(useAI) {
       link, photos: ids, cost, price: null, floor: null, comps: [], posts: {}, sold: null, spot: "", notes, createdAt: t, updatedAt: t };
     if (!item.title) item.title = name.slice(0, 80);
     if (!item.search) item.search = name;
+    if (seed && seed.prices && !isKicks(item)) {
+      // From CHECK: keep the search and the numbers that were on screen there.
+      const L = liveFrom(seed.prices, seed.q, seed.picked, seed.labels, (Array.isArray(seed.prices.questions) ? seed.prices.questions : []).slice(0, 8)), g = liveGroupOf(L, item.condition);
+      item.live = L; item.search = L.q;
+      if (liveEst(L, g)) { item.est = liveEst(L, g); item.comps = liveComps(L, g).slice(-40); }
+      if (!item.category && L.cat && L.cat.name) { item.category = L.cat.name; L.auto.category = L.cat.name; }
+    }
     item.status = statusOf(item);
     const ref = S.db.collection("items").doc();
     await ref.set(item);
     S.picked.forEach(p => URL.revokeObjectURL(p.url)); S.picked = []; renderPicked();
     $("#add-name").value = ""; $("#add-notes").value = ""; $("#add-cost").value = ""; addStatus("");
     location.hash = "#shelf";
-    liveAuto = !!window.GARAGE_APP && !isKicks(item) && !!(item.search || item.title);
+    liveAuto = !!window.GARAGE_APP && !isKicks(item) && !item.live && !!(item.search || item.title);
     openItem(ref.id, item);
     const bits = [];
     if (aiNote && aiNote !== "Stopped.") bits.push(aiNote);
@@ -1350,6 +1390,7 @@ async function addItem(useAI) {
   } catch (e) {
     addStatus("That didn't save. Check your connection and try again.");
   } finally {
+    addSeed = null;
     adding = false; addCtl = null; $("#add-stop").hidden = true;
     $("#add-ai").disabled = $("#add-plain").disabled = false;
   }
@@ -1423,15 +1464,18 @@ function section(icon, title, open, ...inner) {
 /* ---------- 10-point inspection ---------- */
 const TESTS = ["Powers on", "Authenticated", "Receipt", "OG box", "All accessories", "Tried on"];
 const PREP = ["Cleaned", "Laces / cables bagged", "Box packed", "Weighed"];
+// What's saved on an item never changes (the words above). What's shown does: a toy has no OG box or laces.
+const PLAIN = { "Powers on": "Works", "OG box": "Original box", "All accessories": "All the pieces", "Laces / cables bagged": "Small parts bagged" };
+const tick = (v, it) => (isKicks(it) ? v : PLAIN[v] || v);
 const insp = () => (cur.inspect && typeof cur.inspect === "object" ? cur.inspect : (cur.inspect = { tests: [], prep: [], noFlaws: false }));
 const INSPECT = [
-  { k: "photos", label: "Photos", ok: () => cur.photos.length >= 3, sum: () => cur.photos.length ? cur.photos.length + " photo" + (cur.photos.length === 1 ? "" : "s") + (cur.photos.length < 3 ? ", add " + (3 - cur.photos.length) + " more" : "") : "Front, back, soles or ports, every flaw" },
-  { k: "model", label: "Exact model", ok: () => !!(str(cur.model) || (str(cur.brand) && str(cur.title).length > 12)), sum: () => [cur.brand, cur.model].filter(Boolean).join(" · ") || "Brand + style code or model number" },
-  { k: "size", label: "Size / specs", ok: () => !!str(cur.size), sum: () => cur.size || "Shoe size, or storage / screen size" },
+  { k: "photos", label: "Photos", ok: () => cur.photos.length >= 3, sum: () => cur.photos.length ? cur.photos.length + " photo" + (cur.photos.length === 1 ? "" : "s") + (cur.photos.length < 3 ? ", add " + (3 - cur.photos.length) + " more" : "") : isKicks(cur) ? "Both sides, soles, tag, box label" : "Front, back, labels, every flaw" },
+  { k: "model", label: "Exact model", ok: () => !!(str(cur.model) || (str(cur.brand) && str(cur.title).length > 12)), sum: () => [cur.brand, cur.model].filter(Boolean).join(" · ") || (isKicks(cur) ? "Brand + style code" : "Brand + model or item number") },
+  { k: "size", label: "Size / specs", ok: () => !!str(cur.size), sum: () => cur.size || (isKicks(cur) ? "Shoe size" : "Size, storage or what's in the set") },
   { k: "condition", label: "Condition", ok: () => !!cur.condition, sum: () => cur.condition || "Grade it" },
   { k: "flaws", label: "Flaws called out", ok: () => cur.flaws.length > 0 || !!insp().noFlaws, sum: () => cur.flaws.length ? cur.flaws.length + " listed" : insp().noFlaws ? "None, checked" : "List every flaw, or confirm none" },
-  { k: "tests", label: "Tested / legit", ok: () => (insp().tests || []).length > 0, sum: () => (insp().tests || []).join(", ") || "Powers on, authenticated, receipt, box" },
-  { k: "prep", label: "Cleaned & packed", ok: () => (insp().prep || []).includes("Cleaned"), sum: () => (insp().prep || []).join(", ") || "Clean it, have the box ready" },
+  { k: "tests", label: "Tested / legit", ok: () => (insp().tests || []).length > 0, sum: () => (insp().tests || []).map(v => tick(v, cur)).join(", ") || (isKicks(cur) ? "Authenticated, receipt, box" : "Works, all the pieces, receipt, box") },
+  { k: "prep", label: "Cleaned & packed", ok: () => (insp().prep || []).includes("Cleaned"), sum: () => (insp().prep || []).map(v => tick(v, cur)).join(", ") || "Clean it, have the box ready" },
   { k: "title", label: "Title", ok: () => str(cur.title).length >= 15, sum: () => cur.title ? str(cur.title).length + "/80" : "What buyers search for" },
   { k: "description", label: "Description", ok: () => str(cur.description).length >= 40, sum: () => cur.description ? "Written" : "2 to 4 plain sentences" },
   { k: "price", label: "Price", ok: () => !!cur.price, sum: () => cur.price ? money(cur.price) + (cur.floor ? " · low " + money(cur.floor) : "") : "Set your asking price" },
@@ -1607,13 +1651,13 @@ function renderSheet() {
   let openKey = null;
   const editors = {
     photos: () => h("div", { class: "stack" },
-      h("p", { class: "fh" }, "3 or more. Sneakers: both sides, soles, tag, box label. Tech: screen on, ports, serial sticker."),
+      h("p", { class: "fh" }, isKicks(cur) ? "3 or more. Both sides, soles, tag, box label." : ["tech", "mobile", "games"].includes(kindOf(cur)) ? "3 or more. Front, back, screen on, ports, serial sticker." : "3 or more. Front, back, labels or tags, any flaw up close."),
       h("div", { class: "row" },
         S.assets && h("label", { class: "btn sm pri", for: "it-more" }, ic("cam", 16), "Add photos"),
         S.downloads && cur.photos.length ? h("button", { class: "btn sm", type: "button", onclick: savePhotos }, ic("save", 16), "Save to phone") : null,
         S.sample ? confirmBtn("Claude: write it all", "Replace the listing?", refine, "btn sm", "spark") : null)),
     model: () => {
-      const box = h("div", { class: "stack" }, h("div", { class: "grid" }, fld("Brand", "brand"), fld("Style code / model", "model", { ph: "DZ5485-612" })),
+      const box = h("div", { class: "stack" }, h("div", { class: "grid" }, fld("Brand", "brand"), fld(isKicks(cur) ? "Style code" : "Model or item number", "model", { ph: isKicks(cur) ? "DZ5485-612" : "Quest 2, 75192, RK2516K" })),
         fld("Product link (StockX, Amazon…)", "link", { ph: "Paste a link" }));
       const pin = pinBlock(); if (pin) box.append(pin);
       return box;
@@ -1652,7 +1696,7 @@ function renderSheet() {
       return h("button", { class: "chip", type: "button", "aria-pressed": String(on), onclick: () => {
         const cur2 = new Set(insp()[key] || []); on ? cur2.delete(x) : cur2.add(x);
         insp()[key] = [...cur2]; queueSave({ inspect: insp() }); draw(); paint();
-      } }, x);
+      } }, tick(x, cur));
     }));
     draw(); return c;
   }
@@ -1722,11 +1766,10 @@ function renderSheet() {
      The app only: inside Claude the page can't reach eBay. Shoes get their numbers from Sole Index instead. */
   const liveSec = h("section", { class: "sec flat", id: "it-live" });
   const liveOn = !!window.GARAGE_APP && !kicks;
-  const LIVE = { used: "Used", new: "New", refurb: "Refurb", parts: "For parts" };
-  let liveBusy = false, liveErr = "", liveTab = "";
+  const LIVE = LIVE_NAMES;
+  let liveBusy = false, liveErr = "", liveTab = "", liveAll = false;
   const liveWords = () => str(cur.live && cur.live.q) || str(cur.search) || [cur.brand, cur.model].filter(Boolean).join(" ") || str(cur.title);
-  // The group that matches this item: new if it's marked new, otherwise used, otherwise whatever eBay has.
-  const liveGroup = L => (isNewCond(cur.condition) && L.groups.new ? "new" : ["used", "new", "refurb", "parts"].find(g => L.groups[g])) || "";
+  const liveGroup = L => liveGroupOf(L, cur.condition);
   async function liveLookup(change = {}) {
     if (liveBusy || !cur) return;
     const prev = cur.live || {}, id = curId;
@@ -1739,19 +1782,19 @@ function renderSheet() {
     try {
       let k = ""; try { k = localStorage.getItem("garage_key") || ""; } catch { /* private mode */ }
       const r = await fetch("/api/prices", { method: "POST", headers: { "content-type": "application/json", "x-garage-key": k },
-        body: JSON.stringify({ q, cat: change.cat || (fresh ? "" : str(prev.cat && prev.cat.id)), picked }) });
+        body: JSON.stringify({ q, cat: change.cat || (fresh ? "" : str(prev.cat && prev.cat.id)), picked, wide: true }) }); // wide: the same ask CHECK makes, so both show the same numbers
       const d = await r.json().catch(() => ({}));
       if (curId !== id) return;
       if (!r.ok) throw new Error(str(d.error) || "eBay couldn't be reached. Try again.");
       // Every question seen so far stays, so an answer can be changed later.
       const asked = fresh ? [] : (prev.asked || []).filter(a => picked[a.aspect]);
       for (const qn of d.questions || []) if (!asked.some(a => a.aspect === qn.aspect)) asked.push(qn);
-      const L = { q, cat: d.cat || null, cats: (Array.isArray(d.cats) ? d.cats : []).slice(0, 3), picked, labels, asked, total: num(d.total) || 0, groups: d.groups || {}, listings: d.listings || {}, counts: d.counts || {}, at: str(d.at) || nowISO(), auto: prev.auto || {} };
+      const L = liveFrom(d, q, picked, labels, asked, prev.auto);
       const patch = { live: L };
-      const g = liveGroup(L), st = g && L.groups[g];
-      if (st) {
-        patch.est = { low: st.low, high: st.high, note: "eBay live, " + LIVE[g].toLowerCase() + " asking", at: L.at };
-        patch.comps = [...cur.comps.filter(c => c && c.src !== "ebay-live"), ...(L.listings[g] || []).map(x => ({ low: x.total, high: x.total, note: x.title, src: "ebay-live" }))].slice(-40);
+      const g = liveGroup(L);
+      if (liveEst(L, g)) {
+        patch.est = liveEst(L, g);
+        patch.comps = [...cur.comps.filter(c => c && c.src !== "ebay-live"), ...liveComps(L, g)].slice(-40);
       }
       // Fill blanks from the answers. Anything typed by hand stays; only Garage's own earlier fill gets replaced.
       const mine = (key, val) => { if (val && (!str(cur[key]) || str(cur[key]) === str(L.auto[key]))) { patch[key] = val; L.auto[key] = val; } };
@@ -1762,7 +1805,7 @@ function renderSheet() {
       }
       mine("size", spec);
       if (L.cat && L.cat.name) mine("category", L.cat.name);
-      liveTab = "";
+      liveTab = ""; liveAll = false;
       Object.assign(cur, patch); queueSave(patch);
       if (openKey && ["model", "size", "title", "price"].includes(openKey)) toggle(openKey, true);
       paint();
@@ -1806,12 +1849,13 @@ function renderSheet() {
     const st = L.groups[tab];
     if (!cur.price && st) kids.push(h("div", { class: "row" }, h("button", { class: "chip", type: "button", onclick: () => { set("price", Math.round(st.mid)); if (openKey === "price") toggle("price", true); paint(); drawLive(); } },
       "Use " + money(Math.round(st.mid)), h("span", { class: "cnt" }, "middle of " + LIVE[tab].toLowerCase() + " listings"))));
-    const rows = L.listings[tab] || [];
+    const every = L.listings[tab] || [], rows = liveAll ? every : every.slice(0, 5);
     if (rows.length) kids.push(h("div", { class: "f" }, h("span", { class: "fl" }, LIVE[tab] + " right now, cheapest to dearest"),
       h("div", null, rows.map(x => h("a", { class: "lv", href: httpsOnly(x.url) || "https://www.ebay.com/", target: "_blank", rel: "noopener" },
         httpsOnly(x.img) ? h("img", { src: httpsOnly(x.img), alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : h("span", { class: "noimg" }),
         h("span", { class: "t" }, h("span", null, x.title), h("small", null, [x.cond, x.ship ? "incl. " + money(x.ship) + " shipping" : "free shipping"].filter(Boolean).join(" · "))),
-        h("span", { class: "p" }, money(x.total)))))));
+        h("span", { class: "p" }, money(x.total)))),
+        every.length > rows.length ? h("button", { class: "btn sm", type: "button", style: "margin-top:8px", onclick: () => { liveAll = true; drawLive(); } }, "Show all " + every.length) : null)));
     const t = new Date(L.at), when = isNaN(t) ? "" : day(L.at) + ", " + t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
     const words = encodeURIComponent([L.labels && L.labels.Model, ...Object.entries(L.labels || {}).filter(([a]) => a !== "Model").map(([, v]) => v)].filter(Boolean).join(" ") || L.q);
     kids.push(h("p", { class: "small muted" }, Number(L.total).toLocaleString("en-US") + " Buy It Now listings" + (L.cat && L.cat.name ? " in " + L.cat.name : "") + (when ? ". Checked " + when : "") +
@@ -2165,7 +2209,7 @@ function priceBlock() {
     if (cur.floor) gauge.append(h("div", { class: "g-floor", style: "left:" + lab(cur.floor) }, h("span", null, "low " + money(cur.floor))));
     if (cur.price) gauge.append(h("div", { class: "g-ask", style: "left:" + lab(cur.price) }, h("span", null, money(cur.price))));
     gauge.setAttribute("aria-label", [cur.price && "Asking " + money(cur.price), est && "range " + money(est.low) + " to " + money(est.high)].filter(Boolean).join(", "));
-    if (est) gl.append(h("span", null, h("i", { class: "dot", style: "background:var(--ink);border-radius:0;width:16px;height:6px" }), /sole index/i.test(str(est.note)) ? "Sole Index" : /ebay live/i.test(str(est.note)) ? "eBay live" : "Claude's guess", h("b", null, money(est.low) + "–" + money(est.high))));
+    if (est) gl.append(h("span", null, h("i", { class: "dot", style: "background:var(--ink);border-radius:0;width:16px;height:6px" }), /sole index/i.test(str(est.note)) ? "Sneaker market" : /ebay live/i.test(str(est.note)) ? "eBay live" : "Claude's guess", h("b", null, money(est.low) + "–" + money(est.high))));
     if (cur.comps.length) gl.append(h("span", null, h("i", { class: "dot", style: "background:var(--s1)" }), "Prices seen", h("b", null, cur.comps.length)));
   };
   drawGauge();
@@ -2173,11 +2217,16 @@ function priceBlock() {
     fld("Asking", "price", { money: true, ph: "$0", after: () => { drawGauge(); meta && meta(); } }),
     fld("Lowest", "floor", { money: true, ph: "$0", after: drawGauge }),
     fld("You paid", "cost", { money: true, ph: "$0" })), gauge, gl);
-  if (cur.suggest && cur.suggest.price && cur.price !== cur.suggest.price) wrap.append(h("div", { class: "row" },
-    h("span", { class: "sticker big" }, money(cur.suggest.price)),
-    h("span", { class: "grow small" }, h("strong", null, "Suggested"), h("span", { class: "muted", style: "display:block" }, (cur.suggest.floor ? "Take " + money(cur.suggest.floor) + "+. " : "") + (cur.suggest.note || ""))),
+  // One number to start from. Live eBay listings beat a guess: when they're in, the middle of them is the number,
+  // and Claude's guess steps aside (it used to sit here as "Suggested" next to a different live number).
+  const Lp = cur.live && cur.live.groups ? cur.live : null, gp = Lp ? liveGroupOf(Lp, cur.condition) : "", mid = gp && Lp.groups[gp] ? Math.round(Lp.groups[gp].mid) : 0;
+  const sug = mid ? { price: mid, floor: null, head: "Middle on eBay", sub: LIVE_NAMES[gp] + ", " + Number(Lp.counts[gp] || Lp.groups[gp].n).toLocaleString("en-US") + " listed. Asking prices, not sold." }
+    : cur.suggest && cur.suggest.price ? { price: cur.suggest.price, floor: cur.suggest.floor, head: "Claude's guess", sub: (cur.suggest.floor ? "Take " + money(cur.suggest.floor) + "+. " : "") + (cur.suggest.note || "Not from live listings.") } : null;
+  if (sug && cur.price !== sug.price) wrap.append(h("div", { class: "row" },
+    h("span", { class: "sticker big" }, money(sug.price)),
+    h("span", { class: "grow small" }, h("strong", null, sug.head), h("span", { class: "muted", style: "display:block" }, sug.sub)),
     h("button", { class: "btn sm pri", type: "button", onclick: () => {
-      const patch = { price: cur.suggest.price }; if (cur.suggest.floor && !cur.floor) patch.floor = cur.suggest.floor;
+      const patch = { price: sug.price }; if (sug.floor && !cur.floor) patch.floor = sug.floor;
       Object.assign(cur, patch); queueSave(patch); wrap.replaceWith(priceBlock()); meta && meta();
     } }, ic("check", 16), "Use it")));
   if (cur.market && cur.market.note) wrap.append(note("good", "trend", h("strong", null, day(cur.market.at) + ": "), cur.market.note));
@@ -2189,7 +2238,7 @@ function priceBlock() {
     const profit = payout != null && cur.cost != null ? payout - cur.cost : best && typeof best.profit === "number" ? best.profit : null;
     const sold = si.sold && typeof si.sold === "object" && si.sold.count ? si.sold : null;
     const kpi = (label, big, sub) => h("div", { class: "kpi" }, h("span", { class: "fl" }, label), h("b", null, big), sub && h("small", null, sub));
-    wrap.append(h("div", { class: "f" }, h("span", { class: "fl" }, "Sole Index"), h("div", { class: "kpis" },
+    wrap.append(h("div", { class: "f" }, h("span", { class: "fl" }, "Sneaker market"), h("div", { class: "kpis" },
       kpi("Best payout", payout != null ? money(payout) : "–", best ? str(best.platform) : pays.length ? str(pays[0].platform) : ""),
       kpi("Profit", profit != null ? money(Math.round(profit * 100) / 100) : "–", profit != null ? "after fees" : "add what you paid"),
       kpi("Sold " + (num(sold && sold.days) || 30) + "d", sold ? String(num(sold.count) || 0) : "–", sold && num(sold.avg) ? "avg " + money(num(sold.avg)) : "no sales data")),
@@ -2200,10 +2249,12 @@ function priceBlock() {
       httpsOnly(si.openUrl) && h("div", { class: "row" }, checkOn()
         // In the app, the shoe's full price check opens in Garage's own CHECK tab.
         ? h("button", { class: "btn sm", type: "button", onclick: async () => { let q = ""; try { q = new URL(httpsOnly(si.openUrl)).searchParams.get("q") || ""; } catch { /* no query */ } q = q || str(si.sku) || str(cur.model); await closeItem(); openCheck(q); } }, ic("shoe", 14), "Open in price check")
-        : h("a", { class: "btn sm", href: httpsOnly(si.openUrl), target: "_blank", rel: "noopener" }, "Open in Sole Index", ic("out", 14)))));
+        : h("a", { class: "btn sm", href: httpsOnly(si.openUrl), target: "_blank", rel: "noopener" }, "Open its price page", ic("out", 14)))));
   }
   const links = h("div", { class: "row" });
-  for (const k of ["ebay", "stockx", "goat", "grailed", "mercari"]) if (SITES[k].find)
+  // StockX and GOAT price sneakers; Grailed prices sneakers and clothes. A massage gun or a toy gets eBay and Mercari.
+  const kind = kindOf(cur), look = /kicks/.test(kind) ? ["ebay", "stockx", "goat", "grailed", "mercari"] : kind === "clothes" ? ["ebay", "grailed", "mercari"] : ["ebay", "mercari"];
+  for (const k of look) if (SITES[k].find)
     links.append(h("a", { class: "btn sm", target: "_blank", rel: "noopener", href: SITES[k].find(searchWords(cur)) }, dot(k), SITES[k].findLabel, ic("out", 14)));
   wrap.append(h("div", { class: "f" }, h("span", { class: "fl" }, "Check real prices"), links));
   return wrap;
@@ -2330,8 +2381,8 @@ function parseExport(text) {
     const a = raw.indexOf("{"), b = raw.lastIndexOf("}");
     if (a >= 0 && b > a) { try { d = JSON.parse(raw.slice(a, b + 1)); } catch { d = null; } }
   }
-  if (!d || typeof d !== "object" || Array.isArray(d)) return { error: "That isn't a Sole Index export. In Sole Index, open MINE, tap COPY, then paste here." };
-  if (d.format !== SI_FORMAT) return { error: "That JSON isn't from Sole Index's COPY button. Copy it again from the MINE tab." };
+  if (!d || typeof d !== "object" || Array.isArray(d)) return { error: "That isn't a sneaker export. In CHECK, open OWN, tap COPY, then paste here." };
+  if (d.format !== SI_FORMAT) return { error: "That JSON isn't from the sneaker list's COPY button. Copy it again from OWN." };
   if (d.version !== 1) return { error: "This export is version " + str(d.version) + ". Garage reads version 1, so Garage needs an update first." };
   const byKey = new Map();
   for (const x of Array.isArray(d.items) ? d.items : []) {
@@ -2339,7 +2390,7 @@ function parseExport(text) {
     const it = fromSI(x);
     if (it.model || it.title) byKey.set(it.model ? keyOf(it) : "t|" + it.title.toLowerCase(), it);
   }
-  if (!byKey.size) return { error: "The export has no shoes in it. Pick a different filter in Sole Index and copy again." };
+  if (!byKey.size) return { error: "The export has no shoes in it. Pick a different filter on the sneaker list and copy again." };
   return { items: [...byKey.values()] };
 }
 function findMatch(it) {
@@ -2467,7 +2518,7 @@ async function runImport() {
   }
   imp.rows = []; $("#imp-text").value = ""; impStatus(""); drawImport();
   S.filter = "all"; location.hash = "#shelf"; renderShelf();
-  toast("Sole Index: " + (bits.join(", ") || "nothing changed"));
+  toast("Sneakers: " + (bits.join(", ") || "nothing changed"));
 }
 /* one-tap sync: pulls every shoe marked Own straight from Sole Index. Inside Claude the page can't reach
    other sites, so there the button opens the paste-in import instead. */
@@ -2478,11 +2529,11 @@ async function syncSI() {
   try {
     let text;
     try { const r = await fetch(SI_EXPORT, window.GARAGE_APP ? { cache: "no-store", headers: { "x-garage-key": myKey() } } : { cache: "no-store" }); if (!r.ok) throw 0; text = await r.text(); }
-    catch { toast("Couldn't reach Sole Index. Try again in a minute."); return; }
+    catch { toast("Couldn't reach your sneaker list. Try again in a minute."); return; }
     const p = parseExport(text);
-    if (!p || p.error) { toast(p && /no shoes/.test(p.error) ? "Nothing marked Own in Sole Index yet." : "Sole Index sent something Garage can't read."); return; }
+    if (!p || p.error) { toast(p && /no shoes/.test(p.error) ? "Nothing marked Own on your sneaker list yet." : "The sneaker list sent something Garage can't read."); return; }
     const { failed, bits } = await importItems(p.items.filter(it => findMatch(it) || !wasRemoved(it)));
-    toast(failed ? "Sole Index: " + failed + " didn't save. Tap it again." : "Sole Index: " + (bits.join(", ") || "nothing new"));
+    toast(failed ? "Sneakers: " + failed + " didn't save. Tap it again." : "Sneakers: " + (bits.join(", ") || "nothing new"));
   } finally { SI.busy = false; renderShelf(); }
 }
 let impTimer;
@@ -2492,9 +2543,9 @@ $("#imp-text").addEventListener("input", e => { clearTimeout(impTimer); const v 
 $("#imp-file").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
-  if (f.size > 8e6) { impStatus("That file is too big to be a Sole Index export.", ""); return; }
+  if (f.size > 8e6) { impStatus("That file is too big to be a sneaker export.", ""); return; }
   try { const text = await f.text(); $("#imp-text").value = text; readExport(text); }
-  catch { impStatus("Couldn't open that file. Try COPY in Sole Index instead.", ""); }
+  catch { impStatus("Couldn't open that file. Try COPY on the sneaker list instead.", ""); }
 });
 
 /* ---------- Garage Log (Google Sheet) ---------- */
