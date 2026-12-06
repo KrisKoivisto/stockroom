@@ -110,7 +110,7 @@ a.ebx-tile { color: inherit; text-decoration: none; }
 main:has(#result:not([hidden])) .modes, main:has(#mineview:not([hidden])) .modes { display: grid; }
 #kicksfeed[hidden] { display: none; }
 .feedhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.feedhead .label { flex: 1; min-width: 0; white-space: nowrap; }
+.feedhead .label { display: block; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
 .feedhead .label .mono { display: block; margin: 4px 0 0; }
 .feedall { white-space: nowrap; }
 /* Three steps on the home screen: what this tab does, at a glance. */
