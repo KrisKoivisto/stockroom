@@ -304,7 +304,7 @@
     const first = String(m.name || "").split(" ")[0];
     const title = el("h2"); title.innerHTML = inApp ? "Open this in <b>" + (IOS ? "Safari" : "Chrome") + "</b> first" : phone ? "Put <b>Garage</b> on your Home Screen" : "Open <b>Garage</b> on your phone";
     const box = el("div", { id: "welcome", className: "gwel" }, css, el("div", { className: "w" },
-      el("img", { src: "icon-192.png?v=3", alt: "" }),
+      el("img", { src: "icon-192.png?v=4", alt: "" }),
       el("span", { className: "kicker", textContent: "/// Welcome" + (first ? ", " + first : "") }),
       title,
       el("p", { textContent: inApp ? "You're inside another app's browser, and it can't save Garage to your phone." : phone ? "It takes 10 seconds. After that it opens like any other app, with its own icon." : "You can still look around here." }),
@@ -381,7 +381,7 @@
       x.setAttribute("aria-label", "Hide this");
       x.addEventListener("click", () => done(true));
       box = el("div", { id: "getapp" }, css,
-        el("img", { src: "icon-192.png?v=3", alt: "" }),
+        el("img", { src: "icon-192.png?v=4", alt: "" }),
         el("div", { className: "ga-t" }, el("b", null, "Get the app"), el("span", null, "Own icon. Full screen.")),
         go, x, steps);
       box.setAttribute("role", "region");
