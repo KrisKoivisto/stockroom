@@ -1,2 +1,2 @@
-Copied from the sole-index repo by scripts/sync-check.mjs.
-At: 34752bc 2026-12-03 Home feed = Selling + Hunting (v21); name match list + photo search (v22)
+These screens started as Sole Index (the sole-index repo, last copied at 34752bc, 2026-12-03).
+Since Dec 5, 2026 they live here and are edited here. The price engine behind them stays in the sole-index repo.

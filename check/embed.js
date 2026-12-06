@@ -41,10 +41,10 @@
     if (u.origin !== location.origin && !a.target) { a.target = "_blank"; a.rel = "noopener"; }
   }, true);
 
-  // Garage can hand over a shoe to open ("Open in price check" on an item).
+  // Garage can hand over a thing to open ("Open in price check" on an item), or ask for the sneaker list.
   window.addEventListener("message", e => {
     if (e.origin !== location.origin || !e.data || e.data.garage !== "check") return;
     const q = String(e.data.q || "").slice(0, 200);
-    location.href = HOME + (q ? "?q=" + encodeURIComponent(q) : "");
+    location.href = HOME + (e.data.view === "mine" ? "?view=mine" : q ? "?q=" + encodeURIComponent(q) : "");
   });
 })();

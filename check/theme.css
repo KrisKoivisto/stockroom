@@ -1,5 +1,5 @@
-/* Garage's colors for the CHECK tab. Loaded after Sole Index's own styles.css and changes nothing but the palette
-   and the few things that only make sense when the screens are a whole app of their own.
+/* Garage's colors for the CHECK tab. Loaded after the screens' own styles.css (they started as Sole Index): the palette,
+   and the things that changed when a sneaker app became one tab of an app for selling anything.
    Sole Index's styles read every color from these variables, so swapping them is most of the re-skin.
    Garage's colorway: asphalt / black / bright red / volt. */
 :root {
@@ -102,3 +102,44 @@ a.ebx-tile { color: inherit; text-decoration: none; }
 .mkx-mid { font: 400 22px/1 var(--display); min-width: 58px; text-align: right; }
 .mkx-sub { grid-column: 2 / -1; font: 400 10px var(--mono); color: var(--muted); }
 .mkx-open { padding: 8px 10px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+
+/* ---- CHECK is for anything, not only sneakers ---- */
+/* PRICE / NET / OWN are sneaker tools (per-size prices, payout after fees, the watchlist). They show when a sneaker
+   or the sneaker list is on screen. A Theragun or a box of toys never sees them. */
+.modes { display: none; }
+main:has(#result:not([hidden])) .modes, main:has(#mineview:not([hidden])) .modes { display: grid; }
+#kicksfeed[hidden] { display: none; }
+.feedhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.feedhead .label { display: block; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.feedhead .label .mono { display: block; margin: 4px 0 0; }
+.feedall { white-space: nowrap; }
+/* Three steps on the home screen: what this tab does, at a glance. */
+.howx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 18px; }
+.howx div { background: var(--surface); border: 1px solid var(--line); padding: 14px 8px 12px; text-align: center; }
+.howx svg { width: 26px; height: 26px; color: var(--red); display: block; margin: 0 auto 8px; }
+.howx b { display: block; font: 400 17px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; }
+.howx small { display: block; font: 400 10px/1.3 var(--mono); color: var(--muted); margin-top: 5px; }
+body[data-mode="net"] .howx { display: none; }
+.feedall { background: transparent; border: 1px solid var(--line); color: var(--fg); font: 700 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 7px 10px; min-height: 32px; }
+
+/* What it is + the way into the stash (check/ebay.js, part 4). */
+.ebh { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; margin: 6px 0 12px; }
+.ebh[hidden] { display: none; }
+.ebh .back { grid-column: 1 / -1; justify-self: start; margin: 0; }
+.ebh img { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--line); background: var(--surface); }
+.ebh-what { min-width: 0; grid-column: 2; }
+.ebh:not(:has(img)) .ebh-what { grid-column: 1 / -1; }
+.ebh-what .ebx-k { display: block; margin: 0 0 4px; }
+.ebh-what b { display: block; font: 400 24px/1.05 var(--display); letter-spacing: .02em; text-transform: uppercase; overflow-wrap: anywhere; }
+.ebh-add { grid-column: 1 / -1; background: var(--red); color: var(--on-red); border: 0; padding: 14px 16px; min-height: 50px; font: 400 22px/1 var(--display); letter-spacing: .05em; text-transform: uppercase; }
+.ebh-add[disabled] { opacity: .6; }
+/* The search's own photo line says the same thing as the head above it. */
+#searchview:has(#ebh:not([hidden])) .yours { display: none !important; }
+/* Under a "nothing by that name" line that eBay then answered: the home feed doesn't belong under the results. */
+.error.ebx-has ~ #homeview { display: none; }
+
+/* Listing photos load onto asphalt, not a white flash. Sneaker stock shots keep their white card. */
+.ebx-tile .pic, .mkx .tile .pic { background-color: var(--surface); }
+/* Pressing and holding is for dragging and menus here, never for selecting words or iOS's link preview. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
