@@ -20,7 +20,7 @@ concurrency:
   group: my-garage-ios
   cancel-in-progress: false
 env:
-  BUNDLE_ID: com.kriskoivisto.mygarage
+  BUNDLE_ID: com.kriskoivisto.garage
 jobs:
   build:
     runs-on: macos-26
@@ -63,7 +63,7 @@ jobs:
           TEAM_ID=$(python3 tools/asc.py team "$BUNDLE_ID" "My Garage")
           echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
           if ! python3 tools/asc.py app "$BUNDLE_ID"; then
-            echo "::error::No App Store Connect app uses $BUNDLE_ID yet. Create it under Apps, New App (name My Garage: Sell Your Stuff, since plain My Garage is taken on the App Store; this bundle id; SKU my-garage. If Apple says that name is in use, your old Garage app holds it: rename that one to Garage (old) under App Information first. The home screen still says My Garage), then run this again."; exit 1
+            echo "::error::No App Store Connect app uses $BUNDLE_ID. The record should be My Garage: Sell Your Stuff, Apple ID 6843531454."; exit 1
           fi
       - name: Clear old cloud-build certificates (Apple caps them; each run makes one)
         if: ${{ inputs.prune_certs }}

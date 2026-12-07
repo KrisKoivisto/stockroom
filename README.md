@@ -7,7 +7,7 @@ Kris's stash for flipping sneakers and electronics. Snap or type an item, Claude
 
 ## Names
 
-One name everywhere: **My Garage** (Kris, Dec 7, 2026). Bundle id `com.kriskoivisto.mygarage`, server stores `my-garage-*`, request header `x-my-garage-key`, saved settings `my_garage_*`.
+One name everywhere: **My Garage** (Kris, Dec 7, 2026). Bundle id stays `com.kriskoivisto.garage` (Apple never lets an app record change its bundle id, and the existing record, Apple ID 6843531454, is already named My Garage: Sell Your Stuff with TestFlight testers on it; nobody sees the bundle id), server stores `my-garage-*`, request header `x-my-garage-key`, saved settings `my_garage_*`.
 
 Still on an old name, on purpose, each with its fix:
 
@@ -101,6 +101,6 @@ Fees in the Accounts tab were checked Nov 29, 2026.
 `my-garage-ios/` is a small app shell (Capacitor) that opens garage-kk.netlify.app full screen, so site updates show up in the app on their own. Same shell and same two buttons as Jobs and What to Watch. The app starts with empty storage: unlock it once: in Claude, My Garage, Sites, **Copy link**, then paste it in the app's Unlock box.
 
 - **iPhone + iPad check** (`.github/workflows/ipad-check.yml`): a rented Mac builds it, opens it on an iPhone and an iPad simulator and saves screenshots. Runs by itself when a `claude/` branch changes the shell.
-- **My Garage iPhone + iPad app to TestFlight** (`.github/workflows/my-garage-ios.yml`): Run workflow, and the rented Mac builds and uploads it. Needs the App Store Connect app record for `com.kriskoivisto.mygarage` and the `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY` secrets. The same build installs on Apple silicon Macs through TestFlight. The camera works inside the app (Snap it).
+- **My Garage iPhone + iPad app to TestFlight** (`.github/workflows/my-garage-ios.yml`): Run workflow, and the rented Mac builds and uploads it. Uses the existing App Store Connect app record for `com.kriskoivisto.garage` (Apple ID 6843531454) and the `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY` secrets. The same build installs on Apple silicon Macs through TestFlight. The camera works inside the app (Snap it).
 
 Only run TestFlight for a new icon, name or permission. Everything else ships through Netlify.

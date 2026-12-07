@@ -74,7 +74,7 @@ jobs:
           NAME=$(plutil -extract CFBundleDisplayName raw -o - "$BUILT/Info.plist")
           echo "BID=$BID" >> "$GITHUB_ENV"
           echo "$NAME ($BID): device family $FAM, iPad orientations $ORI, requires full screen: $FULL"
-          if [ "$BID" != "com.kriskoivisto.mygarage" ]; then echo "::error::Bundle id is $BID, should be com.kriskoivisto.mygarage"; exit 1; fi
+          if [ "$BID" != "com.kriskoivisto.garage" ]; then echo "::error::Bundle id is $BID, should be com.kriskoivisto.garage"; exit 1; fi
           if [ "$NAME" != "My Garage" ]; then echo "::error::Home screen name is $NAME, should be My Garage"; exit 1; fi
           if [ "$FAM" != "[1,2]" ]; then echo "::error::Not an iPhone + iPad app (device family $FAM)"; exit 1; fi
           if [ "$FULL" = "true" ]; then echo "::error::Still asks for full screen only"; exit 1; fi
