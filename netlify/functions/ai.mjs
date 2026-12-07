@@ -1,8 +1,8 @@
-// Garage's photo ID: sends the item photos + the app's prompt to Claude and returns one JSON object.
+// My Garage's photo ID: sends the item photos + the app's prompt to Claude and returns one JSON object.
 // POST /api/ai  { prompt, images: [{ media_type, data(base64) }] }  -> { result } | { error, code }
 // Env: ANTHROPIC_API_KEY, GARAGE_KEY
 import Anthropic from "@anthropic-ai/sdk";
-import { json, whoIs, env, users, month } from "../lib/garage.mjs";
+import { json, whoIs, env, users, month } from "../lib/my-garage.mjs";
 
 export const config = { path: "/api/ai" };
 

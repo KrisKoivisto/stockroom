@@ -1,7 +1,7 @@
-// Fetches a Garage photo for the page that's being filled. Pages can't always reach Garage themselves
+// Fetches a My Garage photo for the page that's being filled. Pages can't always reach My Garage themselves
 // (their own security rules block it), so the extension does the fetch and hands the bytes over.
 chrome.runtime.onMessage.addListener((msg, sender, send) => {
-  if (!msg || msg.type !== "garage-photo" || !/^https:\/\/garage-kk\.netlify\.app\/_blob\/[0-9a-f]{32}$/.test(String(msg.url))) return;
+  if (!msg || msg.type !== "my-garage-photo" || !/^https:\/\/(garage-kk\.netlify\.app|my-garage\.kriskoivisto\.com)\/_blob\/[0-9a-f]{32}$/.test(String(msg.url))) return;
   (async () => {
     try {
       const r = await fetch(msg.url);

@@ -1,13 +1,13 @@
-// Garage's photo store.
+// My Garage's photo store.
 // GET    /_blob/:id            -> the image (ids are random 32-hex, so img tags work without the key)
 // POST   /api/asset            -> body is the image bytes, content-type set; returns { id }
 // DELETE /api/asset?id=...     -> removes it
 import { getStore } from "@netlify/blobs";
-import { json, whoIs } from "../lib/garage.mjs";
+import { json, whoIs } from "../lib/my-garage.mjs";
 
 export const config = { path: ["/_blob/:id", "/api/asset"] };
 
-const files = () => getStore({ name: "garage-assets", consistency: "strong" });
+const files = () => getStore({ name: "my-garage-assets", consistency: "strong" });
 const OK_ID = /^[0-9a-f]{32}$/;
 const MAX = 6 * 1024 * 1024;
 

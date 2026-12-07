@@ -1,12 +1,12 @@
 name: iPhone + iPad check
-# Builds Garage for the simulators on a rented Mac, checks it is a real iPhone + iPad app (not an iPhone app
+# Builds My Garage for the simulators on a rented Mac, checks it is a real iPhone + iPad app (not an iPhone app
 # scaled up), opens it on an iPhone and an iPad and saves screenshots. No Apple account, nothing is uploaded.
 # Runs by hand, or by itself when a claude/ branch changes the app shell.
 on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['garage-ios/**', '.github/workflows/ipad-check.yml']
+    paths: ['my-garage-ios/**', '.github/workflows/ipad-check.yml']
 permissions:
   contents: read
 concurrency:
@@ -59,9 +59,9 @@ jobs:
         run: |
           # Load the app's packages first, then build for any simulator. Asking for one exact simulator while Xcode is
           # still loading packages can time out ("Unable to find a device"); the build doesn't need a device anyway.
-          xcodebuild -project garage-ios/ios/App/App.xcodeproj -scheme App -derivedDataPath "$RUNNER_TEMP/dd" \
+          xcodebuild -project my-garage-ios/ios/App/App.xcodeproj -scheme App -derivedDataPath "$RUNNER_TEMP/dd" \
             -resolvePackageDependencies 2>&1 | tail -5
-          xcodebuild -project garage-ios/ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+          xcodebuild -project my-garage-ios/ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -25
           BUILT="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
@@ -74,14 +74,14 @@ jobs:
           NAME=$(plutil -extract CFBundleDisplayName raw -o - "$BUILT/Info.plist")
           echo "BID=$BID" >> "$GITHUB_ENV"
           echo "$NAME ($BID): device family $FAM, iPad orientations $ORI, requires full screen: $FULL"
-          if [ "$BID" != "com.kriskoivisto.garage" ]; then echo "::error::Bundle id is $BID, should be com.kriskoivisto.garage"; exit 1; fi
-          if [ "$NAME" != "Garage" ]; then echo "::error::Home screen name is $NAME, should be Garage"; exit 1; fi
+          if [ "$BID" != "com.kriskoivisto.mygarage" ]; then echo "::error::Bundle id is $BID, should be com.kriskoivisto.mygarage"; exit 1; fi
+          if [ "$NAME" != "My Garage" ]; then echo "::error::Home screen name is $NAME, should be My Garage"; exit 1; fi
           if [ "$FAM" != "[1,2]" ]; then echo "::error::Not an iPhone + iPad app (device family $FAM)"; exit 1; fi
           if [ "$FULL" = "true" ]; then echo "::error::Still asks for full screen only"; exit 1; fi
           for O in Portrait PortraitUpsideDown LandscapeLeft LandscapeRight; do
             echo "$ORI" | grep -q "UIInterfaceOrientation$O\"" || { echo "::error::Missing iPad orientation $O"; exit 1; }
           done
-          echo "- **Garage** ($BID): iPhone + iPad, all four iPad orientations" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **My Garage** ($BID): iPhone + iPad, all four iPad orientations" >> "$GITHUB_STEP_SUMMARY"
       - name: Open it on the iPhone and the iPad
         run: |
           for D in iphone:$PHONE ipad:$PAD; do
@@ -92,8 +92,8 @@ jobs:
           sleep 30
           for D in iphone:$PHONE ipad:$PAD; do
             K=${D%%:*}; U=${D#*:}
-            xcrun simctl io "$U" screenshot "$RUNNER_TEMP/shots/garage-$K.png"
-            if ! xcrun simctl spawn "$U" launchctl list | grep -q "$BID"; then echo "::error::Garage is not running on the $K 30 seconds after launch (crashed?)"; exit 1; fi
+            xcrun simctl io "$U" screenshot "$RUNNER_TEMP/shots/my-garage-$K.png"
+            if ! xcrun simctl spawn "$U" launchctl list | grep -q "$BID"; then echo "::error::My Garage is not running on the $K 30 seconds after launch (crashed?)"; exit 1; fi
             echo "- $K: running after 30 s, screenshot saved" >> "$GITHUB_STEP_SUMMARY"
           done
           # Dark mode on the iPhone: the page and the color behind it should still match.
@@ -101,7 +101,7 @@ jobs:
           xcrun simctl terminate "$PHONE" "$BID" || true
           xcrun simctl launch "$PHONE" "$BID"
           sleep 20
-          xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/shots/garage-iphone-dark.png"
+          xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/shots/my-garage-iphone-dark.png"
           echo "- iphone, dark mode: screenshot saved" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()

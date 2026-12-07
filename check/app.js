@@ -115,7 +115,7 @@ async function findShoes(q, { push = true, page = 1 } = {}) {
   } finally { $('#loading').hidden = true; loadMsg(); }
 }
 // Find it from a picture: eBay matches look-alike listings, and what they share names the thing.
-// The picture itself is kept (window.checkPhoto) so "Add to stash" can hand it to Garage: no second photo.
+// The picture itself is kept (window.checkPhoto) so "Add to stash" can hand it to My Garage: no second photo.
 async function findByPhoto(file) {
   if (!file) return;
   window.checkPhoto = null;
@@ -596,7 +596,7 @@ const statusBar = (sku, cur) => `<div class="status" role="radiogroup" aria-labe
 
 // ---------- Your own photo of a shoe ----------
 // Tap the picture on a shoe page to add one. It shows in place of the stock photo here, in MINE and in the
-// Garage export. Garage sends its item's cover photo over too; one you set here always wins.
+// My Garage export. My Garage sends its item's cover photo over too; one you set here always wins.
 const CAM = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const noStock = (u) => !u || /Product-Placeholder/i.test(u);
 function picOf(sku, stock, ph) {
@@ -657,7 +657,7 @@ function openPicSheet(sku) {
   const el = document.createElement('div');
   el.id = 'picsheet'; el.className = 'picsheet';
   el.innerHTML = `<div class="ps-box" role="dialog" aria-label="Photo">
-    <div class="ps-t">${ph.src === 'garage' ? 'Photo from Garage' : 'Your photo'}${ph.off ? ' · hidden' : ''}</div>
+    <div class="ps-t">${ph.src === 'garage' ? 'Photo from My Garage' : 'Your photo'}${ph.off ? ' · hidden' : ''}</div>
     <button type="button" data-pic="new">${CAM} New photo</button>
     ${ph.off ? '' : '<button type="button" data-pic="edit">Crop / edit</button>'}
     ${ph.off ? '<button type="button" data-pic="on">Show my photo</button>' : stock ? '<button type="button" data-pic="off">Show stock photo</button>' : ''}
@@ -834,7 +834,7 @@ async function doExport(exp, how) {
   let text;
   try { text = await exportJson(exp); } catch { toast('Export failed. Try again.'); return; }
   const n = JSON.parse(text).count;
-  const name = `garage-sneakers-${exp}-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `my-garage-sneakers-${exp}-${new Date().toISOString().slice(0, 10)}.json`;
   if (how === 'copy') { toast((await copyText(text)) ? `Copied ${n} sneaker${n === 1 ? '' : 's'}.` : 'Copy blocked here. Use Save file.'); return; }
   const file = new File([text], name, { type: 'application/json' });
   try {

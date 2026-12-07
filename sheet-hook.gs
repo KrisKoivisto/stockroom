@@ -1,4 +1,4 @@
-// Garage Log sync hook. Paste into Extensions > Apps Script on the Garage Log sheet,
+// My Garage Log sync hook. Paste into Extensions > Apps Script on the My Garage Log sheet,
 // set SECRET to the same value as Netlify's SHEET_SECRET, then Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in Netlify's SHEET_HOOK.
 const SECRET = "PUT-THE-SAME-VALUE-AS-SHEET_SECRET";

@@ -1,5 +1,5 @@
-name: Garage iPhone + iPad app to TestFlight
-# Press "Run workflow" on GitHub (works from the phone). A rented Mac builds garage-ios and uploads it to Apple.
+name: My Garage iPhone + iPad app to TestFlight
+# Press "Run workflow" on GitHub (works from the phone). A rented Mac builds my-garage-ios and uploads it to Apple.
 # The app opens the live Netlify site, so day-to-day changes never need this. Run it for a new icon, name or permission.
 # Needs three repository secrets, same as the ouch repo: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY (the .p8 file's text).
 on:
@@ -17,10 +17,10 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: garage-ios
+  group: my-garage-ios
   cancel-in-progress: false
 env:
-  BUNDLE_ID: com.kriskoivisto.garage
+  BUNDLE_ID: com.kriskoivisto.mygarage
 jobs:
   build:
     runs-on: macos-26
@@ -28,7 +28,7 @@ jobs:
     defaults:
       run:
         shell: bash -eo pipefail {0}
-        working-directory: garage-ios
+        working-directory: my-garage-ios
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest Xcode (27 when the runner has it; Apple requires the iOS 27 SDK from April 2027)
@@ -60,10 +60,10 @@ jobs:
       - name: Find the team and check the app record
         run: |
           python3 -m pip install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || python3 -m pip install --quiet pyjwt cryptography
-          TEAM_ID=$(python3 tools/asc.py team "$BUNDLE_ID" "Garage")
+          TEAM_ID=$(python3 tools/asc.py team "$BUNDLE_ID" "My Garage")
           echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
           if ! python3 tools/asc.py app "$BUNDLE_ID"; then
-            echo "::error::No App Store Connect app uses $BUNDLE_ID yet. Create it under Apps, New App (name Garage, or Garage KK if Apple says the name is taken; this bundle id; SKU garage), then run this again."; exit 1
+            echo "::error::No App Store Connect app uses $BUNDLE_ID yet. Create it under Apps, New App (name My Garage: Snap Price Flip, since plain My Garage is taken on the App Store; this bundle id; SKU my-garage. The home screen still says My Garage), then run this again."; exit 1
           fi
       - name: Clear old cloud-build certificates (Apple caps them; each run makes one)
         if: ${{ inputs.prune_certs }}

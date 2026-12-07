@@ -1,8 +1,8 @@
-// Garage's database: one JSON blob per document ("items/abc", "config/app", "trends/current", "stock/images").
+// My Garage's database: one JSON blob per document ("items/abc", "config/app", "trends/current", "stock/images").
 // GET  /api/data            -> { rev, docs: [{ path, data, v, at }] }   (?rev=N returns { rev, same: true } when nothing changed)
 // POST /api/data  { op: "set" | "update" | "delete", path, data }  -> { rev, v }
 // POST /api/data  { op: "batch", writes: [...] }                   -> { rev }
-import { json, whoIs, dbFor } from "../lib/garage.mjs";
+import { json, whoIs, dbFor } from "../lib/my-garage.mjs";
 
 export const config = { path: "/api/data" };
 

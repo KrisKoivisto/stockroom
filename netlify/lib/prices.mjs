@@ -21,7 +21,7 @@ const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null
 const round = n => n >= 100 ? Math.round(n) : Math.round(n * 100) / 100;
 const pct = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * p)))];
 
-// One eBay search result -> the handful of fields Garage shows.
+// One eBay search result -> the handful of fields My Garage shows.
 export function listing(it) {
   const price = it && it.price && it.price.currency === "USD" ? num(it.price.value) : null;
   if (!price || price <= 0) return null;

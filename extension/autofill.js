@@ -1,9 +1,9 @@
-// Garage Autofill: Garage's Publish button opens a sell page with "#garage=<listing>".
+// My Garage Autofill: My Garage's Publish button opens a sell page with "#my-garage=<listing>".
 // This script saves that listing, waits for the sell form, fills the fields it can find, drops in the photos,
 // and leaves Post to you.
 (() => {
   "use strict";
-  const KEY = "garage_payload";
+  const KEY = "my_garage_payload";
   const MAX_AGE = 60 * 60 * 1000;
   const HOSTS = { ebay: "ebay.com", fb: "facebook.com", mercari: "mercari.com", depop: "depop.com", grailed: "grailed.com",
     vinted: "vinted.com", swappa: "swappa.com", poshmark: "poshmark.com", craigslist: "craigslist.org", stockx: "stockx.com", etsy: "etsy.com", offerup: "offerup.com" };
@@ -15,13 +15,13 @@
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  const m = location.hash.match(/garage=([A-Za-z0-9_-]+)/);
+  const m = location.hash.match(/(?:my-)?garage=([A-Za-z0-9_-]+)/);
   if (m) {
     try {
       const data = decode(m[1]);
       chrome.storage.local.set({ [KEY]: { data, at: Date.now(), done: false } });
       history.replaceState(null, "", location.pathname + location.search);
-    } catch (e) { /* not a Garage link */ }
+    } catch (e) { /* not a My Garage link */ }
   }
 
   const onSite = d => d && HOSTS[d.site] && location.hostname.endsWith(HOSTS[d.site]);
@@ -102,7 +102,7 @@
   /* ---------- photos ---------- */
   let files = null, filesP = null, photosIn = 0;
   const getPhoto = url => new Promise(res => {
-    try { chrome.runtime.sendMessage({ type: "garage-photo", url }, r => { void chrome.runtime.lastError; res(r && r.ok ? r : null); }); } catch (e) { res(null); }
+    try { chrome.runtime.sendMessage({ type: "my-garage-photo", url }, r => { void chrome.runtime.lastError; res(r && r.ok ? r : null); }); } catch (e) { res(null); }
   });
   function loadPhotos(d) {
     if (filesP) return filesP;
@@ -114,7 +114,7 @@
         if (!r) continue;
         const bytes = Uint8Array.from(atob(r.b64), c => c.charCodeAt(0));
         const ext = (r.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
-        out.push({ file: new File([bytes], "garage-" + (i + 1) + "." + ext, { type: r.type }), src: "data:" + r.type + ";base64," + r.b64 });
+        out.push({ file: new File([bytes], "my-garage-" + (i + 1) + "." + ext, { type: r.type }), src: "data:" + r.type + ";base64," + r.b64 });
       }
       files = out;
       return out;
@@ -141,7 +141,7 @@
   /* ---------- panel ---------- */
   function panel(d) {
     const host = document.createElement("div");
-    host.id = "garage-autofill";
+    host.id = "my-garage-autofill";
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = `<style>
       .p{position:fixed;right:16px;bottom:16px;z-index:2147483647;width:300px;background:#141313;color:#F3F1EC;border:1px solid #2f2d2d;border-left:4px solid #FFD400;border-radius:0;
@@ -156,8 +156,8 @@
       .r{display:flex;gap:8px}
       button.b{flex:1;font:700 12px ui-monospace,Menlo,monospace;border-radius:0;border:1px solid #2f2d2d;background:transparent;color:#AEACAE;padding:9px;cursor:pointer}
       button.b.o{background:#FFD400;border-color:#FFD400;color:#141313;font:400 16px Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase}</style>
-      <div class="p" role="dialog" aria-label="Garage Autofill">
-        <div class="h"><span class="t">⌁</span>/// Garage<button class="x" aria-label="Close">×</button></div>
+      <div class="p" role="dialog" aria-label="My Garage Autofill">
+        <div class="h"><span class="t">⌁</span>/// My Garage<button class="x" aria-label="Close">×</button></div>
         <div class="n"></div><div class="s"></div>
         <div class="ph"></div><div class="pn"></div>
         <ul><li>Pick the category and condition</li><li>Hit Post</li></ul>
@@ -170,7 +170,7 @@
     $(".fill").onclick = () => report(fill(d, true));
     const photoNote = () => {
       const n = files ? files.length : 0;
-      $(".pn").textContent = !Array.isArray(d.photos) || !d.photos.length ? "No photos on this item in Garage."
+      $(".pn").textContent = !Array.isArray(d.photos) || !d.photos.length ? "No photos on this item in My Garage."
         : !files ? "Getting your photos…" : !n ? "Couldn't load the photos. Add them by hand."
         : photosIn ? "Photos: " + photosIn + " of " + n + " added." + (photosIn < n ? " Drag the rest from here." : "")
         : n + " photo" + (n === 1 ? "" : "s") + " ready. Drag them onto the page, or tap Add photos.";
