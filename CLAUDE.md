@@ -9,6 +9,11 @@
 - Don't ask Kris to do things unless there's truly no other way. No Terminal, no git.
 - Triple check and search the web before saying something works.
 - Recommend one thing, marked 🔹.
+- Always go (Dec 7, 2026: "Go bro always go!"). Once a change is built and tested, merge it, then check it on the live app. Don't stop to ask him for a go.
+- Names and pathways are HUGE priorities (Dec 7, 2026). He's learning app dev and can't learn the process and fix broken things at the same time without knowing which way the river runs.
+  - One name per app, spelled the same everywhere: repo, code chat, app name on the home screen, Netlify site, Xcode project, bundle ID, folders and files.
+  - One route for every app, same steps in the same order. No app gets its own special route without flagging it and getting a yes.
+  - Any name or route that doesn't match gets flagged, with the fix, until it's fixed.
 - Kris is a self-taught app developer. When a tool or term comes up (Xcode, Terminal, Netlify, TestFlight, GitHub...), add a short sidebar: what it is, where it sits in the process, how much it matters, alternatives, and the newer way if there is one. Until he says he's comfortable.
 - Structure matters. Each project lives and builds in its own repo. Borrowing another project's repo is a stopgap only, and gets flagged as one. Sole Index is no longer its own app: it is part of My Garage, and its screens live in this repo (check/). Its price engine stays where it is, in its own private repo, locked, as My Garage's back room. Don't move the engine's code here: this repo is public and the engine holds costs. (Kris said go, Dec 5, 2026)
 - End every reply with a TL;DR. (Rule set Nov 10, 2026; the date is not part of the heading.) Bullets in this order:
