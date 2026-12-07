@@ -13,6 +13,7 @@ Still on an old name, on purpose, each with its fix:
 
 | Old name | Why | Fix |
 |---|---|---|
+| App Store Connect name `My Garage: Snap Price Flip` | Store names are one per app across the whole App Store, and plain My Garage is taken | None possible. The home screen and TestFlight icon still say My Garage |
 | Repo `stockroom` | Renaming it moves GitHub Pages and the Netlify link | Rename to `my-garage`, then repoint Netlify |
 | Address `garage-kk.netlify.app` | Netlify names are first come, first served | `my-garage.kriskoivisto.com` once its DNS record is in |
 | Stores `garage-*` | Copies of the data from before the rename | Kept a week as a backup, then deleted |
