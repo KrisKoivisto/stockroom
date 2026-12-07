@@ -1063,7 +1063,7 @@ const MARK = { ebay: ["eB", "#0064D2", "#fff"], fb: ["FB", "#1877F2", "#fff"], s
 /* where each site keeps buyer messages */
 const INBOX = { ebay: "https://mesg.ebay.com/mesgweb/ViewMessages/0", fb: "https://www.facebook.com/marketplace/inbox/", depop: "https://www.depop.com/messages/",
   etsy: "https://www.etsy.com/messages", offerup: "https://offerup.com/inbox", vinted: "https://www.vinted.com/inbox", poshmark: "https://poshmark.com/news" };
-const AUTOFILL_URL = "https://kriskoivisto.github.io/stockroom/autofill.html";
+const AUTOFILL_URL = "https://garage-kk.netlify.app/autofill.html";
 const DEFAULT_ON = { ebay: true, fb: true };
 const CONDITIONS = ["New with tags", "New without tags", "Like new", "Good", "Fair", "For parts or repair"];
 /* Statuses. Garage works the status out by itself, and you can change it from the card or the item page.
@@ -3217,7 +3217,7 @@ function renderSites() {
   const conn = h("div", { class: "sec" }, h("h3", { class: "caps" }, "Connections"));
   const line = (k, state, cta) => h("div", { class: "site" }, h("div", { class: "row" }, dot(k), h("span", { class: "pname grow" }, SITES[k].name), state, cta || null));
   const pill = (cls, t) => h("span", { class: "pill " + cls }, t);
-  const ext = h("a", { class: "btn sm pri", href: "https://kriskoivisto.github.io/stockroom/autofill.html", target: "_blank", rel: "noopener" }, "Get Autofill", ic("out", 14));
+  const ext = h("a", { class: "btn sm pri", href: "https://garage-kk.netlify.app/autofill.html", target: "_blank", rel: "noopener" }, "Get Autofill", ic("out", 14));
   const appUrl = S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? httpsOnly(S.cfg.ebay.url) + "/?k=" + encodeURIComponent(str(S.cfg.ebay.key)) : "";
   if (!window.GARAGE_APP) conn.append(h("div", { class: "site" }, h("div", { class: "row" }, h("span", { class: "grow" }, h("strong", null, "Garage app"), h("span", { class: "small muted", style: "display:block" },
     appUrl ? "Its own icon on your phone and Mac. Open it, then Share › Add to Home Screen (iPhone) or File › Add to Dock (Mac Safari)." : "Its own icon on your phone and Mac. Unlocks once the Garage server is up.")),
