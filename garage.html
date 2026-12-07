@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="garage-build" content="eadedbff2227">
+<meta name="garage-build" content="ac6682038284">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -477,6 +477,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
     <input id="q" class="in" type="search" placeholder="Search, or type what you're selling" aria-label="Search your items, or type something new to sell">
     <div id="chips" class="chips"></div>
     <div id="shelfnote" class="note" hidden></div>
+    <form id="unlock" class="row" hidden><input id="unlock-link" class="in" style="flex:1 1 220px" placeholder="Paste your install link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Install link"><button class="btn pri">Unlock</button></form>
     <div id="list"></div>
     <div class="row"><a id="sheet-link" class="btn sm pri" target="_blank" rel="noopener" hidden>Garage Log ↗</a><span id="sheet-status" class="small muted"></span><button id="csv" class="btn sm" hidden></button><span id="reorder-hint" class="fh" hidden></span></div>
   </section>
@@ -1545,6 +1546,7 @@ function renderShelf() {
   const sn = $("#shelfnote");
   sn.hidden = !(S.dead || (S.slow && !S.loaded));
   sn.textContent = S.dead || "Can't reach your inventory yet. It shows up when the connection is back.";
+  $("#unlock").hidden = !S.nokey;
 
   const q = S.q.toLowerCase();
   const rows = S.items.filter(i => {
@@ -3278,11 +3280,20 @@ function renderSites() {
 
 /* ---------- boot ---------- */
 { const hint = $("#reorder-hint"); if (hint) hint.textContent = matchMedia("(pointer:coarse)").matches ? "Press and hold a card to move it." : "Drag a card to move it."; }
+// No key yet (the iPhone app, a new browser): paste the install link once and Garage opens with it.
+$("#unlock").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = $("#unlock-link").value.trim();
+  let k = "";
+  try { k = new URL(t).searchParams.get("k") || ""; } catch { k = /^[\w-]{16,}$/.test(t) ? t : ""; }
+  if (!k) { $("#shelfnote").textContent = "That isn't an install link. It's on the Sites tab of Garage in Claude."; return; }
+  location.replace(location.pathname + "?k=" + encodeURIComponent(k));
+});
 route(); renderShelf();
 (async () => {
   const c = window.claude;
   if (ownerHint) { document.body.classList.remove("friend"); $("#nav-check").hidden = false; route(); }
-  if (!c || !c.use) { S.loaded = true; S.dead = window.GARAGE_APP ? "Open Garage from your install link. It's on the Sites tab of Garage in Claude." : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
+  if (!c || !c.use) { S.loaded = true; S.nokey = !!window.GARAGE_APP; S.dead = window.GARAGE_APP ? "Open Garage from your install link. It's on the Sites tab of Garage in Claude." : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
   const use = n => c.use(n).catch(() => null);
   const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
   SHEET.mcp = mcp;
