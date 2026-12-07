@@ -75,3 +75,12 @@ Type an item ("Oculus VR headset") and Garage shows what it's listed for on eBay
 Facebook, Mercari, Depop (partner-only API), Grailed and Vinted have no posting API for personal accounts.
 
 Fees in the Accounts tab were checked Nov 29, 2026.
+
+## iPhone + iPad app
+
+`garage-ios/` is a small app shell (Capacitor) that opens garage-kk.netlify.app full screen, so site updates show up in the app on their own. Same shell and same two buttons as Job Packets and What to Watch. The app starts with empty storage: paste your install link once in the Unlock box on the Stash tab.
+
+- **iPhone + iPad check** (`.github/workflows/ipad-check.yml`): a rented Mac builds it, opens it on an iPhone and an iPad simulator and saves screenshots. Runs by itself when a `claude/` branch changes the shell.
+- **Garage iPhone + iPad app to TestFlight** (`.github/workflows/garage-ios.yml`): Run workflow, and the rented Mac builds and uploads it. Needs the App Store Connect app record for `com.kriskoivisto.garage` and the `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY` secrets. The same build installs on Apple silicon Macs through TestFlight. The camera works inside the app (Snap it).
+
+Only run TestFlight for a new icon, name or permission. Everything else ships through Netlify.

@@ -17,3 +17,10 @@
   to = "/garage.html"
   status = 200
   force = true
+
+# The iPhone app shell's files live in the repo but aren't part of the site.
+[[redirects]]
+  from = "/garage-ios/*"
+  to = "/404"
+  status = 404
+  force = true
