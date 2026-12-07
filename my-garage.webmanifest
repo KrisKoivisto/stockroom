@@ -1,6 +1,6 @@
 {
-  "name": "Garage",
-  "short_name": "Garage",
+  "name": "My Garage",
+  "short_name": "My Garage",
   "description": "Snap it. Price it. Flip it.",
   "id": "/",
   "start_url": "/",

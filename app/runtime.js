@@ -1,12 +1,22 @@
-/* Garage standalone runtime.
-   Gives the Garage page the same window.claude.use(...) surface it has inside Claude,
-   backed by Garage's own server (/api/data, /api/asset, /api/ai, /api/sheet).
+/* My Garage standalone runtime.
+   Gives the My Garage page the same window.claude.use(...) surface it has inside Claude,
+   backed by My Garage's own server (/api/data, /api/asset, /api/ai, /api/sheet).
    Inside Claude this file is never loaded. */
 (() => {
   if (window.claude && window.claude.use) return;
-  window.GARAGE_APP = true;
+  window.MY_GARAGE_APP = true;
 
-  const KEY_LS = "garage_key", CACHE_LS = "garage_cache_v1";
+  // Renamed to My Garage on Dec 7, 2026: settings saved under the old names move over once, then the old ones go.
+  try {
+    for (const [o, n] of [["garage_key", "my_garage_key"], ["garage_cache_v1", "my_garage_cache_v1"], ["garage_owner", "my_garage_owner"],
+      ["garage_days", "my_garage_days"], ["garage_install_hide", "my_garage_install_hide"], ["garage_zip", "my_garage_zip"],
+      ["garage_ebay_post", "my_garage_ebay_post"], ["srk", "my_garage_ebay_key"]]) {
+      const v = localStorage.getItem(o);
+      if (v !== null) { if (localStorage.getItem(n) === null) localStorage.setItem(n, v); localStorage.removeItem(o); }
+    }
+  } catch { /* private mode */ }
+
+  const KEY_LS = "my_garage_key", CACHE_LS = "my_garage_cache_v1";
   const q = new URLSearchParams(location.search);
   // The install file goes on before anything else, key or no key, so Chrome and Edge always offer Install.
   // Not on Apple's browsers: a Home Screen or Dock app there has its own storage and opens at the page's own
@@ -14,15 +24,15 @@
   const UA = navigator.userAgent;
   const IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const MAC_SAFARI = !IOS && /Macintosh/.test(UA) && /Safari\//.test(UA) && !/Chrome|Chromium|Edg\/|OPR\/|Firefox/.test(UA);
-  if (!IOS && !MAC_SAFARI) document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: "garage.webmanifest" }));
+  if (!IOS && !MAC_SAFARI) document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: "my-garage.webmanifest" }));
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
   const AS_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   let key = q.get("k") || "";
   try {
     const had = localStorage.getItem(KEY_LS) || "";
-    // A link for someone else's Garage (an invite, say) shouldn't quietly take over a device that already has one.
-    if (key && had && key !== had && !confirm("This link opens a different Garage than the one on this device. Switch this device over to it?")) {
+    // A link for someone else's account (an invite, say) shouldn't quietly take over a device that already has one.
+    if (key && had && key !== had && !confirm("This link opens a different My Garage account than the one on this device. Switch this device over to it?")) {
       key = had;
       const u = new URL(location.href); u.searchParams.delete("k"); history.replaceState(null, "", u);
     }
@@ -34,7 +44,7 @@
   const err = (code, extra) => Object.assign(new Error(code), { code }, extra || {});
   async function api(path, opts = {}) {
     let r;
-    try { r = await fetch(path, { ...opts, headers: { "x-garage-key": key, ...(opts.headers || {}) } }); }
+    try { r = await fetch(path, { ...opts, headers: { "x-my-garage-key": key, ...(opts.headers || {}) } }); }
     catch (e) { if (e && e.name === "AbortError") throw err("cancelled"); throw err("network"); }
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw err(d.code || (r.status === 403 ? "forbidden" : "http_" + r.status), { message: d.error || "", reason: d.reason || "" });
@@ -140,7 +150,7 @@
           const bmp = await createImageBitmap(await r0.blob());
           const data = siJpeg(bmp, 1000, 560 * 1024), thumb = siJpeg(bmp, 400, 56 * 1024);
           if (!data) continue;
-          const r = await fetch(SI_PHOTO, { method: "POST", headers: { "content-type": "application/json", "x-garage-key": key }, body: JSON.stringify({ sku, src: "garage", data, thumb }) });
+          const r = await fetch(SI_PHOTO, { method: "POST", headers: { "content-type": "application/json", "x-my-garage-key": key }, body: JSON.stringify({ sku, src: "garage", data, thumb }) }); // "garage": the price engine's own tag for these photos
           if (r.ok && docs.has(path)) await write("update", path, { siPhoto: pid });
         } catch (e) { console.warn("Sole Index photo", sku, e); }
       }
@@ -201,7 +211,7 @@
     },
   };
 
-  /* ---------- mcp (Garage Log sheet) ---------- */
+  /* ---------- mcp (My Garage Log sheet) ---------- */
   const mcp = {
     async callTool(server, tool, input) {
       if (server !== "Google Sheets" || tool !== "update_values") throw err("not_in_manifest");
@@ -213,13 +223,13 @@
   /* ---------- who's signed in ----------
      Kris is the owner. Friends come in on an invite link and get their own stash. */
   const me = api("/api/me").catch(() => null);
-  window.GARAGE_ME = me;
+  window.MY_GARAGE_ME = me;
 
   /* ---------- hooked? ----------
-     Features first, set-up later (Kris, Dec 7 2026). A friend lands straight in Garage. "Get the app" waits until
-     they're into it: 3 things in the stash, or Garage opened on 3 different days. eBay set-up waits until they
+     Features first, set-up later (Kris, Dec 7 2026). A friend lands straight in My Garage. "Get the app" waits until
+     they're into it: 3 things in the stash, or My Garage opened on 3 different days. eBay set-up waits until they
      tap Post on eBay (the eBay page asks then). Kris never gets the install nudge: he has the real app. */
-  const DAYS_LS = "garage_days";
+  const DAYS_LS = "my_garage_days";
   let days = [];
   try { days = JSON.parse(localStorage.getItem(DAYS_LS) || "[]"); if (!Array.isArray(days)) days = []; } catch { days = []; }
   { const t = new Date(), d = t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate();
@@ -239,9 +249,9 @@
 
   /* ---------- install ("Get the app") ----------
      Chrome, Edge and Android hand the page an install prompt; iPhone, iPad and Safari on Mac have no
-     such thing, so there the button shows the two taps instead. Hidden once Garage runs as an app. */
+     such thing, so there the button shows the two taps instead. Hidden once My Garage runs as an app. */
   (() => {
-    const HIDE_LS = "garage_install_hide";
+    const HIDE_LS = "my_garage_install_hide";
     const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
     const asApp = AS_APP;
     const ios = IOS, macSafari = MAC_SAFARI, ua = UA;
@@ -274,13 +284,13 @@
         "#getapp ol b{color:var(--ink)}" });
       const steps = el("ol", { hidden: true });
       const how = deskChrome
-        ? [["Click ", "\u22ee", " at the top right of Chrome."], ["Click ", "Cast, save, and share", "."], ["Click ", "Install page as app", " (or Install Garage), then Install. Garage lands in your Dock."]]
+        ? [["Click ", "\u22ee", " at the top right of Chrome."], ["Click ", "Cast, save, and share", "."], ["Click ", "Install page as app", " (or Install My Garage), then Install. My Garage lands in your Dock."]]
         : android ? [["Tap ", "\u22ee", " at the top right of Chrome."], ["Tap ", "Add to Home screen", ", then Install."]]
         : iosOther
-        ? [["Tap ", "Share", " (the square with the arrow) in the address bar."], ["Tap ", "Add to Home Screen", ". Not listed? Scroll down or tap Edit Actions."], ["Tap ", "Add", ". Garage lands on your Home Screen."]]
+        ? [["Tap ", "Share", " (the square with the arrow) in the address bar."], ["Tap ", "Add to Home Screen", ". Not listed? Scroll down or tap Edit Actions."], ["Tap ", "Add", ". My Garage lands on your Home Screen."]]
         : ios
-        ? [["Tap ", "Share", " (the square with the arrow). Can't see it? It's in the menu button left of the address bar."], ["Tap ", "Add to Home Screen", ". Not listed? Tap View More first."], ["Tap ", "Add", ". Garage lands on your Home Screen."]]
-        : [["In Safari's menu bar, click ", "File", "."], ["Click ", "Add to Dock", "."], ["Click ", "Add", ". Garage lands in your Dock."]];
+        ? [["Tap ", "Share", " (the square with the arrow). Can't see it? It's in the menu button left of the address bar."], ["Tap ", "Add to Home Screen", ". Not listed? Tap View More first."], ["Tap ", "Add", ". My Garage lands on your Home Screen."]]
+        : [["In Safari's menu bar, click ", "File", "."], ["Click ", "Add to Dock", "."], ["Click ", "Add", ". My Garage lands in your Dock."]];
       for (const [a, b, c] of how) steps.append(el("li", null, a, el("b", null, b), c));
       const go = el("button", { className: "btn pri sm", type: "button", textContent: prompt ? "Install" : "Show me" });
       go.addEventListener("click", async () => {
@@ -298,7 +308,7 @@
         el("div", { className: "ga-t" }, el("b", null, "Get the app"), el("span", null, "Own icon. Full screen.")),
         go, x, steps);
       box.setAttribute("role", "region");
-      box.setAttribute("aria-label", "Install Garage");
+      box.setAttribute("aria-label", "Install My Garage");
       main.prepend(box);
       btn.hidden = true; // the banner says it already; the header button is for after it's closed
     }
@@ -308,8 +318,8 @@
       if (remember) { btn.hidden = false; try { localStorage.setItem(HIDE_LS, "1"); } catch { /* private mode */ } }
     }
 
-    // Once the banner's closed, a Get the app button stays in the header until Garage is installed, so there's
-    // always a way in. It sits beside the Garage word, under the tagline, so it never covers it.
+    // Once the banner's closed, a Get the app button stays in the header until My Garage is installed, so there's
+    // always a way in. It sits beside the My Garage word, under the tagline, so it never covers it.
     // Friends only, and only once they're hooked (see "hooked?" above).
     let allowed = false;
     const btn = el("button", { className: "btn pri sm", type: "button", id: "getapp-btn", textContent: "Get the app" });
@@ -333,12 +343,12 @@
 
   /* ---------- updates ----------
      A phone keeps the page in memory for days, so a new version never showed up until the app was force-quit.
-     Each build carries a stamp (scripts/build-app.mjs writes it here and into version.json). When Garage comes
+     Each build carries a stamp (scripts/build-app.mjs writes it here and into version.json). When My Garage comes
      back to the front it compares the two and reloads itself, unless you're mid-typing or a save is in flight;
      then it shows a bar with an Update button instead. */
   (() => {
-    const BUILD = (document.querySelector('meta[name="garage-build"]') || {}).content || "";
-    const DONE_SS = "garage_reloaded_for";
+    const BUILD = (document.querySelector('meta[name="my-garage-build"]') || {}).content || "";
+    const DONE_SS = "my_garage_reloaded_for";
     let busy = false, bar = null;
     const idle = () => {
       const a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
@@ -354,7 +364,7 @@
       bar = Object.assign(document.createElement("div"), { id: "newver" });
       bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--surface);border-top:2px solid var(--act);padding:10px max(14px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));font-weight:700";
       bar.setAttribute("role", "status");
-      bar.append("New version of Garage is ready.", btn);
+      bar.append("New version of My Garage is ready.", btn);
       document.body.append(bar);
     }
     async function check() {

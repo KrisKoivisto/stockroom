@@ -1,4 +1,4 @@
-// Garage's live prices: what an item is listed for on eBay right now, used and new, plus the details worth asking about.
+// My Garage's live prices: what an item is listed for on eBay right now, used and new, plus the details worth asking about.
 // GET  /api/prices                               -> { ready }
 // POST /api/prices { q, cat?, picked? }          -> { q, cat, cats, picked, total, groups, listings, counts, questions, at }
 //   q can also be a scanned barcode (8 to 14 digits): the answer then carries barcode: true and name (what it turned out to be)
@@ -7,10 +7,10 @@
 //   cat     an eBay category id to look in (left out: eBay's first suggestion for where a seller would list it)
 //   picked  answers so far, by eBay detail name: { "Model": ["Oculus Quest 2", "Meta Quest 2"], "Storage Capacity": ["128 GB"] }
 // These are asking prices from live listings (eBay's Browse API). eBay doesn't share sold prices through it.
-// Env: EBAY_CLIENT_ID, EBAY_CLIENT_SECRET (the same app Garage posts with), EBAY_ZIP
+// Env: EBAY_CLIENT_ID, EBAY_CLIENT_SECRET (the same app My Garage posts with), EBAY_ZIP
 import { getStore } from "@netlify/blobs";
 import { createHash } from "node:crypto";
-import { json, whoIs, env } from "../lib/garage.mjs";
+import { json, whoIs, env } from "../lib/my-garage.mjs";
 import { summarize, aspectFilter } from "../lib/prices.mjs";
 
 export const config = { path: "/api/prices" };
@@ -48,7 +48,7 @@ async function search(token, params) {
 // Buy It Now listings shipping from the US: what a buyer here is actually choosing between.
 const BASE_FILTER = "buyingOptions:{FIXED_PRICE},itemLocationCountry:US";
 
-// Where would a seller list this? eBay's own answer, best three. The first is where Garage looks:
+// Where would a seller list this? eBay's own answer, best three. The first is where My Garage looks:
 // tried on real searches, it lands on the thing itself ("ps5" -> consoles, not games or controllers).
 async function categories(token, q) {
   const r = await fetch(API + "/commerce/taxonomy/v1/category_tree/0/get_category_suggestions?q=" + encodeURIComponent(q), { headers: { authorization: "Bearer " + token, accept: "application/json" } });
@@ -127,7 +127,7 @@ export default async req => {
   const input = cleanInput(await req.json().catch(() => ({})));
   if (input.q.length < 2) return json({ error: "Type what it is first.", code: "bad_request" }, 400);
 
-  const cache = getStore({ name: "garage-prices", consistency: "strong" });
+  const cache = getStore({ name: "my-garage-prices", consistency: "strong" });
   const key = "q/" + createHash("sha256").update(JSON.stringify(input.wide ? [input.q.toLowerCase(), input.cat, input.picked, "wide"] : [input.q.toLowerCase(), input.cat, input.picked])).digest("hex").slice(0, 40);
   try {
     const hit = await cache.get(key, { type: "json" });

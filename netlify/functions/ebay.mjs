@@ -1,9 +1,9 @@
-// Garage's eBay connector. Each Garage user connects their own eBay account; tokens are kept per user.
+// My Garage's eBay connector. Each My Garage user connects their own eBay account; tokens are kept per user.
 // Env: EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, EBAY_RUNAME, GARAGE_KEY, EBAY_ZIP (Kris's ship-from), EBAY_SHIP (flat USD, 0 = free)
 import { getStore } from "@netlify/blobs";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { whoIs } from "../lib/garage.mjs";
+import { whoIs } from "../lib/my-garage.mjs";
 
 export const config = { path: "/api/ebay/:action" };
 
@@ -72,14 +72,18 @@ async function ensureSetup() {
   try { await call("POST", "/sell/account/v1/program/opt_in", { programType: "SELLING_POLICY_MANAGEMENT" }); } catch (e) { /* already opted in */ }
   const me = who.getStore(), saved = (await s.get(tk("tokens"), { type: "json" })) || {};
   const zip = /^\d{5}$/.test(String(saved.zip || "")) ? saved.zip : me && !me.owner ? "" : env("EBAY_ZIP") || "97201";
-  if (!zip) throw Object.assign(new Error("Add your ship-from ZIP in Garage, then connect eBay again."), { code: 400 });
-  const loc = "garage-home";
+  if (!zip) throw Object.assign(new Error("Add your ship-from ZIP in My Garage, then connect eBay again."), { code: 400 });
+  // The ship-from address on eBay. "garage-home" is the key from before the My Garage rename: an account that
+  // already has it keeps using it, so nobody ends up with two.
+  let loc = "my-garage-home";
   const have = await call("GET", "/sell/inventory/v1/location/" + loc, undefined, { ok404: true });
-  if (have.status === 404) await call("POST", "/sell/inventory/v1/location/" + loc, {
+  if (have.status === 404 && (await call("GET", "/sell/inventory/v1/location/garage-home", undefined, { ok404: true })).status !== 404) loc = "garage-home";
+  else if (have.status === 404) await call("POST", "/sell/inventory/v1/location/" + loc, {
     location: { address: { postalCode: zip, country: "US" } }, locationTypes: ["WAREHOUSE"], merchantLocationStatus: "ENABLED", name: "Home" });
   const pick = async (kind, listKey) => {
     const r = await call("GET", `/sell/account/v1/${kind}?marketplace_id=${MKT}`);
     const list = (r.data && r.data[listKey]) || [];
+    // "Garage shipping" (made before the rename) or "My Garage shipping": either one is ours.
     return (list.find(p => /garage/i.test(p.name)) || list[0] || {})[kind.replace("_policy", "PolicyId").replace(/_(\w)/g, (_, c) => c.toUpperCase())] || null;
   };
   let fulfillment = await pick("fulfillment_policy", "fulfillmentPolicies");
@@ -88,13 +92,13 @@ async function ensureSetup() {
   const cats = [{ name: "ALL_EXCLUDING_MOTORS_VEHICLES" }];
   if (!fulfillment) {
     const cost = Number(env("EBAY_SHIP") || "0");
-    const r = await call("POST", "/sell/account/v1/fulfillment_policy", { name: "Garage shipping", marketplaceId: MKT, categoryTypes: cats, handlingTime: { value: 2, unit: "DAY" },
+    const r = await call("POST", "/sell/account/v1/fulfillment_policy", { name: "My Garage shipping", marketplaceId: MKT, categoryTypes: cats, handlingTime: { value: 2, unit: "DAY" },
       shippingOptions: [{ optionType: "DOMESTIC", costType: "FLAT_RATE", shippingServices: [{ sortOrder: 1, shippingCarrierCode: "USPS", shippingServiceCode: "USPSPriority",
         freeShipping: cost === 0, shippingCost: { value: cost.toFixed(2), currency: "USD" } }] }] });
     fulfillment = r.data.fulfillmentPolicyId;
   }
-  if (!payment) payment = (await call("POST", "/sell/account/v1/payment_policy", { name: "Garage payment", marketplaceId: MKT, categoryTypes: cats, immediatePay: true })).data.paymentPolicyId;
-  if (!ret) ret = (await call("POST", "/sell/account/v1/return_policy", { name: "Garage returns", marketplaceId: MKT, categoryTypes: cats, returnsAccepted: true,
+  if (!payment) payment = (await call("POST", "/sell/account/v1/payment_policy", { name: "My Garage payment", marketplaceId: MKT, categoryTypes: cats, immediatePay: true })).data.paymentPolicyId;
+  if (!ret) ret = (await call("POST", "/sell/account/v1/return_policy", { name: "My Garage returns", marketplaceId: MKT, categoryTypes: cats, returnsAccepted: true,
     returnPeriod: { value: 30, unit: "DAY" }, returnShippingCostPayer: "BUYER", refundMethod: "MONEY_BACK" })).data.returnPolicyId;
   const setup = { location: loc, fulfillment, payment, ret, at: new Date().toISOString() };
   await s.setJSON(tk("setup"), setup);
@@ -147,7 +151,7 @@ async function publish(b) {
 
 /* eBay's "marketplace account deletion" notices. eBay requires this of any app that keeps its users' data:
    it checks the address with a challenge, then posts here when someone closes their eBay account.
-   Kept ready for when Garage opens to the public. */
+   Kept ready for when My Garage opens to the public. */
 const verifyToken = () => createHmac("sha256", env("GARAGE_KEY")).update("ebay-account-deletion").digest("hex");
 async function deletion(req, url) {
   if (req.method === "GET") {
@@ -157,7 +161,7 @@ async function deletion(req, url) {
   }
   if (req.method === "POST") {
     await req.text().catch(() => "");
-    // Garage keeps no eBay usernames or account ids, so there is nothing of that person's to find and erase here.
+    // My Garage keeps no eBay usernames or account ids, so there is nothing of that person's to find and erase here.
     // Their login token stops working the moment eBay closes the account.
     return json({ ok: true });
   }
@@ -172,10 +176,10 @@ export default async (req, context) => {
     if (action === "callback") {
       const nonce = url.searchParams.get("state") || "";
       const rec = /^[a-f0-9]{32}$/.test(nonce) ? await store().get("oauth/" + nonce, { type: "json" }) : null;
-      if (!rec || Date.now() - rec.at > 20 * 60 * 1000) return page("Garage", "<h1>Link expired</h1><p class=m>Start again from Connect eBay in Garage.</p>", 403);
+      if (!rec || Date.now() - rec.at > 20 * 60 * 1000) return page("My Garage", "<h1>Link expired</h1><p class=m>Start again from Connect eBay in My Garage.</p>", 403);
       await store().delete("oauth/" + nonce);
       const code = url.searchParams.get("code");
-      if (!code) return page("Garage", "<h1>Not connected</h1><p class=m>eBay didn't send a sign-in code. Try Connect eBay again.</p>", 400);
+      if (!code) return page("My Garage", "<h1>Not connected</h1><p class=m>eBay didn't send a sign-in code. Try Connect eBay again.</p>", 400);
       const u0 = { id: rec.uid, owner: rec.uid === "owner" };
       return await who.run(u0, async () => {
         let d;
@@ -185,16 +189,16 @@ export default async (req, context) => {
           zip: rec.zip || "", at: new Date().toISOString() });
         let note = "";
         try { await ensureSetup(); } catch (e) { note = "<p class=m>Heads up: " + esc(e.message) + "</p>"; await logFail(u0, "setup", e); }
-        return page("eBay connected", "<h1>eBay connected ✓</h1><p>Garage can post to your eBay account now.</p>" + (rec.post
+        return page("eBay connected", "<h1>eBay connected ✓</h1><p>My Garage can post to your eBay account now.</p>" + (rec.post
           ? "<p class=m>Your listing is waiting.</p><a href=\"/ebay.html\">Finish posting</a>"
-          : "<p class=m>Go back to Garage. If this opened on top of it, tap Done or close this tab.</p><a href=\"/\">Back to Garage</a>") + note);
+          : "<p class=m>Go back to My Garage. If this opened on top of it, tap Done or close this tab.</p><a href=\"/\">Back to My Garage</a>") + note);
       });
     }
     const user = await whoIs(req);
     if (action === "connect") {
-      if (!user) return page("Garage", "<h1>Wrong link</h1><p class=m>Open Connect eBay from Garage.</p>", 403);
+      if (!user) return page("My Garage", "<h1>Wrong link</h1><p class=m>Open Connect eBay from My Garage.</p>", 403);
       const zip = (url.searchParams.get("zip") || "").trim();
-      if (!user.owner && !/^\d{5}$/.test(zip)) return page("Garage", "<h1>ZIP needed</h1><p class=m>Go back to Garage, type the ZIP you ship from, then tap Connect eBay.</p>", 400);
+      if (!user.owner && !/^\d{5}$/.test(zip)) return page("My Garage", "<h1>ZIP needed</h1><p class=m>Go back to My Garage, type the ZIP you ship from, then tap Connect eBay.</p>", 400);
       const nonce = randomBytes(16).toString("hex");
       await store().setJSON("oauth/" + nonce, { uid: user.id, zip: /^\d{5}$/.test(zip) ? zip : "", post: url.searchParams.get("then") === "post", at: Date.now() });
       const u = new URL("https://auth.ebay.com/oauth2/authorize");

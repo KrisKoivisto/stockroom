@@ -1,4 +1,4 @@
-// Builds garage.html (the standalone Garage app served at garage-kk.netlify.app)
+// Builds my-garage.html (the standalone My Garage app served at garage-kk.netlify.app)
 // from app/index.html (the Claude artifact source) + app/runtime.js.
 // Run: node scripts/build-app.mjs
 import { readFileSync, writeFileSync } from "node:fs";
@@ -9,7 +9,7 @@ const runtime = readFileSync(new URL("../app/runtime.js", import.meta.url), "utf
 const at = src.indexOf("<script>");
 if (at < 0) throw new Error("No <script> in app/index.html");
 
-// color-scheme + darkreader-lock: Garage is already dark. Dark-mode extensions and browser "force dark" settings
+// color-scheme + darkreader-lock: My Garage is already dark. Dark-mode extensions and browser "force dark" settings
 // otherwise repaint it anyway: the volt goes mustard, the red goes brown, and the selected tab loses its highlight.
 // No manifest link here on purpose: app/runtime.js adds it for every browser but Apple's (see its install block).
 const head = `<!doctype html>
@@ -19,7 +19,7 @@ const head = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Garage">
+<meta name="apple-mobile-web-app-title" content="My Garage">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1E1D1D">
 <meta name="color-scheme" content="dark">
@@ -34,6 +34,6 @@ const body = src.slice(0, at).replace('<link rel="artifact-thumbnail" href="thum
   + "<script>\n" + runtime + "\n</script>\n" + src.slice(at);
 // The build stamp: the page carries it, version.json carries it, and app/runtime.js reloads the app when they differ.
 const build = createHash("sha256").update(head + body).digest("hex").slice(0, 12);
-writeFileSync(new URL("../garage.html", import.meta.url), head.replace("<head>\n", `<head>\n<!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->\n<meta name="garage-build" content="${build}">\n`) + body + "\n</html>\n");
+writeFileSync(new URL("../my-garage.html", import.meta.url), head.replace("<head>\n", `<head>\n<!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->\n<meta name="my-garage-build" content="${build}">\n`) + body + "\n</html>\n");
 writeFileSync(new URL("../version.json", import.meta.url), JSON.stringify({ build }) + "\n");
-console.log("garage.html written, build " + build);
+console.log("my-garage.html written, build " + build);

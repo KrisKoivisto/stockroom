@@ -1,4 +1,4 @@
-// Garage's price compare: the same thing on five sites, in one go. eBay and Mercari give sold prices (what it
+// My Garage's price compare: the same thing on five sites, in one go. eBay and Mercari give sold prices (what it
 // actually went for). Depop, OfferUp and Facebook give asking prices; the last two are searched around a ZIP.
 // GET  /api/market              -> { ready }
 // POST /api/market { q }        -> { q, sources: [{ id, name, kind, local, ok, used, new, any, ... }], left, at }
@@ -9,7 +9,7 @@
 // Env: SOLDGRAPH_KEY, EBAY_ZIP (where OfferUp and Facebook look; the same ZIP eBay shipping is worked out from)
 import { getStore } from "@netlify/blobs";
 import { createHash } from "node:crypto";
-import { json, whoIs, env } from "../lib/garage.mjs";
+import { json, whoIs, env } from "../lib/my-garage.mjs";
 import { searches, tidyAll } from "../lib/market.mjs";
 
 export const config = { path: "/api/market" };
@@ -29,7 +29,7 @@ async function sg(path, init = {}) {
   if (r.ok && d) return d;
   const code = (d && d.error && d.error.code) || "";
   if (code === "quota_exceeded") throw fail("The price compares on this plan are used up.", "quota", 429);
-  if (r.status === 401 || r.status === 403) throw fail("Price compare isn't switched on for this Garage.", "not_configured", 503);
+  if (r.status === 401 || r.status === 403) throw fail("Price compare isn't switched on in My Garage yet.", "not_configured", 503);
   if (code === "too_many_pending" || code === "rate_limited") throw fail("Too many lookups at once. Give it a few seconds.", "busy", 429);
   if (code === "batch_not_found") throw fail("That lookup is gone.", "gone", 404);
   throw fail("The price lookup failed (" + (code || r.status) + ").", "upstream", 502);
@@ -41,13 +41,13 @@ export default async req => {
   if (req.method === "GET") return json({ ready: !!(env("SOLDGRAPH_KEY") && user.owner) });
   if (req.method !== "POST") return json({ error: "Not found.", code: "not_found" }, 404);
   if (!user.owner) return json({ error: "Price compare is switched on for the owner only for now.", code: "owner_only" }, 403);
-  if (!env("SOLDGRAPH_KEY")) return json({ error: "Price compare isn't switched on for this Garage.", code: "not_configured" }, 503);
+  if (!env("SOLDGRAPH_KEY")) return json({ error: "Price compare isn't switched on in My Garage yet.", code: "not_configured" }, 503);
 
   const body = await req.json().catch(() => ({}));
   const q = String((body && body.q) || "").replace(/\s+/g, " ").trim().slice(0, 120);
   if (q.length < 2 || /^\d{8,14}$/.test(q)) return json({ error: "Type what it is.", code: "bad_request" }, 400);
   const zip = /^\d{5}$/.test(env("EBAY_ZIP")) ? env("EBAY_ZIP") : "97201";
-  const cache = getStore({ name: "garage-market", consistency: "strong" });
+  const cache = getStore({ name: "my-garage-market", consistency: "strong" });
   const key = "q/" + hash([q.toLowerCase(), zip]).slice(0, 40);
 
   try {
@@ -58,7 +58,7 @@ export default async req => {
     if (!id) {
       // The same compare asked twice within ten minutes (a double tap, a retry) is one lookup, not two.
       const started = await sg("/batches", { method: "POST", body: JSON.stringify({ searches: searches(q, zip) }),
-        headers: { "content-type": "application/json", "idempotency-key": "garage-" + hash([q.toLowerCase(), zip, Math.floor(Date.now() / 600000)]).slice(0, 32) } });
+        headers: { "content-type": "application/json", "idempotency-key": "my-garage-" + hash([q.toLowerCase(), zip, Math.floor(Date.now() / 600000)]).slice(0, 32) } });
       id = started.batch_id;
     }
     const b = await sg("/batches/" + id + "?wait=" + WAIT + "&include=results", { ms: (WAIT + 3) * 1000 });

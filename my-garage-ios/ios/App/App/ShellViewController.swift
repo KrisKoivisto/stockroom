@@ -2,7 +2,7 @@ import UIKit
 import WebKit
 import Capacitor
 
-/// The one screen of the app: a web view that opens Garage.
+/// The one screen of the app: a web view that opens My Garage.
 class ShellViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         // Behind the page: "Paper" from the asset catalog, the same color as the launch screen (light and dark).

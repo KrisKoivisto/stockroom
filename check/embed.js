@@ -1,13 +1,13 @@
-/* Garage's side of the CHECK tab. Runs inside the /check/ frame, before Sole Index's own code.
-   Sole Index's screens were written as a whole app at the top of their own site. Here they are one tab of Garage,
+/* My Garage's side of the CHECK tab. Runs inside the /check/ frame, before Sole Index's own code.
+   Sole Index's screens were written as a whole app at the top of their own site. Here they are one tab of My Garage,
    so three things are adjusted from the outside, without touching that code:
-   1. Every request to the price engine carries Garage's key (the engine sits behind Garage's login).
+   1. Every request to the price engine carries My Garage's key (the engine sits behind My Garage's login).
    2. Addresses the screens write for themselves ("/", "?q=…") stay under /check/. Left alone, "/" would be
-      Garage's own front page, and a restored tab could load Garage inside Garage.
+      My Garage's own front page, and a restored tab could load My Garage inside itself.
    3. Links that leave for other sites open outside the frame. */
 (() => {
   let key = "";
-  try { key = localStorage.getItem("garage_key") || ""; } catch { /* private mode */ }
+  try { key = localStorage.getItem("my_garage_key") || localStorage.getItem("garage_key") || ""; } catch { /* private mode */ } // the second: saved before the rename
 
   const realFetch = window.fetch.bind(window);
   window.fetch = (input, init = {}) => {
@@ -16,7 +16,7 @@
     try { const u = new URL(url, location.href); mine = u.origin === location.origin && u.pathname.startsWith("/api/"); } catch { /* not an address */ }
     if (!mine) return realFetch(input, init);
     const headers = new Headers(init.headers || (typeof input !== "string" && input.headers) || {});
-    headers.set("x-garage-key", key);
+    headers.set("x-my-garage-key", key);
     return realFetch(input, { ...init, headers });
   };
 
@@ -31,7 +31,7 @@
     history[fn] = (state, title, url) => real(state, title, keep(url));
   }
 
-  // Garage already has a service worker for this site; the frame doesn't register a second one.
+  // My Garage already has a service worker for this site; the frame doesn't register a second one.
   if (navigator.serviceWorker) try { navigator.serviceWorker.register = () => Promise.resolve(); } catch { /* read-only in some browsers */ }
 
   document.addEventListener("click", e => {
@@ -41,9 +41,9 @@
     if (u.origin !== location.origin && !a.target) { a.target = "_blank"; a.rel = "noopener"; }
   }, true);
 
-  // Garage can hand over a thing to open ("Open in price check" on an item), or ask for the sneaker list.
+  // My Garage can hand over a thing to open ("Open in price check" on an item), or ask for the sneaker list.
   window.addEventListener("message", e => {
-    if (e.origin !== location.origin || !e.data || e.data.garage !== "check") return;
+    if (e.origin !== location.origin || !e.data || e.data.myGarage !== "check") return;
     const q = String(e.data.q || "").slice(0, 200);
     location.href = HOME + (e.data.view === "mine" ? "?view=mine" : q ? "?q=" + encodeURIComponent(q) : "");
   });

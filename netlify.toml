@@ -11,16 +11,35 @@
   [headers.values]
     Content-Type = "application/manifest+json"
 
-# The Garage app lives at the root of the Netlify site.
+# The My Garage app lives at the root of the Netlify site.
 [[redirects]]
   from = "/"
-  to = "/garage.html"
+  to = "/my-garage.html"
   status = 200
   force = true
 
 # The iPhone app shell's files live in the repo but aren't part of the site.
 [[redirects]]
-  from = "/garage-ios/*"
+  from = "/my-garage-ios/*"
   to = "/404"
   status = 404
+  force = true
+
+# Old file names from before the My Garage rename (Dec 7, 2026). Saved links and installs still land.
+[[redirects]]
+  from = "/garage.html"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/garage.webmanifest"
+  to = "/my-garage.webmanifest"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/garage-autofill.zip"
+  to = "/my-garage-autofill.zip"
+  status = 301
   force = true

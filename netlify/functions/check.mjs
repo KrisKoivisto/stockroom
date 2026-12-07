@@ -1,12 +1,12 @@
-// Garage's CHECK tab: Sole Index's price check, living inside Garage.
+// My Garage's CHECK tab: Sole Index's price check, living inside My Garage.
 // The screens are served from /check/ on this site. Its price engine (the shoe database, the paid price feed,
 // the hourly refresh) still runs on Sole Index's own site for now, so these routes carry each request across:
-// same addresses Sole Index's screens already use, but behind Garage's login.
+// same addresses Sole Index's screens already use, but behind My Garage's login.
 //   GET  /api/tracked · /api/search · /api/lookup · /api/mine · /api/export · /api/photo
 //   POST /api/tracked · /api/search · /api/mine · /api/photo · /api/log
-// When the engine itself moves into Garage, the real functions take over these addresses and this file goes away.
+// When the engine itself moves into My Garage, the real functions take over these addresses and this file goes away.
 // Env: SI_ORIGIN (where the engine lives; defaults to Sole Index's site), SI_KEY (sent along once the engine is locked)
-import { whoIs, env } from "../lib/garage.mjs";
+import { whoIs, env } from "../lib/my-garage.mjs";
 
 // Netlify reads this list without running the file, so it has to be written out in full.
 export const config = { path: ["/api/tracked", "/api/search", "/api/lookup", "/api/mine", "/api/export", "/api/photo", "/api/log"] };

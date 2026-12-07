@@ -1,17 +1,17 @@
-// Who's who in Garage.
+// Who's who in My Garage.
 // GET    /api/me            -> { id, name, owner }                     (anyone with a valid key)
-// DELETE /api/me            -> a friend deletes their own Garage and everything in it
+// DELETE /api/me            -> a friend deletes their own account and everything in it
 // GET    /api/users         -> Kris only: the friends list
 // POST   /api/users {name}  -> Kris only: invite a friend, returns their link (shown once; only a hash of the key is kept)
 // POST   /api/users {id, relink: true} -> Kris only: a fresh link for a friend (the old one stops working)
 // DELETE /api/users?id=     -> Kris only: remove a friend and delete their stuff
 import { getStore } from "@netlify/blobs";
-import { json, whoIs, users, hashKey, newKey, newId, dbFor, month } from "../lib/garage.mjs";
+import { json, whoIs, users, hashKey, newKey, newId, dbFor, month } from "../lib/my-garage.mjs";
 
 export const config = { path: ["/api/me", "/api/users"] };
 const MAX_FRIENDS = 25;
 
-// everything Garage holds for one friend: their login, stash, photos, eBay connection and counters
+// everything My Garage holds for one friend: their login, stash, photos, eBay connection and counters
 async function purge(id) {
   const u = users(), rec = await u.get("user/" + id, { type: "json" });
   if (rec && rec.keyHash) await u.delete("key/" + rec.keyHash);
@@ -21,7 +21,7 @@ async function purge(id) {
   for (const b of (await db.list()).blobs) await db.delete(b.key);
   const eb = getStore("ebay");
   await eb.delete("tokens:" + id); await eb.delete("setup:" + id);
-  const files = getStore({ name: "garage-assets", consistency: "strong" });
+  const files = getStore({ name: "my-garage-assets", consistency: "strong" });
   for (const b of (await files.list()).blobs) {
     const m = await files.getMetadata(b.key);
     if (m && m.metadata && m.metadata.owner === id) await files.delete(b.key);
@@ -36,7 +36,7 @@ export default async req => {
     if (url.pathname === "/api/me") {
       if (req.method === "GET") return json({ id: user.id, name: user.name, owner: user.owner });
       if (req.method === "DELETE") {
-        if (user.owner) return json({ error: "The owner's Garage can't be deleted from here." }, 400);
+        if (user.owner) return json({ error: "The owner's stash can't be deleted from here." }, 400);
         await purge(user.id);
         return json({ ok: true });
       }

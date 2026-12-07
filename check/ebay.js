@@ -1,16 +1,16 @@
-/* Garage's side of search in the CHECK tab. Runs inside the /check/ frame, next to Sole Index's own code.
+/* My Garage's side of search in the CHECK tab. Runs inside the /check/ frame, next to Sole Index's own code.
    Sole Index looks things up in a sneaker database. Search anything else (a Theragun, a console, a vacuum) and it
    comes back with a couple of hits and some strays, or nothing. This changes the result from the outside,
    without touching that code, for all three ways in: typing a name, a photo, a scanned barcode.
    1. Strays go: a match that shares too few words with what was searched is taken off the list.
    2. eBay comes in: what the thing is listed for right now, questions that narrow it down (which model, storage,
-      color...) and the listings themselves. It is Garage's own live-prices lookup (/api/prices), the one an item's
+      color...) and the listings themselves. It is My Garage's own live-prices lookup (/api/prices), the one an item's
       page uses. A photo is searched by what the photo match read off it; a barcode by its number.
    A search that is clearly a shoe keeps its matches as they are and gets one button that pulls eBay in.
    3. Five sites side by side, at the top of the results: what it sold for on eBay and Mercari, and what it is
-      listed for on Depop, OfferUp and Facebook (those two near home). One button, Garage's /api/market.
+      listed for on Depop, OfferUp and Facebook (those two near home). One button, My Garage's /api/market.
    4. On top of all of it: what the thing is (with the photo, when it came from one) and ADD TO STASH. One tap hands
-      Garage the name, the photo and these exact prices, so the item opens in the stash with the same numbers. */
+      My Garage the name, the photo and these exact prices, so the item opens in the stash with the same numbers. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -149,8 +149,8 @@
     const q = box.dataset.ebq, e = $("#ebx"), d = e && e.dataset.ebq === q ? e._d : null, st = stateOf(q), ph = window.checkPhoto;
     if (!d || !framed || box._sent) return;
     box._sent = true; drawHead();
-    setTimeout(() => { box._sent = false; drawHead(); }, 4000); // Garage takes it from here; if it didn't, the button comes back
-    window.parent.postMessage({ garage: "stash", name: nameOf(q), q: [/^\d{8,14}$/.test(q) ? d.name || q : q, ...st.extra].join(" ").trim(), prices: d,
+    setTimeout(() => { box._sent = false; drawHead(); }, 4000); // My Garage takes it from here; if it didn't, the button comes back
+    window.parent.postMessage({ myGarage: "stash", name: nameOf(q), q: [/^\d{8,14}$/.test(q) ? d.name || q : q, ...st.extra].join(" ").trim(), prices: d,
       picked: st.cat ? st.picked : {}, labels: st.cat ? st.labels : {}, tab: st.tab, photo: ph && ph.file ? ph.file : null }, location.origin);
   }
   document.addEventListener("click", e => {
@@ -206,7 +206,7 @@
     } catch (e) {
       if (mine !== turn || !sec.isConnected) return;
       sec._d = null;
-      sec.innerHTML = `<h2 class="label">On eBay now</h2><div class="error">${esc(e.code === "not_configured" ? "eBay prices aren't switched on for this Garage yet." : e.code === "rate_limited" ? "eBay's daily lookup limit is used up. It resets overnight." : "Couldn't reach eBay just now.")} <button type="button" class="ebx-chip" data-again>Try again</button></div>`;
+      sec.innerHTML = `<h2 class="label">On eBay now</h2><div class="error">${esc(e.code === "not_configured" ? "eBay prices aren't switched on in My Garage yet." : e.code === "rate_limited" ? "eBay's daily lookup limit is used up. It resets overnight." : "Couldn't reach eBay just now.")} <button type="button" class="ebx-chip" data-again>Try again</button></div>`;
     } finally { sec.classList.remove("busy"); }
   }
 

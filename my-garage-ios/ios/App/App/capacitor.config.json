@@ -1,6 +1,6 @@
 {
-	"appId": "com.kriskoivisto.garage",
-	"appName": "Garage",
+	"appId": "com.kriskoivisto.mygarage",
+	"appName": "My Garage",
 	"webDir": "www",
 	"backgroundColor": "#1E1D1D",
 	"server": {
@@ -15,7 +15,7 @@
 		"backgroundColor": "#1E1D1D",
 		"scrollEnabled": true,
 		"limitsNavigationsToAppBoundDomains": true,
-		"appendUserAgent": "GarageApp/1"
+		"appendUserAgent": "MyGarageApp/1"
 	},
-	"appendUserAgent": "GarageApp/1"
+	"appendUserAgent": "MyGarageApp/1"
 }
