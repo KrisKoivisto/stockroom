@@ -27,6 +27,8 @@ A Claude session refreshes the Heat tab and item prices every Monday.
 
 [Sole Index](https://sole-index-app.netlify.app/?view=mine) (code on Kris's Mac in `~/Documents/sneaker-prices`) exports shoes in Garage's item format (`format: "sole-index/stockroom-items"`, `version: 1`). Garage's Add tab has **Import from Sole Index**: paste the export and the shoes land in the Stash. A re-import matches on style code + size and refreshes only the price data (`est`, `comps`, `suggest`, `market`, `soleIndex`). It fills `price`, `floor` and `cost` only when they're empty, so Kris's own numbers stay.
 
+Dec 7, 2026: the Sneakers sync button and the "Bring in your sneakers" links are gone from the screens. CHECK's Add to Stash is the one way in. The import page and its code are still in `app/index.html`, unreachable, in case an old export ever needs bringing in.
+
 The artifact can't call other sites, so the page can't pull from Sole Index itself. A Claude session can: read `https://sole-index-app.netlify.app/api/export?status=own` and write the items with the same matching rules.
 
 ## CHECK tab (price check for anything)
@@ -78,7 +80,7 @@ Fees in the Accounts tab were checked Nov 29, 2026.
 
 ## iPhone + iPad app
 
-`garage-ios/` is a small app shell (Capacitor) that opens garage-kk.netlify.app full screen, so site updates show up in the app on their own. Same shell and same two buttons as Job Packets and What to Watch. The app starts with empty storage: paste your install link once in the Unlock box on the Stash tab.
+`garage-ios/` is a small app shell (Capacitor) that opens garage-kk.netlify.app full screen, so site updates show up in the app on their own. Same shell and same two buttons as Job Packets and What to Watch. The app starts with empty storage: unlock it once: in Claude, Garage, Sites, **Copy link**, then paste it in the app's Unlock box.
 
 - **iPhone + iPad check** (`.github/workflows/ipad-check.yml`): a rented Mac builds it, opens it on an iPhone and an iPad simulator and saves screenshots. Runs by itself when a `claude/` branch changes the shell.
 - **Garage iPhone + iPad app to TestFlight** (`.github/workflows/garage-ios.yml`): Run workflow, and the rented Mac builds and uploads it. Needs the App Store Connect app record for `com.kriskoivisto.garage` and the `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY` secrets. The same build installs on Apple silicon Macs through TestFlight. The camera works inside the app (Snap it).
