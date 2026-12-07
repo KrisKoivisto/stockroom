@@ -28,7 +28,7 @@ Everything to paste into the Chrome Web Store form. Upload `garage-autofill-stor
 - **Host permissions (content scripts on selling sites):** The add-on only runs on the sell pages of the listed marketplaces, to find the title, description, price and photo fields and fill them in.
 - **Remote code:** No. All code is in the package.
 - **Data usage:** Does not collect or transmit user data. Tick nothing under "data collected". Certify all three disclosures.
-- **Privacy policy URL:** https://kriskoivisto.github.io/stockroom/privacy.html
+- **Privacy policy URL:** https://garage-kk.netlify.app/privacy.html
 
 ## Distribution
 - **Visibility:** Unlisted (anyone with the link can install; it won't show in search). Switch to Public later.

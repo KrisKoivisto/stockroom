@@ -3,7 +3,7 @@
 Kris's stash for flipping sneakers and electronics. Snap or type an item, Claude writes and prices the listing, and the app tracks where it's posted, how long it's sat, and what sold.
 
 - **The app:** https://claude.ai/artifact/JdjDaiRSDGZEdjmAjGL7LZ (a Claude artifact; source in `app/index.html`)
-- **Home screen launcher:** https://kriskoivisto.github.io/stockroom/ (this repo's root, on GitHub Pages)
+- **Home screen launcher:** this repo's root `index.html`, still on GitHub Pages at the old address until the repo is renamed `garage`. Autofill, privacy and the preview image now link to [garage-kk](https://garage-kk.netlify.app/), which serves every file in this repo.
 
 ## What's where
 
