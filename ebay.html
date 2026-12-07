@@ -49,16 +49,45 @@ label b{font-weight:700;color:var(--cement)}
 const $ = s => document.querySelector(s);
 const dec = s => { const b = s.replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b + "===".slice((b.length + 3) % 4)), c => c.charCodeAt(0)))); };
 let P = {}; try { const m = location.hash.match(/garage=([A-Za-z0-9_-]+)/); if (m) { P = dec(m[1]); history.replaceState(null, "", location.pathname); } } catch (e) {}
+// Connecting eBay leaves this page for eBay's sign-in. The item rides along on this device and comes back after.
+const PEND_LS = "garage_ebay_post";
+try { if (P.title) localStorage.removeItem(PEND_LS); else { const w = JSON.parse(localStorage.getItem(PEND_LS) || "null"); if (w && Date.now() - w.at < 30 * 60 * 1000) P = w.P; } } catch (e) {}
 let KEY = P.k || ""; try { if (KEY) localStorage.setItem("srk", KEY); else KEY = localStorage.getItem("srk") || ""; } catch (e) {}
 const api = async (path, opts = {}) => { const r = await fetch("/api/ebay/" + path, { ...opts, headers: { "x-garage-key": KEY, ...(opts.headers || {}) } }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Error " + r.status); return d; };
 const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a)) if (v != null) e.setAttribute(x, v); for (const c of k) e.append(c); return e; };
 const gate = (html, link) => { const g = $("#gate"); g.hidden = false; g.innerHTML = html; if (link) g.append(el("a", { class: "btn", href: link }, "Connect eBay")); };
+// First post to eBay: connect right here (a friend adds the ZIP they ship from), then come straight back to this listing.
+function connectGate(owner) {
+  gate("<p><b>Connect your eBay account once.</b> eBay asks you to sign in and tap Agree." + (P.title ? " Then you're right back here to finish." : "") + "</p>");
+  const g = $("#gate");
+  let zip = null, note = el("div", { class: "st err" });
+  if (!owner) {
+    let had = ""; try { had = localStorage.getItem("garage_zip") || ""; } catch (e) {}
+    zip = el("input", { id: "zip", inputmode: "numeric", maxlength: "5", placeholder: "5 digits", autocomplete: "postal-code" });
+    zip.value = had;
+    g.append(el("label", {}, el("b", {}, "ZIP you ship from"), zip));
+  }
+  const go = el("a", { class: "btn", href: "#" }, "Connect eBay");
+  go.addEventListener("click", e => {
+    e.preventDefault();
+    let u = "/api/ebay/connect?key=" + encodeURIComponent(KEY);
+    if (zip) {
+      const z = zip.value.trim();
+      if (!/^\d{5}$/.test(z)) { note.textContent = "Type the 5-digit ZIP you ship from."; zip.focus(); return; }
+      try { localStorage.setItem("garage_zip", z); } catch (e) {}
+      u += "&zip=" + z;
+    }
+    if (P.title) { try { localStorage.setItem(PEND_LS, JSON.stringify({ at: Date.now(), P })); } catch (e) {} u += "&then=post"; }
+    location.href = u;
+  });
+  g.append(go, note);
+}
 const imgs = [];
 let aspects = [];
 (async () => {
   if (!KEY) return gate("<p>Open this from Garage's Publish button on eBay.</p>");
   let s; try { s = await api("status"); } catch (e) { return gate("<p class=err>" + e.message + "</p>"); }
-  if (!s.connected) return gate("<p><b>Connect your eBay account once.</b> eBay asks you to sign in and tap Agree.</p>", "/api/ebay/connect?key=" + encodeURIComponent(KEY));
+  if (!s.connected) return connectGate(s.owner);
   if (!P.title) return gate("<p class=ok>eBay is connected ✓</p><p class=st>Go back to Garage and hit Publish on eBay for any item.</p>");
   $("#form").hidden = false;
   $("#title").value = (P.title || "").slice(0, 80); $("#price").value = P.price || ""; $("#desc").value = P.description || "";
@@ -163,6 +192,7 @@ $("#go").addEventListener("click", async () => {
       sku: P.sku, title: $("#title").value, price: $("#price").value, description: $("#desc").value, categoryId: $("#cat").value,
       conditionId: Number($("#cond").value), aspects: asp, imageUrls: imgs }) });
     $("#form").innerHTML = "";
+    try { localStorage.removeItem(PEND_LS); } catch (e) {}
     const g = $("#gate"); g.hidden = false; g.innerHTML = "<h1>Live on <span>eBay</span> ✓</h1>";
     g.append(el("a", { class: "btn", href: r.url, target: "_blank" }, "View listing"));
     let told = false; try { told = await tellGarage(r.url); } catch (e) { told = false; }
