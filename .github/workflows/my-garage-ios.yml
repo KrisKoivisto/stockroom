@@ -63,7 +63,7 @@ jobs:
           TEAM_ID=$(python3 tools/asc.py team "$BUNDLE_ID" "My Garage")
           echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
           if ! python3 tools/asc.py app "$BUNDLE_ID"; then
-            echo "::error::No App Store Connect app uses $BUNDLE_ID yet. Create it under Apps, New App (name My Garage; this bundle id; SKU my-garage), then run this again."; exit 1
+            echo "::error::No App Store Connect app uses $BUNDLE_ID yet. Create it under Apps, New App (name My Garage, or My Garage: Snap Price Flip if Apple says it's taken; this bundle id; SKU my-garage), then run this again."; exit 1
           fi
       - name: Clear old cloud-build certificates (Apple caps them; each run makes one)
         if: ${{ inputs.prune_certs }}
