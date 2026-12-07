@@ -176,13 +176,18 @@ export default async (req, context) => {
       await store().delete("oauth/" + nonce);
       const code = url.searchParams.get("code");
       if (!code) return page("Garage", "<h1>Not connected</h1><p class=m>eBay didn't send a sign-in code. Try Connect eBay again.</p>", 400);
-      return await who.run({ id: rec.uid, owner: rec.uid === "owner" }, async () => {
-        const d = await tokenReq({ grant_type: "authorization_code", code, redirect_uri: env("EBAY_RUNAME") });
+      const u0 = { id: rec.uid, owner: rec.uid === "owner" };
+      return await who.run(u0, async () => {
+        let d;
+        try { d = await tokenReq({ grant_type: "authorization_code", code, redirect_uri: env("EBAY_RUNAME") }); }
+        catch (e) { await logFail(u0, "callback", e); throw e; }
         await store().setJSON(tk("tokens"), { access: d.access_token, exp: Date.now() + d.expires_in * 1000, refresh: d.refresh_token, refreshExp: Date.now() + (d.refresh_token_expires_in || 0) * 1000,
           zip: rec.zip || "", at: new Date().toISOString() });
         let note = "";
-        try { await ensureSetup(); } catch (e) { note = "<p class=m>Heads up: " + esc(e.message) + "</p>"; }
-        return page("eBay connected", "<h1>eBay connected ✓</h1><p>Garage can post to your eBay account now.</p><p class=m>Go back to Garage. If this opened on top of it, tap Done or close this tab.</p><a href=\"/\">Back to Garage</a>" + note);
+        try { await ensureSetup(); } catch (e) { note = "<p class=m>Heads up: " + esc(e.message) + "</p>"; await logFail(u0, "setup", e); }
+        return page("eBay connected", "<h1>eBay connected ✓</h1><p>Garage can post to your eBay account now.</p>" + (rec.post
+          ? "<p class=m>Your listing is waiting.</p><a href=\"/ebay.html\">Finish posting</a>"
+          : "<p class=m>Go back to Garage. If this opened on top of it, tap Done or close this tab.</p><a href=\"/\">Back to Garage</a>") + note);
       });
     }
     const user = await whoIs(req);
@@ -191,23 +196,35 @@ export default async (req, context) => {
       const zip = (url.searchParams.get("zip") || "").trim();
       if (!user.owner && !/^\d{5}$/.test(zip)) return page("Garage", "<h1>ZIP needed</h1><p class=m>Go back to Garage, type the ZIP you ship from, then tap Connect eBay.</p>", 400);
       const nonce = randomBytes(16).toString("hex");
-      await store().setJSON("oauth/" + nonce, { uid: user.id, zip: /^\d{5}$/.test(zip) ? zip : "", at: Date.now() });
+      await store().setJSON("oauth/" + nonce, { uid: user.id, zip: /^\d{5}$/.test(zip) ? zip : "", post: url.searchParams.get("then") === "post", at: Date.now() });
       const u = new URL("https://auth.ebay.com/oauth2/authorize");
       u.search = new URLSearchParams({ client_id: env("EBAY_CLIENT_ID"), response_type: "code", redirect_uri: env("EBAY_RUNAME"), scope: SCOPES, state: nonce, prompt: "login" }).toString();
       return Response.redirect(u.toString(), 302);
     }
     if (!user) return json({ error: "Not allowed." }, 403);
-    return await who.run(user, () => route(action, req, url, user));
+    try { return await who.run(user, () => route(action, req, url, user)); }
+    catch (e) { await logFail(user, action, e); throw e; }
   } catch (e) {
     return json({ error: e.message, details: e.ebay || null }, e.code || (e.status >= 400 && e.status < 500 ? 400 : 500));
   }
 };
 
+// When eBay says no, keep what it said (last 20 per person) so a "it didn't work" can be traced later.
+// Only the step, the time and eBay's own error text and ids: no tokens, no listing contents.
+async function logFail(user, action, e) {
+  try {
+    const k = "log:" + (user.owner ? "owner" : user.id), s = store();
+    const prev = (await s.get(k, { type: "json" })) || [];
+    const errs = ((e.ebay && e.ebay.errors) || []).slice(0, 5).map(x => ({ id: x.errorId, msg: String(x.longMessage || x.message || "").slice(0, 300) }));
+    await s.setJSON(k, [...prev, { at: new Date().toISOString(), action, status: e.status || e.code || 500, msg: String(e.message || "").slice(0, 300), errs }].slice(-20));
+  } catch { /* logging never gets in the way */ }
+}
+
 async function route(action, req, url, user) {
     if (action === "status") {
       const s = store(), t = await s.get(tk("tokens"), { type: "json" });
       if (t && t.ebay) { const { ebay, ...rest } = t; await s.setJSON(tk("tokens"), rest); } // drop eBay account details kept by older versions
-      return json({ connected: !!(t && t.refresh), since: t && t.at, setup: await s.get(tk("setup"), { type: "json" }) });
+      return json({ connected: !!(t && t.refresh), since: t && t.at, owner: !!user.owner, setup: await s.get(tk("setup"), { type: "json" }) });
     }
     if (action === "compliance") {
       if (!user.owner) return json({ error: "Not allowed." }, 403);

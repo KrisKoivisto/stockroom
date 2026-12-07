@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="garage-build" content="93902efdc5f5">
+<meta name="garage-build" content="9f19020cfc01">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -608,16 +608,17 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
     return { id: s.path.split("/").pop(), exists: d !== undefined, data: () => clone(d), metadata: meta };
   }
   const fire = () => subs.forEach(s => { try { s.cb(snapFor(s)); } catch (e) { console.error(e); } });
+  let gotData; const firstData = new Promise(r => { gotData = r; setTimeout(r, 6000); }); // first answer from the server (or 6s)
 
   async function pull() {
     try {
       const d = await api("/api/data" + (rev ? "?rev=" + rev : ""));
       failedOnce = false; siSoon();
-      if (d.same) { if (fromCache) { fromCache = false; fire(); } return; }
+      if (d.same) { if (fromCache) { fromCache = false; fire(); } gotData(); return; }
       if (pending) return; // don't clobber optimistic writes; next poll catches up
       docs.clear();
       for (const x of d.docs || []) docs.set(x.path, x.data);
-      rev = d.rev; fromCache = false; saveCache(); fire();
+      rev = d.rev; fromCache = false; saveCache(); fire(); gotData();
     } catch (e) {
       if (e.code === "forbidden" && !failedOnce) { failedOnce = true; subs.forEach(s => s.err && s.err(e)); }
     }
@@ -758,107 +759,16 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
   const me = api("/api/me").catch(() => null);
   window.GARAGE_ME = me;
 
-  /* ---------- welcome ----------
-     A friend's first visit in the browser: one screen that walks them through putting Garage on the Home Screen.
-     Once it's opened from the Home Screen this never shows. */
-  const WEL_CSS =
-      ".gwel{position:fixed;inset:0;z-index:70;overflow-y:auto;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 28px) max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(20px,env(safe-area-inset-left,0px))}" +
-      ".gwel .w{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:18px}" +
-      ".gwel img{width:72px;height:72px}" +
-      ".gwel h2{font:400 2rem/1.05 var(--font-d);letter-spacing:.01em;text-transform:uppercase;margin:0}" +
-      ".gwel h2 b{font-weight:400;color:var(--act)}" +
-      ".gwel p{font-size:1.05rem;color:var(--cement);margin:0}" +
-      ".gwel ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;counter-reset:w}" +
-      ".gwel li{counter-increment:w;display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);padding:14px;font-size:1.08rem;line-height:1.4}" +
-      ".gwel li::before{content:counter(w);flex:none;display:grid;place-items:center;width:34px;height:34px;background:var(--act);color:var(--act-ink);font:400 1.2rem var(--font-d)}" +
-      ".gwel li b{color:var(--ink)}" +
-      ".gwel .btn{min-height:52px;width:100%}" +
-      ".gwel .in{font-size:1.2rem;min-height:52px}" +
-      ".gwel .ok{background:var(--surface);border-left:4px solid var(--act);padding:14px;color:var(--ink);font-size:1.08rem}";
-
-  /* ---------- set-up, step 2 (optional): connect eBay ----------
-     Shown once to a friend, the first time Garage opens as an app (or right after they skip the Home Screen step).
-     Skipping is fine: it lives on the Sites tab for later. */
-  let ebayStepOpen = false;
-  async function ebayStep(m) {
-    if (!m || m.owner || ebayStepOpen) return;
-    try { if (localStorage.getItem("garage_setup_ebay") === "1") return; } catch { /* private mode: show it */ }
-    let st = null; try { st = await api("/api/ebay/status"); } catch { return; }
-    const finish = () => { try { localStorage.setItem("garage_setup_ebay", "1"); } catch { /* fine */ } };
-    if (st && st.connected) { finish(); return; }
-    ebayStepOpen = true;
-    const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids.filter(k => k != null)); return n; };
-    const html = (tag, h) => { const n = document.createElement(tag); n.innerHTML = h; return n; };
-    const zip = el("input", { className: "in", id: "setup-zip", inputMode: "numeric", maxLength: 5, placeholder: "ZIP you ship from", autocomplete: "postal-code" });
-    const note = el("p", { className: "small", textContent: "" });
-    const go = el("a", { className: "btn pri", id: "setup-ebay", href: "#", target: "_blank", rel: "noopener", textContent: "Connect eBay" });
-    go.addEventListener("click", e => {
-      const z = zip.value.trim();
-      if (!/^\d{5}$/.test(z)) { e.preventDefault(); note.textContent = "Type the 5-digit ZIP you ship from first."; zip.focus(); return; }
-      go.href = "/api/ebay/connect?key=" + encodeURIComponent(key) + "&zip=" + z;
-      note.textContent = "Sign in to eBay, tap Agree, then come back here.";
-    });
-    const skip = el("button", { className: "btn", type: "button", id: "setup-skip", textContent: "Skip for now" });
-    const list = el("ol", null,
-      html("li", "<span>Type the <b>ZIP code</b> you'd ship from.</span>"),
-      html("li", "<span>Tap <b>Connect eBay</b> and sign in to your eBay account.</span>"),
-      html("li", "<span>Tap <b>Agree</b>. That lets Garage post for you. It can't see your password.</span>"),
-      html("li", "<span>Come back here. You're set.</span>"));
-    const box = el("div", { className: "gwel", id: "setup-ebay-box" }, el("style", { textContent: WEL_CSS }), el("div", { className: "w" },
-      el("span", { className: "kicker", textContent: "/// Optional" }),
-      html("h2", "Sell on <b>eBay</b>?"),
-      el("p", { textContent: "Connect your eBay once and Garage posts there for you: photos, title and price. No eBay, or not sure? Skip it. Garage works fine without." }),
-      zip, go, note, skip,
-      el("p", { className: "small", textContent: "You can always do this later under Sites." }),
-      el("span", { className: "kicker", textContent: "/// How it goes" }), list));
-    box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Connect eBay (optional)");
-    const close = () => { finish(); ebayStepOpen = false; document.removeEventListener("visibilitychange", back); box.remove(); };
-    skip.onclick = close;
-    // back from eBay: if it took, say so and move on
-    async function back() {
-      if (document.hidden || !box.isConnected) return;
-      let now = null; try { now = await api("/api/ebay/status"); } catch { return; }
-      if (!now || !now.connected) return;
-      const w = box.querySelector(".w");
-      w.replaceChildren(el("span", { className: "kicker", textContent: "/// Done" }), html("h2", "eBay <b>connected</b>"),
-        el("div", { className: "ok", textContent: "Garage can post to your eBay now. Open any item and tap Post." }),
-        Object.assign(el("button", { className: "btn pri", type: "button", id: "setup-done", textContent: "Start using Garage" }), { onclick: close }));
-    }
-    document.addEventListener("visibilitychange", back);
-    addEventListener("focus", back);
-    document.body.append(box);
-  }
-
-  me.then(m => {
-    if (!m || m.owner) return;
-    let welcomed = false; try { welcomed = localStorage.getItem("garage_welcomed") === "1"; } catch { /* private mode */ }
-    // already on the Home Screen (or they passed on that): straight to the optional eBay step
-    if (AS_APP || welcomed) { const run = () => ebayStep(m); if (document.body) run(); else addEventListener("DOMContentLoaded", run); return; }
-    const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids.filter(k => k != null)); return n; };
-    const android = /Android/.test(UA), inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|TikTok|musical_ly|GSA\//.test(UA);
-    const phone = IOS || android;
-    const share = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
-    const steps = inApp ? ["Tap the <b>\u2022\u2022\u2022</b> or <b>compass</b> button on this screen.", "Tap <b>Open in " + (IOS ? "Safari" : "Chrome") + "</b>.", "Then follow the steps you see there."]
-      : IOS ? ["Tap the <b>Share</b> button " + share + ". Don't see it? Tap <b>\u2022\u2022\u2022</b> next to the address bar first.", "Scroll down and tap <b>Add to Home Screen</b>.", "Tap <b>Add</b>, top right.", "Close this, then open <b>Garage</b> from your Home Screen."]
-      : android ? ["Tap <b>\u22ee</b> at the top right of Chrome.", "Tap <b>Add to Home screen</b> (or <b>Install app</b>).", "Tap <b>Install</b>.", "Open <b>Garage</b> from your Home screen."]
-      : ["Garage works best on your phone.", "Open this same link on your phone.", "It'll show you how to add it to your Home Screen."];
-    const css = el("style", { textContent: WEL_CSS });
-    const list = el("ol"); for (const t of steps) { const li = el("li"); const sp = el("span"); sp.innerHTML = t; li.append(sp); list.append(li); }
-    const done = () => { try { localStorage.setItem("garage_welcomed", "1"); } catch { /* fine */ } box.remove(); ebayStep(m); };
-    const first = String(m.name || "").split(" ")[0];
-    const title = el("h2"); title.innerHTML = inApp ? "Open this in <b>" + (IOS ? "Safari" : "Chrome") + "</b> first" : phone ? "Put <b>Garage</b> on your Home Screen" : "Open <b>Garage</b> on your phone";
-    const box = el("div", { id: "welcome", className: "gwel" }, css, el("div", { className: "w" },
-      el("img", { src: "icon-192.png?v=4", alt: "" }),
-      el("span", { className: "kicker", textContent: "/// Welcome" + (first ? ", " + first : "") }),
-      title,
-      el("p", { textContent: inApp ? "You're inside another app's browser, and it can't save Garage to your phone." : phone ? "It takes 10 seconds. After that it opens like any other app, with its own icon." : "You can still look around here." }),
-      list,
-      phone && !inApp ? el("p", { textContent: "This is your own private Garage. Nobody else sees what's in it." }) : null,
-      Object.assign(el("button", { className: "btn", type: "button", textContent: phone && !inApp ? "I'll do it later" : "Keep going here" }), { onclick: done })));
-    box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Welcome to Garage");
-    const put = () => document.body.append(box);
-    if (document.body) put(); else addEventListener("DOMContentLoaded", put);
-  });
+  /* ---------- hooked? ----------
+     Features first, set-up later (Kris, Dec 7 2026). A friend lands straight in Garage. "Get the app" waits until
+     they're into it: 3 things in the stash, or Garage opened on 3 different days. eBay set-up waits until they
+     tap Post on eBay (the eBay page asks then). Kris never gets the install nudge: he has the real app. */
+  const DAYS_LS = "garage_days";
+  let days = [];
+  try { days = JSON.parse(localStorage.getItem(DAYS_LS) || "[]"); if (!Array.isArray(days)) days = []; } catch { days = []; }
+  { const t = new Date(), d = t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate();
+    if (!days.includes(d)) { days = [...days, d].slice(-5); try { localStorage.setItem(DAYS_LS, JSON.stringify(days)); } catch { /* private mode */ } } }
+  const hooked = () => days.length >= 3 || [...docs.keys()].filter(p => /^items\/[^/]+$/.test(p)).length >= 3;
 
   const caps = { db, assets, sample, downloads, mcp };
   // Sheet sync and photo ID only switch on once the server has them set up.
@@ -881,6 +791,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
     const ios = IOS, macSafari = MAC_SAFARI, ua = UA;
     const android = /Android/.test(ua);
     const deskChrome = !ios && !macSafari && !android && /Chrome\/|Edg\//.test(ua);
+    const iosOther = ios && /CriOS|EdgiOS|FxiOS/.test(ua); // Chrome, Edge or Firefox on iPhone: Share sits in the address bar
 
     if (ios || macSafari) {
       // Apple gives a Home Screen or Dock app its own storage and opens it at the page's own address.
@@ -909,6 +820,8 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
       const how = deskChrome
         ? [["Click ", "\u22ee", " at the top right of Chrome."], ["Click ", "Cast, save, and share", "."], ["Click ", "Install page as app", " (or Install Garage), then Install. Garage lands in your Dock."]]
         : android ? [["Tap ", "\u22ee", " at the top right of Chrome."], ["Tap ", "Add to Home screen", ", then Install."]]
+        : iosOther
+        ? [["Tap ", "Share", " (the square with the arrow) in the address bar."], ["Tap ", "Add to Home Screen", ". Not listed? Scroll down or tap Edit Actions."], ["Tap ", "Add", ". Garage lands on your Home Screen."]]
         : ios
         ? [["Tap ", "Share", " (the square with the arrow). Can't see it? It's in the menu button left of the address bar."], ["Tap ", "Add to Home Screen", ". Not listed? Tap View More first."], ["Tap ", "Add", ". Garage lands on your Home Screen."]]
         : [["In Safari's menu bar, click ", "File", "."], ["Click ", "Add to Dock", "."], ["Click ", "Add", ". Garage lands in your Dock."]];
@@ -931,28 +844,35 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
       box.setAttribute("role", "region");
       box.setAttribute("aria-label", "Install Garage");
       main.prepend(box);
+      btn.hidden = true; // the banner says it already; the header button is for after it's closed
     }
     function done(remember) {
       if (box) { box.remove(); box = null; }
       if (!remember && btn) btn.remove();
-      if (remember) try { localStorage.setItem(HIDE_LS, "1"); } catch { /* private mode */ }
+      if (remember) { btn.hidden = false; try { localStorage.setItem(HIDE_LS, "1"); } catch { /* private mode */ } }
     }
 
-    // A Get the app button that stays in the header until Garage is installed, so there's always a way in.
+    // Once the banner's closed, a Get the app button stays in the header until Garage is installed, so there's
+    // always a way in. It sits beside the Garage word, under the tagline, so it never covers it.
+    // Friends only, and only once they're hooked (see "hooked?" above).
+    let allowed = false;
     const btn = el("button", { className: "btn pri sm", type: "button", id: "getapp-btn", textContent: "Get the app" });
-    btn.style.cssText = "position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:max(16px,env(safe-area-inset-right,0px));z-index:5";
+    btn.style.cssText = "position:absolute;top:calc(env(safe-area-inset-top,0px) + 34px);right:max(16px,env(safe-area-inset-right,0px));z-index:5";
     btn.addEventListener("click", async () => {
       if (prompt) { const p = prompt; prompt = null; p.prompt(); const pick = await p.userChoice.catch(() => null); if (pick && pick.outcome === "accepted") done(false); return; }
       if (!box) show();
       const ol = box && box.querySelector("ol"); if (ol) ol.hidden = false;
       if (box) box.scrollIntoView({ behavior: "smooth", block: "center" });
     });
-    const top = document.querySelector("header.top .wrap");
-    if (top) { top.style.position = "relative"; top.append(btn); }
-
-    addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; if (box) { box.remove(); box = null; } if (!hidden) show(); });
+    addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; if (!allowed) return; if (box) { box.remove(); box = null; } if (!hidden) show(); });
     addEventListener("appinstalled", () => done(false));
-    if (!hidden && (ios || macSafari || deskChrome || android)) show();
+    Promise.all([me, firstData]).then(([m]) => {
+      if (!m || m.owner || !hooked()) return;
+      allowed = true;
+      const top = document.querySelector("header.top .wrap");
+      if (top) { top.style.position = "relative"; top.append(btn); }
+      if (!hidden && (ios || macSafari || deskChrome || android || prompt)) show();
+    });
   })();
 
   /* ---------- updates ----------
