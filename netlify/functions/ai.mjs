@@ -3,6 +3,7 @@
 // Env: ANTHROPIC_API_KEY, GARAGE_KEY
 import Anthropic from "@anthropic-ai/sdk";
 import { json, whoIs, env, users, month } from "../lib/my-garage.mjs";
+import { withCors } from "../lib/my-garage.mjs";
 
 export const config = { path: "/api/ai" };
 
@@ -15,7 +16,7 @@ function firstJSON(text) {
   try { return JSON.parse(text.slice(s, e + 1)); } catch { return null; }
 }
 
-export default async req => {
+export default withCors(async req => {
   const user = await whoIs(req);
   if (!user) return json({ error: "Not allowed.", code: "forbidden" }, 403);
   const CAP = Number(env("AI_CAP") || 60), tally = "ai/" + user.id + "/" + month();
@@ -56,4 +57,4 @@ export default async req => {
     if (e instanceof Anthropic.APIError) return json({ error: "Claude had a problem: " + e.message, code: "upstream" }, 502);
     return json({ error: e.message, code: "network" }, 502);
   }
-};
+});

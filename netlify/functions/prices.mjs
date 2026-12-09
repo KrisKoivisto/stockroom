@@ -12,6 +12,7 @@ import { getStore } from "@netlify/blobs";
 import { createHash } from "node:crypto";
 import { json, whoIs, env } from "../lib/my-garage.mjs";
 import { summarize, aspectFilter } from "../lib/prices.mjs";
+import { withCors } from "../lib/my-garage.mjs";
 
 export const config = { path: "/api/prices" };
 
@@ -117,7 +118,7 @@ export function cleanInput(body) {
   return { q, cat, picked, wide: body.wide === true };
 }
 
-export default async req => {
+export default withCors(async req => {
   const user = await whoIs(req);
   if (!user) return json({ error: "Not allowed.", code: "forbidden" }, 403);
   const ready = !!(env("EBAY_CLIENT_ID") && env("EBAY_CLIENT_SECRET"));
@@ -138,4 +139,4 @@ export default async req => {
   } catch (e) {
     return json({ error: e.message, code: e.code || "network" }, e.status || 502);
   }
-};
+});

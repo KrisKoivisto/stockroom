@@ -1,5 +1,5 @@
 // Who's who in My Garage.
-// GET    /api/me            -> { id, name, owner }                     (anyone with a valid key)
+// GET    /api/me            -> { id, name, owner, apple }              (anyone with a valid key; apple = an Apple ID is tied to it)
 // DELETE /api/me            -> a friend deletes their own account and everything in it
 // GET    /api/users         -> Kris only: the friends list
 // POST   /api/users {name}  -> Kris only: invite a friend, returns their link (shown once; only a hash of the key is kept)
@@ -7,6 +7,7 @@
 // DELETE /api/users?id=     -> Kris only: remove a friend and delete their stuff
 import { getStore } from "@netlify/blobs";
 import { json, whoIs, users, hashKey, newKey, newId, dbFor, month } from "../lib/my-garage.mjs";
+import { withCors } from "../lib/my-garage.mjs";
 
 export const config = { path: ["/api/me", "/api/users"] };
 const MAX_FRIENDS = 25;
@@ -21,6 +22,11 @@ async function purge(id) {
   for (const b of (await db.list()).blobs) await db.delete(b.key);
   const eb = getStore("ebay");
   await eb.delete("tokens:" + id); await eb.delete("setup:" + id);
+  // Apple ID links and the keys Sign in with Apple made for their phones go too
+  for (const pre of ["apple/", "key/"]) for (const b of (await u.list({ prefix: pre })).blobs) {
+    const r = await u.get(b.key, { type: "json" });
+    if (r && r.id === id) await u.delete(b.key);
+  }
   const files = getStore({ name: "my-garage-assets", consistency: "strong" });
   for (const b of (await files.list()).blobs) {
     const m = await files.getMetadata(b.key);
@@ -28,13 +34,17 @@ async function purge(id) {
   }
 }
 
-export default async req => {
+export default withCors(async req => {
   const user = await whoIs(req);
   if (!user) return json({ error: "Not allowed." }, 403);
   const url = new URL(req.url), u = users();
   try {
     if (url.pathname === "/api/me") {
-      if (req.method === "GET") return json({ id: user.id, name: user.name, owner: user.owner });
+      if (req.method === "GET") {
+        let apple = false; // is an Apple ID tied to this stash?
+        for (const b of (await u.list({ prefix: "apple/" })).blobs) { const r = await u.get(b.key, { type: "json" }); if (r && r.id === user.id) { apple = true; break; } }
+        return json({ id: user.id, name: user.name, owner: user.owner, apple });
+      }
       if (req.method === "DELETE") {
         if (user.owner) return json({ error: "The owner's stash can't be deleted from here." }, 400);
         await purge(user.id);
@@ -83,4 +93,4 @@ export default async req => {
   } catch (e) {
     return json({ error: e.message }, 500);
   }
-};
+});

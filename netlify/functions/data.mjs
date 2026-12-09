@@ -3,6 +3,7 @@
 // POST /api/data  { op: "set" | "update" | "delete", path, data }  -> { rev, v }
 // POST /api/data  { op: "batch", writes: [...] }                   -> { rev }
 import { json, whoIs, dbFor } from "../lib/my-garage.mjs";
+import { withCors } from "../lib/my-garage.mjs";
 
 export const config = { path: "/api/data" };
 
@@ -36,7 +37,7 @@ async function write(s, w) {
   return v;
 }
 
-export default async req => {
+export default withCors(async req => {
   const user = await whoIs(req);
   if (!user) return json({ error: "Not allowed." }, 403);
   const s = dbFor(user);
@@ -74,4 +75,4 @@ export default async req => {
   } catch (e) {
     return json({ error: e.message }, e.code || 500);
   }
-};
+});

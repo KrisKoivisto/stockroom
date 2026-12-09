@@ -4,6 +4,7 @@ import { getStore } from "@netlify/blobs";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { whoIs } from "../lib/my-garage.mjs";
+import { withCors } from "../lib/my-garage.mjs";
 
 export const config = { path: "/api/ebay/:action" };
 
@@ -168,7 +169,7 @@ async function deletion(req, url) {
   return json({ error: "Method not allowed." }, 405);
 }
 
-export default async (req, context) => {
+export default withCors(async (req, context) => {
   const action = context.params.action;
   const url = new URL(req.url);
   try {
@@ -211,7 +212,7 @@ export default async (req, context) => {
   } catch (e) {
     return json({ error: e.message, details: e.ebay || null }, e.code || (e.status >= 400 && e.status < 500 ? 400 : 500));
   }
-};
+});
 
 // When eBay says no, keep what it said (last 20 per person) so a "it didn't work" can be traced later.
 // Only the step, the time and eBay's own error text and ids: no tokens, no listing contents.
