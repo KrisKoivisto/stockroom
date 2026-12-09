@@ -11,6 +11,7 @@ import { getStore } from "@netlify/blobs";
 import { createHash } from "node:crypto";
 import { json, whoIs, env } from "../lib/my-garage.mjs";
 import { searches, tidyAll } from "../lib/market.mjs";
+import { withCors } from "../lib/my-garage.mjs";
 
 export const config = { path: "/api/market" };
 
@@ -35,7 +36,7 @@ async function sg(path, init = {}) {
   throw fail("The price lookup failed (" + (code || r.status) + ").", "upstream", 502);
 }
 
-export default async req => {
+export default withCors(async req => {
   const user = await whoIs(req);
   if (!user) return json({ error: "Not allowed.", code: "forbidden" }, 403);
   if (req.method === "GET") return json({ ready: !!(env("SOLDGRAPH_KEY") && user.owner) });
@@ -74,4 +75,4 @@ export default async req => {
     if (!e.code) console.error("market", e);
     return json({ error: e.code ? e.message : "The price lookup failed.", code: e.code || "error" }, e.status || 500);
   }
-};
+});

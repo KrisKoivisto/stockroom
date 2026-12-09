@@ -2,10 +2,11 @@
 // POST /api/sheet { spreadsheetId, range, values } -> forwards to the Apps Script web app in SHEET_HOOK (see sheet-hook.gs).
 // Env: SHEET_HOOK (the Apps Script /exec URL), SHEET_SECRET (same value as the script's SECRET), GARAGE_KEY
 import { json, whoIs, env } from "../lib/my-garage.mjs";
+import { withCors } from "../lib/my-garage.mjs";
 
 export const config = { path: "/api/sheet" };
 
-export default async req => {
+export default withCors(async req => {
   const user = await whoIs(req);
   if (!user) return json({ error: "Not allowed.", code: "forbidden" }, 403);
   // The My Garage Log sheet is Kris's. Friends' stashes never write to it.
@@ -21,4 +22,4 @@ export default async req => {
   const d = await r.json().catch(() => null);
   if (!r.ok || !d || !d.ok) return json({ error: (d && d.error) || "Sheet didn't take it.", code: "upstream" }, 502);
   return json({ ok: true, updated: d.updated });
-};
+});

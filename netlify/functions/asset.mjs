@@ -4,6 +4,7 @@
 // DELETE /api/asset?id=...     -> removes it
 import { getStore } from "@netlify/blobs";
 import { json, whoIs } from "../lib/my-garage.mjs";
+import { withCors } from "../lib/my-garage.mjs";
 
 export const config = { path: ["/_blob/:id", "/api/asset"] };
 
@@ -11,7 +12,7 @@ const files = () => getStore({ name: "my-garage-assets", consistency: "strong" }
 const OK_ID = /^[0-9a-f]{32}$/;
 const MAX = 6 * 1024 * 1024;
 
-export default async (req, context) => {
+export default withCors(async (req, context) => {
   const url = new URL(req.url);
   const s = files();
   if (url.pathname.startsWith("/_blob/")) {
@@ -43,4 +44,4 @@ export default async (req, context) => {
     return json({ ok: true });
   }
   return json({ error: "Method not allowed." }, 405);
-};
+});

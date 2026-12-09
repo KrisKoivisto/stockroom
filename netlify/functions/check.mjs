@@ -7,6 +7,7 @@
 // When the engine itself moves into My Garage, the real functions take over these addresses and this file goes away.
 // Env: SI_ORIGIN (where the engine lives; defaults to Sole Index's site), SI_KEY (sent along once the engine is locked)
 import { whoIs, env } from "../lib/my-garage.mjs";
+import { withCors } from "../lib/my-garage.mjs";
 
 // Netlify reads this list without running the file, so it has to be written out in full.
 export const config = { path: ["/api/tracked", "/api/search", "/api/lookup", "/api/mine", "/api/export", "/api/photo", "/api/log"] };
@@ -14,7 +15,7 @@ const ROUTES = config.path.map(p => p.slice(5));
 
 const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
-export default async req => {
+export default withCors(async req => {
   const url = new URL(req.url);
   const route = url.pathname.replace(/^\/api\//, "");
   if (!ROUTES.includes(route)) return json({ error: "Not found." }, 404);
@@ -42,4 +43,4 @@ export default async req => {
   for (const h of ["content-type", "cache-control"]) { const v = r.headers.get(h); if (v) out.set(h, v); }
   if (!out.has("cache-control")) out.set("cache-control", "no-store");
   return new Response(r.body, { status: r.status, headers: out });
-};
+});
