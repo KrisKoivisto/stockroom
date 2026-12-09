@@ -1,12 +1,12 @@
 name: iPhone + iPad check
-# Builds My Garage for the simulators on a rented Mac, checks it is a real iPhone + iPad app (not an iPhone app
+# Builds My Garage (screens inside the app) for the simulators on a rented Mac, checks it is a real iPhone + iPad app (not an iPhone app
 # scaled up), opens it on an iPhone and an iPad and saves screenshots. No Apple account, nothing is uploaded.
 # Runs by hand, or by itself when a claude/ branch changes the app shell.
 on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['my-garage-ios/**', '.github/workflows/ipad-check.yml']
+    paths: ['my-garage-ios/**', 'scripts/bundle-ios.mjs', '.github/workflows/ipad-check.yml']
 permissions:
   contents: read
 concurrency:
@@ -55,6 +55,13 @@ jobs:
           for U in "$PHONE" "$PAD"; do xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b; done
           for U in "$PHONE" "$PAD"; do xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true; done
           mkdir -p "$RUNNER_TEMP/shots"
+      - name: Put the screens inside the app
+        run: |
+          node scripts/bundle-ios.mjs
+          P=my-garage-ios/ios/App/App/public
+          grep -q 'MY_GARAGE_BASE' "$P/index.html" && grep -q 'MY_GARAGE_BASE' "$P/check/index.html" && test -f "$P/check/app.js" || { echo "::error::The screens did not land in the app"; exit 1; }
+          if grep -q '"url"' my-garage-ios/ios/App/App/capacitor.config.json; then echo "::error::The app still opens the website (server url in capacitor.config.json)"; exit 1; fi
+          echo "- screens inside the app: $(du -sh $P | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
       - name: Build and check the app
         run: |
           # Load the app's packages first, then build for any simulator. Asking for one exact simulator while Xcode is

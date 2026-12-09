@@ -2,9 +2,11 @@ import UIKit
 import WebKit
 import Capacitor
 
-/// The one screen of the app: a web view that opens My Garage.
+/// The one screen of the app: a web view that shows My Garage. The screens ship inside the app (public/); only data comes from the server.
 class ShellViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
+        // Sign in with Apple: the page asks for it as AppleSignIn.authorize (AppleSignInPlugin.swift)
+        bridge?.registerPluginInstance(AppleSignInPlugin())
         // Behind the page: "Paper" from the asset catalog, the same color as the launch screen (light and dark).
         let paper = UIColor(named: "Paper") ?? .systemBackground
         view.backgroundColor = paper

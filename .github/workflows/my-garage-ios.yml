@@ -1,6 +1,6 @@
 name: My Garage iPhone + iPad app to TestFlight
 # Press "Run workflow" on GitHub (works from the phone). A rented Mac builds my-garage-ios and uploads it to Apple.
-# The app opens the live Netlify site, so day-to-day changes never need this. Run it for a new icon, name or permission.
+# The screens ship inside the app (scripts/bundle-ios.mjs), so a change to them needs a new build. Data still comes from the server.
 # Needs three repository secrets, same as the ouch repo: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY (the .p8 file's text).
 on:
   workflow_dispatch:
@@ -65,6 +65,14 @@ jobs:
           if ! python3 tools/asc.py app "$BUNDLE_ID"; then
             echo "::error::No App Store Connect app uses $BUNDLE_ID. The record should be My Garage: Sell Your Stuff, Apple ID 6843531454."; exit 1
           fi
+      - name: Turn on Sign in with Apple for the app id
+        run: python3 tools/asc.py cap "$BUNDLE_ID" APPLE_ID_AUTH
+      - name: Put the screens inside the app
+        run: |
+          node ../scripts/bundle-ios.mjs
+          P=ios/App/App/public
+          grep -q 'MY_GARAGE_BASE' "$P/index.html" && grep -q 'MY_GARAGE_BASE' "$P/check/index.html" && test -f "$P/check/app.js" || { echo "::error::The screens did not land in the app"; exit 1; }
+          if grep -q '"url"' ios/App/App/capacitor.config.json; then echo "::error::The app still opens the website (server url in capacitor.config.json)"; exit 1; fi
       - name: Clear old cloud-build certificates (Apple caps them; each run makes one)
         if: ${{ inputs.prune_certs }}
         run: python3 tools/asc.py prune 349E0F07A3F2B42C5877E923F99299E1

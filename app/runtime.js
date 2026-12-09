@@ -16,6 +16,7 @@
     }
   } catch { /* private mode */ }
 
+  const BASE = window.MY_GARAGE_BASE || ""; // the iPhone app reaches the server here (see app/index.html); on the web it is ""
   const KEY_LS = "my_garage_key", CACHE_LS = "my_garage_cache_v1";
   const q = new URLSearchParams(location.search);
   // The install file goes on before anything else, key or no key, so Chrome and Edge always offer Install.
@@ -25,9 +26,9 @@
   const IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const MAC_SAFARI = !IOS && /Macintosh/.test(UA) && /Safari\//.test(UA) && !/Chrome|Chromium|Edg\/|OPR\/|Firefox/.test(UA);
   if (!IOS && !MAC_SAFARI) document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: "my-garage.webmanifest" }));
-  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  if ("serviceWorker" in navigator && !window.MY_GARAGE_BUNDLED) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
-  const AS_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const AS_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || window.MY_GARAGE_BUNDLED === true;
   let key = q.get("k") || "";
   try {
     const had = localStorage.getItem(KEY_LS) || "";
@@ -44,7 +45,7 @@
   const err = (code, extra) => Object.assign(new Error(code), { code }, extra || {});
   async function api(path, opts = {}) {
     let r;
-    try { r = await fetch(path, { ...opts, headers: { "x-my-garage-key": key, ...(opts.headers || {}) } }); }
+    try { r = await fetch(BASE + path, { ...opts, headers: { "x-my-garage-key": key, ...(opts.headers || {}) } }); }
     catch (e) { if (e && e.name === "AbortError") throw err("cancelled"); throw err("network"); }
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw err(d.code || (r.status === 403 ? "forbidden" : "http_" + r.status), { message: d.error || "", reason: d.reason || "" });
@@ -121,7 +122,7 @@
      An item that came over from Sole Index (it.soleIndex.sku) sends its cover photo back, so the shoe shows
      your photo there too. Sole Index keeps a photo you set there by hand, and only swaps out a real stock
      photo if you ask it to. `siPhoto` on the item remembers which photo was sent. */
-  const SI_PHOTO = "/api/photo"; // this site carries it to the price engine (netlify/functions/check.mjs)
+  const SI_PHOTO = BASE + "/api/photo"; // this site carries it to the price engine (netlify/functions/check.mjs)
   const siTried = new Set();
   let siTimer = 0, siBusy = false;
   const siSoon = () => { clearTimeout(siTimer); siTimer = setTimeout(siSync, 2500); };
@@ -145,7 +146,7 @@
         if (!sku || !pid || it.siPhoto === pid || siTried.has(sku + "|" + pid)) continue;
         siTried.add(sku + "|" + pid); // one try per photo per visit; a failure gets another go next time the app opens
         try {
-          const r0 = await fetch("/_blob/" + encodeURIComponent(pid));
+          const r0 = await fetch(BASE + "/_blob/" + encodeURIComponent(pid));
           if (!r0.ok) continue;
           const bmp = await createImageBitmap(await r0.blob());
           const data = siJpeg(bmp, 1000, 560 * 1024), thumb = siJpeg(bmp, 400, 56 * 1024);
@@ -368,7 +369,7 @@
       document.body.append(bar);
     }
     async function check() {
-      if (!BUILD || busy || document.hidden) return;
+      if (!BUILD || window.MY_GARAGE_BUNDLED || busy || document.hidden) return; // the iPhone app updates through TestFlight
       busy = true;
       try {
         const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

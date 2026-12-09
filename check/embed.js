@@ -6,21 +6,26 @@
       My Garage's own front page, and a restored tab could load My Garage inside itself.
    3. Links that leave for other sites open outside the frame. */
 (() => {
+  const BASE = window.MY_GARAGE_BASE || "";
   let key = "";
   try { key = localStorage.getItem("my_garage_key") || localStorage.getItem("garage_key") || ""; } catch { /* private mode */ } // the second: saved before the rename
 
   const realFetch = window.fetch.bind(window);
   window.fetch = (input, init = {}) => {
     const url = typeof input === "string" ? input : input && input.url;
-    let mine = false;
-    try { const u = new URL(url, location.href); mine = u.origin === location.origin && u.pathname.startsWith("/api/"); } catch { /* not an address */ }
+    let mine = false, to = input;
+    try {
+      const u = new URL(url, location.href); mine = u.origin === location.origin && u.pathname.startsWith("/api/");
+      // In the iPhone app these screens sit inside the app; the server is at MY_GARAGE_BASE (set by scripts/bundle-ios.mjs).
+      if (mine && BASE) to = typeof input === "string" ? BASE + u.pathname + u.search : new Request(BASE + u.pathname + u.search, input);
+    } catch { /* not an address */ }
     if (!mine) return realFetch(input, init);
     const headers = new Headers(init.headers || (typeof input !== "string" && input.headers) || {});
     headers.set("x-my-garage-key", key);
-    return realFetch(input, { ...init, headers });
+    return realFetch(to, { ...init, headers });
   };
 
-  const HOME = "/check/";
+  const HOME = window.MY_GARAGE_BUNDLED ? "/check/index.html" : "/check/"; // the app serves files by name: a bare folder would come back as My Garage itself
   const keep = url => {
     if (url == null) return url;
     try { const u = new URL(String(url), location.href); if (u.origin === location.origin) return HOME + u.search + u.hash; } catch { /* leave it */ }

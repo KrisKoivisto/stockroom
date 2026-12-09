@@ -3,18 +3,10 @@
 	"appName": "My Garage",
 	"webDir": "www",
 	"backgroundColor": "#1E1D1D",
-	"server": {
-		"url": "https://garage-kk.netlify.app/",
-		"allowNavigation": [
-			"garage-kk.netlify.app"
-		],
-		"errorPath": "index.html"
-	},
 	"ios": {
 		"contentInset": "never",
 		"backgroundColor": "#1E1D1D",
 		"scrollEnabled": true,
-		"limitsNavigationsToAppBoundDomains": true,
 		"appendUserAgent": "MyGarageApp/1"
 	},
 	"appendUserAgent": "MyGarageApp/1"
