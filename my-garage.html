@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="757ddcdd36ec">
+<meta name="my-garage-build" content="9c2d5c3527b5">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3052,7 +3052,18 @@ function renderTrends() {
    Kris invites people from here. Each one gets their own private stash in My Garage behind a personal link. */
 /* ---------- Sign in with Apple (the iPhone app only; the native side is my-garage-ios/ios/App/App/AppleSignInPlugin.swift) ---------- */
 function appleNative() {
-  try { const c = window.Capacitor; return c && c.isNativePlatform && c.isNativePlatform() ? c.registerPlugin("AppleSignIn") : null; } catch { return null; }
+  try {
+    const c = window.Capacitor; if (!c) return null;
+    const inApp = typeof c.isNativePlatform === "function" ? c.isNativePlatform() : /MyGarageApp/.test(navigator.userAgent);
+    if (!inApp) return null;
+    return (c.Plugins && c.Plugins.AppleSignIn) || (typeof c.registerPlugin === "function" ? c.registerPlugin("AppleSignIn") : null);
+  } catch { return null; }
+}
+/* Inside the app but no Apple plugin found: say what the app can see, so a screenshot tells us why (shown on the lock screen only) */
+function appleWhy() {
+  if (!/MyGarageApp/.test(navigator.userAgent) || appleNative()) return "";
+  const c = window.Capacitor;
+  return " Sign in with Apple isn't available in this build (" + (c ? "Capacitor " + (typeof c.isNativePlatform === "function" ? "native=" + c.isNativePlatform() : "no isNativePlatform") + ", plugins: " + Object.keys(c.Plugins || {}).join(",") + ", registerPlugin " + typeof c.registerPlugin : "no Capacitor") + ").";
 }
 /* asks Apple for a signed token; the nonce is a one-time random string Apple writes into the token (the server checks it) */
 async function appleToken() {
@@ -3270,7 +3281,7 @@ route(); renderShelf();
 (async () => {
   const c = window.claude;
   if (ownerHint) { document.body.classList.remove("friend"); $("#nav-check").hidden = false; route(); }
-  if (!c || !c.use) { S.loaded = true; S.nokey = !!window.MY_GARAGE_APP; S.dead = window.MY_GARAGE_APP ? (appleNative() ? "Sign in with Apple, or unlock this app once: in Claude, open My Garage, go to Sites and tap Copy link, then paste it below." : "Unlock this app once: in Claude, open My Garage, go to Sites and tap Copy link. Then paste it below.") : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
+  if (!c || !c.use) { S.loaded = true; S.nokey = !!window.MY_GARAGE_APP; S.dead = window.MY_GARAGE_APP ? (appleNative() ? "Sign in with Apple, or unlock this app once: in Claude, open My Garage, go to Sites and tap Copy link, then paste it below." : "Unlock this app once: in Claude, open My Garage, go to Sites and tap Copy link. Then paste it below." + appleWhy()) : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
   const use = n => c.use(n).catch(() => null);
   const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
   SHEET.mcp = mcp;
