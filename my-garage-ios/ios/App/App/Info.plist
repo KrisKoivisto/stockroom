@@ -70,9 +70,5 @@
 	<string>My Garage uses the camera to snap what you are selling.</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
-	<key>WKAppBoundDomains</key>
-	<array>
-		<string>garage-kk.netlify.app</string>
-	</array>
 </dict>
 </plist>

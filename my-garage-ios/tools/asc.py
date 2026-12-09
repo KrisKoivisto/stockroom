@@ -54,8 +54,14 @@ def cap(bundle, ctype):
     bid = found[0]['id']
     have = [c['attributes'].get('capabilityType') for c in call('GET', 'bundleIds/%s/bundleIdCapabilities' % bid)['data']]
     if ctype in have: print(ctype, 'already on'); return
+    rel = {'bundleId': {'data': {'type': 'bundleIds', 'id': bid}}}
+    if ctype == 'APPLE_ID_AUTH':
+        # Sign in with Apple wants a setting saying this is the app's primary app id. Try with it, then without.
+        body = {'data': {'type': 'bundleIdCapabilities', 'attributes': {'capabilityType': ctype, 'settings': [
+            {'key': 'APPLE_ID_AUTH_APP_CONSENT', 'options': [{'key': 'PRIMARY_APP_CONSENT'}]}]}, 'relationships': rel}}
+        if call('POST', 'bundleIdCapabilities', body, soft=True) is not None: print(ctype, 'turned on'); return
     call('POST', 'bundleIdCapabilities', {'data': {'type': 'bundleIdCapabilities', 'attributes': {'capabilityType': ctype},
-         'relationships': {'bundleId': {'data': {'type': 'bundleIds', 'id': bid}}}}})
+         'relationships': rel}})
     print(ctype, 'turned on')
 
 def _app_id(bundle):

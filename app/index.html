@@ -298,6 +298,7 @@ h1,h2,.caps,.htitle,.drop strong,.thead h3{font-family:var(--font-d);font-weight
 .btn{font:700 13px var(--font-m);border-radius:0;background:transparent;border:1px solid var(--line);color:var(--cement);min-height:40px}
 .btn:hover{border-color:var(--cement);color:var(--ink)}
 .btn.pri{font:400 17px var(--font-d);letter-spacing:.05em;text-transform:uppercase;background:var(--act);border-color:var(--act);color:var(--act-ink)}
+.btn.apple{background:#fff;border-color:#fff;color:#000;font:600 17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:0;text-transform:none;min-height:48px;width:100%;margin-bottom:10px;border-radius:8px}
 .btn.sm{font-size:12px;min-height:36px}
 .btn.pri.sm{font-size:15px}
 .btn.danger{color:var(--bad)}
@@ -460,6 +461,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
     <input id="q" class="in" type="search" placeholder="Search, or type what you're selling" aria-label="Search your items, or type something new to sell">
     <div id="chips" class="chips"></div>
     <div id="shelfnote" class="note" hidden></div>
+    <button id="apple-in" class="btn apple" type="button" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Sign in with Apple</button>
     <form id="unlock" class="row" hidden><input id="unlock-link" class="in" style="flex:1 1 220px" placeholder="Paste your install link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Install link"><button class="btn pri">Unlock</button></form>
     <div id="list"></div>
     <div class="row"><a id="sheet-link" class="btn sm pri" target="_blank" rel="noopener" hidden>My Garage Log ↗</a><span id="sheet-status" class="small muted"></span><button id="csv" class="btn sm" hidden></button><span id="reorder-hint" class="fh" hidden></span></div>
@@ -527,6 +529,10 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
 <script>
 (() => {
 "use strict";
+
+/* The iPhone app keeps these screens inside itself and reaches the server at MY_GARAGE_BASE (set by scripts/bundle-ios.mjs).
+   On the web it is "" and everything stays on this site. */
+const BASE = window.MY_GARAGE_BASE || "", ORIGIN = BASE || location.origin, BLOB = BASE + "/_blob/";
 
 /* ---------- selling sites. Fees checked Nov 29, 2026. ---------- */
 const FEES_CHECKED = "Nov 29, 2026";
@@ -677,9 +683,9 @@ const postedOn = it => Object.keys(SITES).filter(k => it.posts && it.posts[k] &&
 const baseUrl = u => str(u).split("?")[0].toLowerCase();
 function coverOf(it) {
   const p = (it.photos || [])[0];
-  if (p) return { src: "/_blob/" + encodeURIComponent(p), stock: false };
+  if (p) return { src: BLOB + encodeURIComponent(p), stock: false };
   const a = str(it.imageAsset) || (it.imageUrl ? S.stock.get(baseUrl(it.imageUrl)) : "");
-  return a ? { src: "/_blob/" + encodeURIComponent(a), stock: true } : null;
+  return a ? { src: BLOB + encodeURIComponent(a), stock: true } : null;
 }
 
 let toastTimer;
@@ -964,7 +970,7 @@ function sizeCheck() {
 }
 function showCheck() {
   const f = $("#check-frame");
-  if (!f.getAttribute("src")) { f.addEventListener("load", () => f.classList.add("in"), { once: true }); f.src = "check/" + (checkMine ? "?view=mine" : checkQ ? "?q=" + encodeURIComponent(checkQ) : ""); }
+  if (!f.getAttribute("src")) { f.addEventListener("load", () => f.classList.add("in"), { once: true }); f.src = (window.MY_GARAGE_BUNDLED ? "check/index.html" : "check/") + (checkMine ? "?view=mine" : checkQ ? "?q=" + encodeURIComponent(checkQ) : ""); }
   else if (checkMine || checkQ != null) { try { f.contentWindow.postMessage(checkMine ? { myGarage: "check", view: "mine" } : { myGarage: "check", q: checkQ }, location.origin); } catch { /* frame still loading: it opens on its home */ } }
   checkQ = null; checkMine = false;
   scrollTo(0, 0); sizeCheck();
@@ -1066,6 +1072,7 @@ function renderShelf() {
   sn.hidden = !(S.dead || (S.slow && !S.loaded));
   sn.textContent = S.dead || "Can't reach your inventory yet. It shows up when the connection is back.";
   $("#unlock").hidden = !S.nokey;
+  $("#apple-in").hidden = !(S.nokey && appleNative());
 
   const q = S.q.toLowerCase();
   const rows = S.items.filter(i => {
@@ -1565,7 +1572,7 @@ let liveAuto = false; // set just before an item opens: look up live prices righ
 let ebayConn = null, ebayAsked = false, pubRedraw = null; // eBay is the one site My Garage can really check: its own connection
 async function checkEbay() {
   if (ebayAsked) return; ebayAsked = true;
-  const base = window.MY_GARAGE_APP ? "" : (S.cfg.ebay && httpsOnly(S.cfg.ebay.url)) || null;
+  const base = window.MY_GARAGE_APP ? BASE : (S.cfg.ebay && httpsOnly(S.cfg.ebay.url)) || null;
   if (base === null) return;
   let k = ""; try { k = window.MY_GARAGE_APP ? localStorage.getItem("my_garage_key") || "" : str(S.cfg.ebay && S.cfg.ebay.key); } catch { /* private mode */ }
   try { const r = await fetch(base + "/api/ebay/status", { headers: { "x-my-garage-key": k } }); if (!r.ok) return; const j = await r.json(); ebayConn = !!j.connected; } catch { return; }
@@ -1576,7 +1583,7 @@ async function checkEbay() {
 function publishUrl(k) {
   const site = SITES[k];
   const eb = k === "ebay" && S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? S.cfg.ebay : null;
-  const photos = window.MY_GARAGE_APP ? cur.photos.slice(0, 12).map(id => location.origin + "/_blob/" + encodeURIComponent(id)) : undefined;
+  const photos = window.MY_GARAGE_APP ? cur.photos.slice(0, 12).map(id => ORIGIN + "/_blob/" + encodeURIComponent(id)) : undefined;
   const payload = { id: curId || undefined, photos, k: eb ? str(eb.key) : undefined, sku: eb ? "GR-" + String(curId || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40) : undefined, v: 1, site: k, title: str(cur.title), description: listingText(cur, k), price: cur.price || null, brand: str(cur.brand),
     model: str(cur.model), size: str(cur.size), color: str(cur.color), condition: str(cur.condition), category: str(cur.category), at: Date.now() };
   return (eb ? httpsOnly(eb.url) + "/ebay.html" : site.open) + "#my-garage=" + b64url(payload);
@@ -1601,7 +1608,7 @@ function renderSheet() {
   const drawPhotos = () => {
     strip.replaceChildren();
     cur.photos.forEach((pid, i) => strip.append(h("div", { class: "ph" },
-      h("img", { src: "/_blob/" + encodeURIComponent(pid), alt: "Photo " + (i + 1), loading: "lazy" }),
+      h("img", { src: BLOB + encodeURIComponent(pid), alt: "Photo " + (i + 1), loading: "lazy" }),
       S.assets && h("button", { class: "btn sm", type: "button", "aria-label": "Crop or edit photo " + (i + 1), onclick: () => editPhoto(pid) }, "Edit"),
       S.assets && confirmBtn("×", "Delete?", async () => {
         cur.photos = cur.photos.filter(x => x !== pid); queueSave({ photos: cur.photos }); drawPhotos(); paint();
@@ -1614,7 +1621,7 @@ function renderSheet() {
   /* Crop / rotate / brighten one photo. The edited copy takes the old one's place in the line-up. */
   async function editPhoto(pid) {
     let blob;
-    try { const r = await fetch("/_blob/" + encodeURIComponent(pid)); if (!r.ok) throw 0; blob = await r.blob(); } catch { toast("Couldn't open that photo."); return; }
+    try { const r = await fetch(BLOB + encodeURIComponent(pid)); if (!r.ok) throw 0; blob = await r.blob(); } catch { toast("Couldn't open that photo."); return; }
     const out = await openCropper(blob);
     if (!out) return;
     saveState("Saving photo…");
@@ -1784,7 +1791,7 @@ function renderSheet() {
     liveBusy = true; liveErr = ""; drawLive();
     try {
       let k = ""; try { k = localStorage.getItem("my_garage_key") || ""; } catch { /* private mode */ }
-      const r = await fetch("/api/prices", { method: "POST", headers: { "content-type": "application/json", "x-my-garage-key": k },
+      const r = await fetch(BASE + "/api/prices", { method: "POST", headers: { "content-type": "application/json", "x-my-garage-key": k },
         body: JSON.stringify({ q, cat: change.cat || (fresh ? "" : str(prev.cat && prev.cat.id)), picked, wide: true }) }); // wide: the same ask CHECK makes, so both show the same numbers
       const d = await r.json().catch(() => ({}));
       if (curId !== id) return;
@@ -2285,7 +2292,7 @@ async function removeItem(id) {
 }
 async function photoBlobs() {
   const out = [];
-  for (const pid of cur.photos) { const r = await fetch("/_blob/" + encodeURIComponent(pid)); if (!r.ok) throw new Error("photo"); out.push(await r.blob()); }
+  for (const pid of cur.photos) { const r = await fetch(BLOB + encodeURIComponent(pid)); if (!r.ok) throw new Error("photo"); out.push(await r.blob()); }
   return out;
 }
 async function savePhotos() {
@@ -2339,7 +2346,7 @@ const SI_STATUS = { own: "Own", target: "Hunting", browse: "Looked" };
 const imp = { rows: [], busy: false };
 /* The hosted app asks its own site, which carries the request to the price engine behind My Garage's login.
    The copy that runs inside Claude has no site of its own, so it still asks the engine's address. */
-const SI = { busy: false }, SI_EXPORT = window.MY_GARAGE_APP ? "/api/export?status=own" : "https://sole-index-app.netlify.app/api/export?status=own";
+const SI = { busy: false }, SI_EXPORT = window.MY_GARAGE_APP ? BASE + "/api/export?status=own" : "https://sole-index-app.netlify.app/api/export?status=own";
 /* "Men's US 11", "US 11" and "11" are the same size */
 const normSize = v => str(v).toLowerCase().replace(/men'?s|women'?s|wmns|\bus\b|size|\s/g, "");
 const keyOf = it => str(it.model).toLowerCase().replace(/\s+/g, "") + "|" + normSize(it.size);
@@ -2633,10 +2640,50 @@ function renderTrends() {
 /* config/app is written whole: keep eBay + sheet settings when sites change */
 /* ---------- friends (the trial group) ----------
    Kris invites people from here. Each one gets their own private stash in My Garage behind a personal link. */
+/* ---------- Sign in with Apple (the iPhone app only; the native side is my-garage-ios/ios/App/App/AppleSignInPlugin.swift) ---------- */
+function appleNative() {
+  try { const c = window.Capacitor; return c && c.isNativePlatform && c.isNativePlatform() ? c.registerPlugin("AppleSignIn") : null; } catch { return null; }
+}
+/* asks Apple for a signed token; the nonce is a one-time random string Apple writes into the token (the server checks it) */
+async function appleToken() {
+  const plug = appleNative();
+  if (!plug) throw new Error("Sign in with Apple works in the My Garage app.");
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+  try { const r = await plug.authorize({ nonce }); return { identityToken: r.identityToken, nonce }; }
+  catch (e) { throw Object.assign(new Error(e && e.code === "canceled" ? "" : "Apple didn't finish the sign-in. Try again."), { cancelled: !!(e && e.code === "canceled") }); }
+}
+async function appleCall(body, key) {
+  const r = await fetch(BASE + "/api/apple", { method: "POST", headers: { "content-type": "application/json", ...(key ? { "x-my-garage-key": key } : {}) }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.error || "Couldn't reach My Garage. Check your connection."), { code: d.code });
+  return d;
+}
+$("#apple-in").addEventListener("click", async () => {
+  const sn = $("#shelfnote"), btn = $("#apple-in"); btn.disabled = true;
+  try {
+    const d = await appleCall(await appleToken());
+    try { localStorage.setItem("my_garage_key", d.key); localStorage.removeItem("my_garage_cache_v1"); } catch { /* private mode */ }
+    location.reload();
+  } catch (e) {
+    if (!e.cancelled) { sn.hidden = false; sn.textContent = e.code === "no_account" ? "No stash is tied to that Apple ID yet. Paste your install link below once, then tap Link Apple ID in Settings." : e.message; }
+  } finally { btn.disabled = false; }
+});
+function appleSec() {
+  if (!appleNative() || !S.me) return null;
+  const sec = h("div", { class: "sec", id: "apple" }, h("h3", { class: "caps" }, "Apple ID"));
+  if (S.me.apple) { sec.append(h("p", { class: "small muted" }, "Tied to your Apple ID. On a new phone, tap Sign in with Apple and your stash is there.")); return sec; }
+  sec.append(h("p", { class: "small muted" }, "Tie your stash to your Apple ID, so a new phone only needs Sign in with Apple. No link to paste."),
+    h("div", { class: "row" }, h("button", { class: "btn sm pri", type: "button", onclick: async e => {
+      const b = e.currentTarget; b.disabled = true;
+      try { await appleCall(await appleToken(), myKey()); S.me.apple = true; toast("Apple ID tied to your stash."); renderSites(); }
+      catch (err) { if (!err.cancelled) toast(err.message); b.disabled = false; }
+    } }, "Link Apple ID")));
+  return sec;
+}
 const FR = { list: null, last: null, busy: false };
 const myKey = () => { try { return localStorage.getItem("my_garage_key") || ""; } catch { return ""; } };
 async function appApi(path, method = "GET", body) {
-  const r = await fetch(path, { method, headers: { "x-my-garage-key": myKey(), "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(BASE + path, { method, headers: { "x-my-garage-key": myKey(), "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || "Couldn't do that. Check your connection.");
   return d;
@@ -2756,7 +2803,7 @@ function renderSites() {
       ". No official door for personal accounts, so My Garage Autofill fills the form in your logged-in Chrome. You hit Post.")), ext)),
     h("div", { class: "site" }, h("span", { class: "small muted" }, h("strong", null, "App only: "), "GOAT. Post copies the listing, you paste it in their app.")));
   v.append(conn);
-  if (window.MY_GARAGE_APP && S.me) v.append(S.me.owner ? friendsSec() : mySec());
+  if (window.MY_GARAGE_APP && S.me) { v.append(S.me.owner ? friendsSec() : mySec()); const ap = appleSec(); if (ap) v.append(ap); }
 
   /* fees */
   const rows = [];
@@ -2813,7 +2860,7 @@ route(); renderShelf();
 (async () => {
   const c = window.claude;
   if (ownerHint) { document.body.classList.remove("friend"); $("#nav-check").hidden = false; route(); }
-  if (!c || !c.use) { S.loaded = true; S.nokey = !!window.MY_GARAGE_APP; S.dead = window.MY_GARAGE_APP ? "Unlock this app once: in Claude, open My Garage, go to Sites and tap Copy link. Then paste it below." : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
+  if (!c || !c.use) { S.loaded = true; S.nokey = !!window.MY_GARAGE_APP; S.dead = window.MY_GARAGE_APP ? (appleNative() ? "Sign in with Apple, or unlock this app once: in Claude, open My Garage, go to Sites and tap Copy link, then paste it below." : "Unlock this app once: in Claude, open My Garage, go to Sites and tap Copy link. Then paste it below.") : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
   const use = n => c.use(n).catch(() => null);
   const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
   SHEET.mcp = mcp;
@@ -2851,7 +2898,7 @@ route(); renderShelf();
   db.doc("config/app").onSnapshot(snap => {
     const d = snap.exists ? snap.data() : null;
     const ebayDoc = d && d.ebay && typeof d.ebay === "object" ? d.ebay : null;
-    S.cfg = { sites: { ...DEFAULT_ON, ...((d && d.sites) || {}) }, ebayDoc, ebay: window.MY_GARAGE_APP && myKey() ? { url: location.origin, key: myKey() } : ebayDoc,
+    S.cfg = { sites: { ...DEFAULT_ON, ...((d && d.sites) || {}) }, ebayDoc, ebay: window.MY_GARAGE_APP && myKey() ? { url: ORIGIN, key: myKey() } : ebayDoc,
       sheet: d && d.sheet && typeof d.sheet === "object" ? d.sheet : null };
     sheetUi(); syncSheet(false);
     if (!$("#v-sites").hidden) renderSites();

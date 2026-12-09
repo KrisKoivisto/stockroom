@@ -98,9 +98,12 @@ Fees in the Accounts tab were checked Nov 29, 2026.
 
 ## iPhone + iPad app
 
-`my-garage-ios/` is a small app shell (Capacitor) that opens garage-kk.netlify.app full screen, so site updates show up in the app on their own. Same shell and same two buttons as Jobs and What to Watch. The app starts with empty storage: unlock it once: in Claude, My Garage, Sites, **Copy link**, then paste it in the app's Unlock box.
+`my-garage-ios/` is a real app (Capacitor). The screens ship inside it: `scripts/bundle-ios.mjs` builds the page and the CHECK tab into `my-garage-ios/ios/App/App/public`, and both iOS workflows run it first. The app opens them from its own address (`capacitor://localhost`) and only the data comes from the server (garage-kk.netlify.app, which answers cross-origin: `withCors` in `netlify/lib/my-garage.mjs`). The page learns it is inside the app from `window.MY_GARAGE_BASE` and `window.MY_GARAGE_BUNDLED`, which the bundle script writes into the first line of each page.
 
+- **Sign in with Apple:** a native plugin (`AppleSignInPlugin.swift`) hands Apple's signed token to `/api/apple`, which checks it (`netlify/lib/apple.mjs`) and gives that phone a key. Invite-only: an Apple ID has to be tied to a stash first. Tie it once while signed in: Sites, **Link Apple ID**. After that a new phone only needs the Apple button. Deleting a stash also cuts its Apple link. `node scripts/test-apple.mjs` checks the token and CORS code.
+- **Updates:** the app does not reload itself when the site changes. A change to the screens needs a new TestFlight build; a change to the server goes live on its own.
 - **iPhone + iPad check** (`.github/workflows/ipad-check.yml`): a rented Mac builds it, opens it on an iPhone and an iPad simulator and saves screenshots. Runs by itself when a `claude/` branch changes the shell.
-- **My Garage iPhone + iPad app to TestFlight** (`.github/workflows/my-garage-ios.yml`): Run workflow, and the rented Mac builds and uploads it. Uses the existing App Store Connect app record for `com.kriskoivisto.garage` (Apple ID 6843531454) and the `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY` secrets. The same build installs on Apple silicon Macs through TestFlight. The camera works inside the app (Snap it).
+- **My Garage iPhone + iPad app to TestFlight** (`.github/workflows/my-garage-ios.yml`): Run workflow, and the rented Mac turns on Sign in with Apple for the app id, builds and uploads it. Uses the existing App Store Connect app record for `com.kriskoivisto.garage` (Apple ID 6843531454) and the `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY` secrets. The same build installs on Apple silicon Macs through TestFlight. The camera works inside the app (Snap it).
+- **First open on a phone:** storage starts empty (new address). Paste your install link once, then tap Link Apple ID in Sites.
 
-Only run TestFlight for a new icon, name or permission. Everything else ships through Netlify.
+Run TestFlight when the screens, icon, name or a permission change. Server changes ship through Netlify.
