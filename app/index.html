@@ -2602,6 +2602,14 @@ function sheetUi() {
   if (SHEET.err && !$("#sheet-retry")) st.append(" ", h("button", { class: "btn sm", id: "sheet-retry", type: "button", onclick: () => syncSheet(true) }, "Sync now"));
 }
 const colL = n => { let s = ""; for (n++; n; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+/* Days listed: how long an item has been up. Posted items count to today, sold items count from first listed to the sale.
+   Blank until it has been posted somewhere. It is written when the sheet syncs, so it refreshes whenever My Garage is open. */
+function daysListed(it) {
+  const first = Object.values(it.posts || {}).filter(p => p && p.at).map(p => p.at).sort()[0] || "";
+  if (!first) return "";
+  if (it.sold && it.sold.at) { const a = new Date(first), b = new Date(it.sold.at); return isNaN(a) || isNaN(b) ? "" : Math.max(0, Math.floor((b - a) / 864e5)); }
+  return statusOf(it) === "listed" ? daysSince(first) : "";
+}
 function sheetRows() {
   // Quick grab first: Item, then the big three sites, then the rest of the item, then the other sites (new sites go on the end).
   const TOP = ["ebay", "fb", "stockx"], LATE = ["etsy"];
@@ -2609,7 +2617,7 @@ function sheetRows() {
   const label = k => k === "fb" ? "Marketplace" : SITES[k].short;
   const on = (it, k) => !!(it.posts && it.posts[k] && it.posts[k].on);
   const head = ["Item", ...TOP.map(label), "Status", "Asking ($)", "Size", "Condition", "Brand", "Style code / model", "Paid ($)", ...rest.map(label),
-    "Live on", "Sold for ($)", "Sold on", "Fees ($)", "Profit ($)", "Added", "My Garage ID"];
+    "Live on", "Sold for ($)", "Sold on", "Fees ($)", "Profit ($)", "Added", "My Garage ID", "Days listed"];
   const r0 = 11, r1 = r0 + rest.length - 1, cSold = colL(r1 + 2), cFee = colL(r1 + 4);
   const items = S.items.filter(i => !i.example).slice().sort((a, b) => str(a.createdAt).localeCompare(str(b.createdAt)));
   const rows = items.map((it, n) => {
@@ -2617,7 +2625,7 @@ function sheetRows() {
     return [str(it.title) || "Untitled item", ...TOP.map(k => on(it, k)), STATUS_LABEL[statusOf(it)], it.price ?? "", str(it.size), str(it.condition),
       str(it.brand), str(it.model), it.cost ?? "", ...rest.map(k => on(it, k)),
       `=IF(A${r}="","",COUNTIF(B${r}:D${r},TRUE)+COUNTIF(${colL(r0)}${r}:${colL(r1)}${r},TRUE))`, sold ? sold.price ?? "" : "", sold ? siteName(sold.site) : "", sold ? sold.fee ?? "" : "",
-      `=IF(${cSold}${r}="","",${cSold}${r}-${cFee}${r}-K${r})`, str(it.createdAt).slice(0, 10), it.id];
+      `=IF(${cSold}${r}="","",${cSold}${r}-${cFee}${r}-K${r})`, str(it.createdAt).slice(0, 10), it.id, daysListed(it)];
   });
   const blank = head.map(() => "");
   const pad = Math.max(0, (SHEET.last || rows.length + 25) - rows.length);
