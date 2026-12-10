@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "My Garage Autofill",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Drops your My Garage listing into sell forms: text and photos. Works on Facebook Marketplace, eBay, Poshmark, Mercari, Depop, Grailed, Etsy, Vinted, Swappa, OfferUp and Craigslist.",
   "icons": {
     "16": "icon-16.png",

@@ -74,7 +74,7 @@
       el.dispatchEvent(new Event("change", { bubbles: true }));
     }
     el.blur();
-    el.style.outline = "2px solid #FFD400";
+    el.style.outline = "2px solid #1E1D1D"; el.style.boxShadow = "0 0 0 5px #CEFF00";
   }
   const isEmpty = el => !(el.isContentEditable ? el.textContent.trim() : String(el.value || "").trim());
 
@@ -144,10 +144,10 @@
     host.id = "my-garage-autofill";
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = `<style>
-      .p{position:fixed;right:16px;bottom:16px;z-index:2147483647;width:300px;background:#141313;color:#F3F1EC;border:1px solid #2f2d2d;border-left:4px solid #FFD400;border-radius:0;
+      .p{position:fixed;right:16px;bottom:16px;z-index:2147483647;width:300px;background:#141313;color:#F3F1EC;border:1px solid #2f2d2d;border-left:4px solid #CEFF00;border-radius:0;
         font:500 14px/1.4 Manrope,-apple-system,system-ui,sans-serif;box-shadow:0 18px 40px rgba(0,0,0,.45);padding:14px;display:flex;flex-direction:column;gap:10px}
       .h{display:flex;align-items:center;gap:8px;font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#AEACAE}
-      .t{width:22px;height:22px;background:#FFD400;display:grid;place-items:center;color:#141313;font-size:13px}
+      .t{width:22px;height:22px;background:#CEFF00;display:grid;place-items:center;color:#141313;font-size:13px}
       .ph{display:flex;gap:6px;flex-wrap:wrap}.ph img{width:52px;height:52px;object-fit:cover;border:1px solid #2f2d2d;cursor:grab;display:block}
       .pn{color:#AEACAE;font:400 12px ui-monospace,Menlo,monospace}
       .x{margin-left:auto;background:none;border:0;color:#8E8E97;font-size:18px;cursor:pointer}
@@ -155,7 +155,7 @@
       ul{margin:0;padding-left:18px;color:#AEACAE;font-size:12.5px}
       .r{display:flex;gap:8px}
       button.b{flex:1;font:700 12px ui-monospace,Menlo,monospace;border-radius:0;border:1px solid #2f2d2d;background:transparent;color:#AEACAE;padding:9px;cursor:pointer}
-      button.b.o{background:#FFD400;border-color:#FFD400;color:#141313;font:400 16px Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase}</style>
+      button.b.o{background:#CEFF00;border-color:#CEFF00;color:#141313;font:400 16px Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase}</style>
       <div class="p" role="dialog" aria-label="My Garage Autofill">
         <div class="h"><span class="t">⌁</span>/// My Garage<button class="x" aria-label="Close">×</button></div>
         <div class="n"></div><div class="s"></div>

@@ -403,7 +403,7 @@ function trend(h) {
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Average price trend">
       <path d="${line}L${W} ${H}L0 ${H}Z" fill="currentColor" fill-opacity=".07"/>
       <path d="${line}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
-      <circle cx="${xy[xy.length - 1][0]}" cy="${xy[xy.length - 1][1]}" r="3.5" fill="#CF1920"/>
+      <circle cx="${xy[xy.length - 1][0]}" cy="${xy[xy.length - 1][1]}" r="3.5" fill="#CEFF00"/>
     </svg></div>`;
 }
 

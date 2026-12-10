@@ -19,13 +19,13 @@ function openCropper(blob, opts) {
 .cropper button{font:inherit;color:inherit;background:#1E1D1D;border:1px solid #3a3838;border-radius:0;min-height:44px;padding:0 14px;cursor:pointer}
 .cr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px))}
 .cr-top b{font:400 18px Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase}
-.cropper .cr-go{background:#CF1920;border-color:#CF1920;font-weight:800}
+.cropper .cr-go{background:#CEFF00;border-color:#CEFF00;color:#141313;font-weight:800}
 .cr-stage{flex:1;min-height:0;display:grid;place-items:center;padding:8px 12px;overflow:hidden}
 .cr-fit{position:relative;overflow:hidden;touch-action:none}
 .cr-fit canvas{display:block;width:100%;height:100%}
 .cr-box{position:absolute;border:2px solid #F3F1EC;box-shadow:0 0 0 4000px rgba(0,0,0,.62);cursor:move}
 .cr-box i{position:absolute;width:34px;height:34px}
-.cr-box i::after{content:"";position:absolute;inset:0;border:0 solid #CF1920}
+.cr-box i::after{content:"";position:absolute;inset:0;border:0 solid #CEFF00}
 .cr-box i[data-h=nw]{left:0;top:0;cursor:nwse-resize}.cr-box i[data-h=nw]::after{border-width:5px 0 0 5px}
 .cr-box i[data-h=ne]{right:0;top:0;cursor:nesw-resize}.cr-box i[data-h=ne]::after{border-width:5px 5px 0 0}
 .cr-box i[data-h=sw]{left:0;bottom:0;cursor:nesw-resize}.cr-box i[data-h=sw]::after{border-width:0 0 5px 5px}
@@ -35,7 +35,7 @@ function openCropper(blob, opts) {
 .cr-chips button{flex:1;font:700 11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;padding:0 8px;white-space:nowrap}
 .cr-chips button[aria-pressed=true]{background:#F3F1EC;color:#1E1D1D;border-color:#F3F1EC}
 .cr-br{display:flex;align-items:center;gap:10px;font:700 11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;color:#AEACAE}
-.cr-br input{flex:1;accent-color:#CF1920;height:32px}`;
+.cr-br input{flex:1;accent-color:#CEFF00;height:32px}`;
       document.head.appendChild(st);
     }
     const el = document.createElement('div');

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="9c2d5c3527b5">
+<meta name="my-garage-build" content="24e73062d7cd">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,17 +21,17 @@
 <title>My Garage</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
 <style>
-/* Layout: a dark grid of product shots with red price stickers under a stat strip. Tabs sit at the thumb on phones, in the header on wide screens. */
+/* Layout: a dark grid of product shots with volt price stickers under a stat strip. Tabs sit at the thumb on phones, in the header on wide screens. */
 :root{
-  /* My Garage's own colorway, the original one plus volt (Kris, Dec 5, 2026): asphalt / black / bright red / volt.
-     Asphalt is the page. Black is the cards. Bright red is anything you act on or that needs you.
-     Volt is the pop: go, done, money in. It carries black ink and is used sparingly so it stays loud. */
+  /* My Garage's colors are the app icon's (Kris, Dec 10, 2026): asphalt, ink, cream and volt. Nothing else is brand.
+     Asphalt is the page. Ink is the cards. Cream is the text. Volt is the one accent: buttons, prices, go, done, money in.
+     It always carries ink text. Red is left for losses, errors and delete, never for brand. Posted green is Kris's. */
   --bg:#1E1D1D; --surface:#141313; --raise:#262424; --ink:#F3F1EC; --muted:#8c8a8c; --cement:#AEACAE; --line:#2f2d2d;
-  --act:#CF1920; --act-ink:#F3F1EC; --act-fg:#FF4D55; --act-soft:#2a1416;
+  --act:#CEFF00; --act-ink:#141313; --act-fg:#CEFF00; --act-soft:#222b05;
   --volt:#CEFF00; --volt-ink:#141313; --volt-soft:#222b05;
   --posted:#3DDC84; --posted-ink:#0b0b0d; /* Posted is green (Kris, Dec 5, 2026) */
-  --good:#CEFF00; --good-soft:#222b05; --info:#AEACAE; --info-soft:#262424; --warn:#CF1920; --warn-soft:#2a1416; --bad:#FF4D55;
-  --tag:#CF1920; --tag-ink:#F3F1EC;
+  --good:#CEFF00; --good-soft:#222b05; --info:#AEACAE; --info-soft:#262424; --warn:#CEFF00; --warn-soft:#222b05; --bad:#FF4D55;
+  --tag:#CEFF00; --tag-ink:#141313;
   --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
   --asphalt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --asphalt-soft:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .26 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -360,7 +360,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .sticker.big{font-size:28px;padding:8px 12px}
 .pic .sticker{right:0;bottom:0}
 .sticker.sold{background:var(--volt);color:var(--volt-ink)}
-.kpi.in b{color:var(--volt)} .kpi.out b{color:var(--act-fg)}
+.kpi.in b{color:var(--volt)} .kpi.out b{color:var(--bad)}
 .ring{background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--volt) calc(var(--p)*1%),var(--line) 0);font:400 18px var(--font-d)}
 .mk{border-color:var(--act)}
 .irow.ok .mk{border-color:var(--volt);background:var(--volt);color:var(--volt-ink)}
@@ -1145,7 +1145,7 @@ function openCropper(blob, opts) {
 .cropper button{font:inherit;color:inherit;background:#1E1D1D;border:1px solid #3a3838;border-radius:0;min-height:44px;padding:0 14px;cursor:pointer}
 .cr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px))}
 .cr-top b{font:400 18px Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase}
-.cropper .cr-go{background:#CF1920;border-color:#CF1920;color:#F3F1EC;font-weight:800}
+.cropper .cr-go{background:#CEFF00;border-color:#CEFF00;color:#141313;font-weight:800}
 .cr-stage{flex:1;min-height:0;display:grid;place-items:center;padding:8px 12px;overflow:hidden}
 .cr-fit{position:relative;overflow:hidden;touch-action:none}
 .cr-fit canvas{display:block;width:100%;height:100%}
@@ -1451,7 +1451,7 @@ function renderDash() {
   const stale = base.filter(i => isStale(i) && dropTo(i));
   if (stale.length) dash.append(h("button", { class: "note", type: "button", style: "border:0;font:inherit;text-align:left;cursor:pointer;width:100%", onclick: () => { S.filter = "stale"; renderShelf(); } },
     ic("clock", 18), h("span", { class: "grow" }, h("strong", null, stale.length + (stale.length === 1 ? " item has" : " items have") + " sat " + STALE_DAYS + "+ days. "), "Tap to drop prices."), ic("chev", 16)));
-  const parts = [["To post", n.todo, "var(--act)"], ["Posted", n.listed, "var(--posted)"], ["Sold", n.sold, "var(--volt)"]];
+  const parts = [["To post", n.todo, "var(--ink)"], ["Posted", n.listed, "var(--posted)"], ["Sold", n.sold, "var(--volt)"]];
   const total = n.todo + n.listed + n.sold;
   const pipe = h("div", { class: "pipe", role: "img", "aria-label": parts.map(p => p[1] + " " + p[0].toLowerCase()).join(", ") });
   for (const [label, count, color] of parts) if (count) pipe.append(h("i", { style: "flex:" + count + ";background:" + color, title: label + ": " + count }));
