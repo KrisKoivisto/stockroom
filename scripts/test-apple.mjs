@@ -3,6 +3,7 @@ import { generateKeyPairSync, createSign } from "node:crypto";
 import assert from "node:assert/strict";
 import { verifyAppleToken, sha256hex, APPLE_AUD, APPLE_ISS } from "../netlify/lib/apple.mjs";
 import { withCors } from "../netlify/lib/my-garage.mjs";
+import { appleSignIn, claimOpen } from "../netlify/lib/apple-signin.mjs";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const other = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -37,4 +38,26 @@ const r1 = await h(new Request("https://x.test/api/data"));
 assert.equal(r1.status, 201); assert.equal(r1.headers.get("access-control-allow-origin"), "*"); assert.equal(r1.headers.get("x-a"), "1"); assert.equal(await r1.text(), "hi");
 const r2 = await h(new Request("https://x.test/r"));
 assert.equal(r2.status, 302); assert.equal(r2.headers.get("location"), "https://example.com/"); assert.equal(r2.headers.get("access-control-allow-origin"), "*");
-console.log("apple + cors: all good");
+
+// Sign-in flow with a pretend store: no stash -> 404; owner claim lets the first Apple ID in once; friends and wrong ids unaffected
+const mem = new Map(), store = { get: async k => mem.get(k) ?? null, setJSON: async (k, v) => { mem.set(k, v); }, delete: async k => { mem.delete(k); } };
+let n = 0; const fns = { newKey: () => "key" + (++n).toString().padStart(30, "0"), hashKey: k => "h:" + k };
+const T = Date.parse("2026-12-10T00:00:00Z");
+let r = await appleSignIn(store, null, "kris-apple", { ...fns, now: T });
+assert.equal(r.status, 404); assert.equal(r.body.code, "no_account");                    // nothing open: invite-only
+mem.set("claim/owner", { until: "2026-12-10T01:00:00Z" });
+r = await appleSignIn(store, null, "stranger", { ...fns, now: T + 2 * 3600 * 1000 });
+assert.equal(r.status, 404);                                                              // claim expired
+r = await appleSignIn(store, null, "kris-apple", { ...fns, now: T });
+assert.equal(r.status, 200); assert.equal(r.body.owner, true); assert.ok(r.body.key);
+assert.equal(mem.has("claim/owner"), false);                                              // one use: closed now
+assert.deepEqual({ id: mem.get("apple/kris-apple").id, owner: mem.get("apple/kris-apple").owner }, { id: "owner", owner: true });
+assert.equal(mem.get("key/" + "h:" + r.body.key).owner, true);                            // the key it made is an owner key
+r = await appleSignIn(store, null, "stranger", { ...fns, now: T });
+assert.equal(r.status, 404);                                                              // claim is gone: a second Apple ID can't use it
+r = await appleSignIn(store, null, "kris-apple", { ...fns, now: T });
+assert.equal(r.status, 200); assert.equal(r.body.owner, true);                            // Kris on another phone: found by his Apple ID, no claim needed
+r = await appleSignIn(store, { id: "abc123", name: "Sam", owner: false }, "kris-apple", { ...fns, now: T });
+assert.equal(r.status, 409);                                                              // a friend can't take Kris's Apple ID
+assert.equal(claimOpen(null), false); assert.equal(claimOpen({ until: "2000-01-01T00:00:00Z" }), false);
+console.log("apple + cors + sign-in flow: all good");
