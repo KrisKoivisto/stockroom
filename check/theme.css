@@ -151,3 +151,16 @@ body[data-mode="net"] .howx { display: none; }
 /* Pressing and holding is for dragging and menus here, never for selecting words or iOS's link preview. */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea { -webkit-user-select: text; user-select: text; }
+
+/* ---- Inside the Stash (Dec 12, 2026) ----
+   The box sits on the Stash page itself, under the money boxes, so it lines up with the Stash's own edges and
+   shows the Stash's asphalt through it. The sneaker feed stays off here: the Stash right under it already lists them. */
+html.inline, html.inline body, html.inline .search { background: transparent; }
+html.inline main { padding: 0 0 12px; }
+/* Anton's two-line titles (SEE THE PRICE) run taller than their line box; give them room so the line under isn't cut off. */
+html.inline .howx b { line-height: 1.08; }
+html.inline .search { position: static; margin: 0; padding: 0 0 12px; }
+html.inline .hint { margin: 4px 0 12px; }
+html.inline .howx { margin-bottom: 0; }
+html.inline #kicksfeed { display: none !important; }
+html.inline .toast { display: none !important; }

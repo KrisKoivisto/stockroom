@@ -112,7 +112,7 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 .legend b{font-family:var(--font-m);font-weight:700;color:var(--ink)}
 
 /* stash cards */
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:0;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;cursor:pointer;color:inherit;font:inherit;min-width:0}
 .card:hover{border-color:var(--muted)}
 .pic{position:relative;aspect-ratio:1/1;background:var(--raise);display:flex;align-items:center;justify-content:center;color:var(--muted)}
@@ -192,15 +192,14 @@ input[type=range]{width:100%;accent-color:var(--act)}
 .ring{--p:0;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-m);font-weight:700;font-size:.82rem;
   background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--act) calc(var(--p)*1%),var(--line) 0)}
 .sec.flat{padding:14px 14px 8px}
-/* CHECK tab: the price check in a frame that fills the rest of the screen. The frame brings its own gutters.
-   It stays invisible until its page has loaded: an empty frame paints white, which flashed on every first open. */
-#v-check{margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)))}
-#check-frame{display:block;width:100%;border:0;background:var(--bg);height:calc(100dvh - var(--check-top,150px) - env(safe-area-inset-bottom,0px));min-height:320px;color-scheme:dark}
+/* The price check sits on the Stash, under the money boxes (Kris, Dec 12, 2026: it replaced the CHECK tab).
+   It runs in a frame from /check/ that is exactly as tall as what's in it (check/embed.js reports the height), so the
+   Stash scrolls as one page. While the camera or a bottom sheet is open in it, the frame takes the whole screen.
+   It stays invisible until its page has loaded: an empty frame paints white. */
+#check-frame{display:block;width:100%;height:var(--check-h,262px);border:0;background:transparent;color-scheme:dark}
 #check-frame:not(.in){visibility:hidden}
-body.checking{padding-bottom:0}
-@media (max-width:719px){body.checking .brand{display:none}body.checking .top .wrap{padding-block:8px 6px}body.checking #getapp-btn{display:none}}
-/* Five tabs on a phone: the captions under the names don't fit, so the names stand alone. */
-@media (max-width:519px){#nav:has(#nav-check:not([hidden])) a{padding:10px 8px;align-items:center}#nav:has(#nav-check:not([hidden])) a small{display:none}#nav:has(#nav-check:not([hidden])) a b{font-size:20px}}
+.addhand{align-self:flex-start}
+#check-frame.full{position:fixed;inset:0;width:100vw;height:100dvh;z-index:200;background:#000}
 /* live prices */
 #it-live{padding-bottom:14px}
 .kpi.pick{font:inherit;color:inherit;text-align:left;cursor:pointer}
@@ -382,6 +381,22 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .smk{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;font:700 9.5px/1 var(--font-m);font-style:normal;letter-spacing:0;border:1px solid rgba(255,255,255,.14)}
 .smk.lg{width:34px;height:34px;font-size:12px}
 .sub .smk+.smk{margin-left:-2px}
+/* Stash cards, Dec 12, 2026 (Kris: much smaller thumbnails, a wider grid, more under each one, tiny logos of where it's live).
+   Three across on a phone. The price moved off the photo to the line under it, so the small photo stays clear. */
+#list .card .pic .ic{width:30px;height:30px}
+#list .meta{padding:6px 7px 8px;gap:4px}
+#list .cprice{display:flex;align-items:baseline;gap:5px;min-width:0}
+#list .cprice b{font:400 17px/1 var(--font-d);letter-spacing:.02em;color:var(--volt)}
+#list .cprice.sold b{color:var(--ink)}
+#list .cprice small{font:400 9.5px var(--font-m);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .ititle{font-size:.74rem;line-height:1.25;font-weight:600}
+#list .sub{gap:3px;font-size:.66rem;flex-wrap:wrap}
+#list .sub .pill{font-size:8.5px;padding:2px 4px}
+#list .sub .pill .ic{width:9px;height:9px}
+.slogo{display:block;flex:none;width:15px;height:15px;object-fit:contain;background:#fff;border-radius:3px}
+i.slogo{display:inline-grid;place-items:center;font:700 6.5px/1 var(--font-m);font-style:normal;background:var(--raise);color:var(--ink)}
+.slogos{display:inline-flex;align-items:center;gap:3px}
+#list .stbtn{left:4px;top:4px;min-height:20px;padding:2px 5px;gap:3px;font-size:8.5px;letter-spacing:.03em}
 .sx{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
 .sx.first{border-top:0;padding-top:4px}
 .sxl{grid-row:1 / span 3;width:52px;height:52px;border-radius:12px;object-fit:cover;background:#fff;display:grid;place-items:center;font:800 16px var(--font-m);font-style:normal;border:1px solid rgba(255,255,255,.14)}
@@ -457,8 +472,6 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
   <h1 class="brand"><span class="kicker">/// Snap it. Price it. Flip it.</span><span class="word">My <b>Garage</b></span></h1>
   <nav id="nav" aria-label="Sections">
     <a href="#shelf" data-v="shelf"><b>Stash</b><small>what you're flipping</small></a>
-    <a href="#check" data-v="check" id="nav-check" class="owner-only" hidden><b>Check</b><small>what it goes for</small></a>
-    <a href="#add" data-v="add"><b>Add</b><small>snap it · type it</small></a>
     <a href="#trends" data-v="trends"><b>Heat</b><small>heat · bricks</small></a>
     <a href="#sites" data-v="sites"><b>Sites</b><small>accounts · fees</small></a>
   </nav>
@@ -468,7 +481,9 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
   <section id="v-shelf" class="stack">
     <div id="moved" class="note" hidden></div>
     <div id="dash" class="stack"></div>
+    <div id="stash-check" hidden><iframe id="check-frame" name="stash-check" title="Price check" allow="camera; clipboard-write; web-share"></iframe></div>
     <input id="q" class="in" type="search" placeholder="Search, or type what you're selling" aria-label="Search your items, or type something new to sell">
+    <a id="add-hand" class="btn sm addhand" href="#add"><svg class="ic" width="16" height="16"><use href="#i-pen"/></svg>Add by hand</a>
     <div id="chips" class="chips"></div>
     <div id="shelfnote" class="note" hidden></div>
     <button id="apple-in" class="btn apple" type="button" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Sign in with Apple</button>
@@ -478,6 +493,8 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
   </section>
 
   <section id="v-add" class="stack" hidden>
+    <!-- Not a tab since Dec 12, 2026 (Kris folded Add into the Stash): the price check's STASH IT and "Add by hand" open it. -->
+    <div class="row"><a class="btn sm" href="#shelf"><svg class="ic" width="16" height="16"><use href="#i-back"/></svg>Stash</a></div>
     <h2>Add an item</h2>
     <div class="how">
       <div><span><svg class="ic" width="24" height="24"><use href="#i-cam"/></svg></span>Snap it</div>
@@ -527,7 +544,6 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
     <div id="imp-preview" class="stack"></div>
   </section>
 
-  <section id="v-check" hidden><iframe id="check-frame" title="Price check" allow="camera; clipboard-write; web-share"></iframe></section>
   <section id="v-trends" class="stack" hidden></section>
   <section id="v-sites" class="stack" hidden></section>
 </main>
@@ -723,9 +739,10 @@ function coverOf(it) {
 }
 
 let toastTimer;
-function toast(msg) {
+function toast(msg, action) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+  if (action) t.append(" ", h("button", { class: "btn sm", type: "button", onclick: () => { t.hidden = true; action.run(); } }, action.label)); // e.g. Undo, from the price check
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, action ? 7000 : 2600);
 }
 function copy(text, okMsg, quiet) {
   const fallback = () => {
@@ -990,26 +1007,36 @@ function listingText(it, key) {
 const searchWords = it => encodeURIComponent(str(it.search) || [it.brand, it.model].filter(Boolean).join(" ") || str(it.title));
 
 /* ---------- routing ---------- */
-const VIEWS = ["shelf", "add", "check", "trends", "sites", "import"];
-/* CHECK: the price check runs in a frame from /check/. App only (inside Claude the page can't load it),
-   and Kris only for now: the sneaker list behind it is his own. */
-// "Is this Kris?" takes a moment to come back from the server. The last answer is remembered on the device so the tab
+const VIEWS = ["shelf", "add", "trends", "sites", "import"];
+/* The price check: a frame from /check/ on the Stash (it was the CHECK tab until Dec 12, 2026). App only (inside Claude
+   the page can't load it), and Kris only for now: the sneaker list behind it is his own. Friends keep the plain search box. */
+// "Is this Kris?" takes a moment to come back from the server. The last answer is remembered on the device so the box
 // is there right away on the next open. The server still checks every request, so the memory only decides what's shown.
 let ownerHint = false; try { ownerHint = !!window.MY_GARAGE_APP && localStorage.getItem("my_garage_owner") === "1"; } catch { /* private mode */ }
 const checkOn = () => !!window.MY_GARAGE_APP && (S.me && S.me.id ? !!S.me.owner : ownerHint); // no id = the server couldn't be asked (offline)
-let checkQ = null, checkMine = false; // a thing to open, or the sneaker list, handed over before the frame has loaded
-function sizeCheck() {
-  const f = $("#check-frame"); if (!f || $("#v-check").hidden) return;
-  document.documentElement.style.setProperty("--check-top", Math.round(f.getBoundingClientRect().top + scrollY) + "px");
-}
+let checkQ = null, checkMine = false, checkTyped = ""; // a thing to open, or the sneaker list, handed over before the frame has loaded
 function showCheck() {
-  const f = $("#check-frame");
+  const on = checkOn(), wrap = $("#stash-check"), f = $("#check-frame");
+  wrap.hidden = !on; $("#q").hidden = on;
+  if (!on) { if (checkTyped) { checkTyped = ""; S.q = $("#q").value; renderShelf(); } return; }
+  if (S.q !== checkTyped) { S.q = checkTyped; renderShelf(); }
   if (!f.getAttribute("src")) { f.addEventListener("load", () => f.classList.add("in"), { once: true }); f.src = (window.MY_GARAGE_BUNDLED ? "check/index.html" : "check/") + (checkMine ? "?view=mine" : checkQ ? "?q=" + encodeURIComponent(checkQ) : ""); }
   else if (checkMine || checkQ != null) { try { f.contentWindow.postMessage(checkMine ? { myGarage: "check", view: "mine" } : { myGarage: "check", q: checkQ }, location.origin); } catch { /* frame still loading: it opens on its home */ } }
+  const jump = checkMine || checkQ != null;
   checkQ = null; checkMine = false;
-  scrollTo(0, 0); sizeCheck();
+  if (jump) requestAnimationFrame(() => wrap.scrollIntoView({ block: "start" }));
 }
-function openCheck(q) { checkQ = str(q); if (location.hash === "#check") showCheck(); else location.hash = "#check"; }
+function openCheck(q) { checkQ = str(q); if (location.hash === "#shelf" || !location.hash) showCheck(); else location.hash = "#shelf"; }
+// The frame's side (check/embed.js): its height, the whole screen while the camera or a sheet is open, its toasts,
+// and what's typed in its box, which narrows the Stash under it the way the old search box did.
+addEventListener("message", e => {
+  const f = $("#check-frame"), m = e.data;
+  if (e.origin !== location.origin || !f || e.source !== f.contentWindow || !m || m.myGarage !== "frame") return;
+  if (typeof m.h === "number" && m.h > 0) document.documentElement.style.setProperty("--check-h", Math.min(m.h, 20000) + "px");
+  if (typeof m.full === "boolean") { f.classList.toggle("full", m.full); document.documentElement.style.overflow = m.full ? "hidden" : ""; }
+  if (typeof m.toast === "string" && m.toast) toast(m.toast, m.action ? { label: str(m.action), run: () => f.contentWindow.postMessage({ myGarage: "toastAction" }, location.origin) } : null);
+  if (typeof m.q === "string" && m.q !== checkTyped) { checkTyped = m.q; if (checkOn()) { S.q = m.q; renderShelf(); } }
+});
 /* ADD TO STASH on a CHECK result. The frame hands over what it found: the name, the photo that was snapped and the
    exact eBay numbers on screen. It goes through the same Add as a typed item, so the listing gets written the same way,
    and the item opens with those numbers: one photo, one lookup, one set of prices. */
@@ -1039,18 +1066,17 @@ function liveFrom(d, q, picked, labels, asked, auto) {
 const liveGroupOf = (L, cond) => (/^new/i.test(str(cond)) && L.groups.new ? "new" : ["used", "new", "refurb", "parts"].find(g => L.groups[g])) || "";
 const liveEst = (L, g) => { const st = g && L.groups[g]; return st ? { low: st.low, high: st.high, note: "eBay live, " + LIVE_NAMES[g].toLowerCase() + " asking", at: L.at } : null; };
 const liveComps = (L, g) => (L.listings[g] || []).map(x => ({ low: x.total, high: x.total, note: x.title, src: "ebay-live" }));
-addEventListener("resize", sizeCheck);
 function route() {
+  // #check was the CHECK tab's address until Dec 12, 2026. Old links and the sneaker-list link land on the Stash's box.
+  if (location.hash === "#check") history.replaceState(null, "", "#shelf");
   let v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "shelf";
-  if (v === "check" && !checkOn()) v = "shelf";
-  document.body.classList.toggle("checking", v === "check");
   for (const name of VIEWS) $("#v-" + name).hidden = name !== v;
   for (const a of document.querySelectorAll("#nav a")) {
     if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   if (v === "trends") renderTrends();
   if (v === "sites") renderSites();
-  if (v === "check") showCheck();
+  if (v === "shelf") showCheck();
 }
 addEventListener("hashchange", route);
 
@@ -1064,8 +1090,6 @@ function renderDash() {
   const asking = open.reduce((s, i) => s + (i.price || 0), 0);
   const soldSum = sold.reduce((s, i) => s + (i.sold.price || 0), 0);
   const profit = sold.reduce((s, i) => s + ((i.sold.price || 0) - (i.sold.fee || 0) - (i.sold.ship || 0) - (i.cost || 0)), 0);
-  const n = { todo: 0, listed: 0, sold: sold.length };
-  for (const i of open) (isUp(statusOf(i)) ? n.listed++ : n.todo++);
   // Money in shows in volt, a loss in red. Asking prices stay red.
   const kpi = (icon, label, big, sub, tone) => h("div", { class: "kpi" + (tone ? " " + tone : "") }, h("span", { class: "fl" }, ic(icon, 14), label), h("b", null, big), h("small", null, sub));
   dash.append(h("div", { class: "kpis" },
@@ -1075,14 +1099,9 @@ function renderDash() {
   const stale = base.filter(i => isStale(i) && dropTo(i));
   if (stale.length) dash.append(h("button", { class: "note", type: "button", style: "border:0;font:inherit;text-align:left;cursor:pointer;width:100%", onclick: () => { S.filter = "stale"; renderShelf(); } },
     ic("clock", 18), h("span", { class: "grow" }, h("strong", null, stale.length + (stale.length === 1 ? " item has" : " items have") + " sat " + STALE_DAYS + "+ days. "), "Tap to drop prices."), ic("chev", 16)));
-  const parts = [["To post", n.todo, "var(--ink)"], ["Posted", n.listed, "var(--posted)"], ["Sold", n.sold, "var(--volt)"]];
-  const total = n.todo + n.listed + n.sold;
-  const pipe = h("div", { class: "pipe", role: "img", "aria-label": parts.map(p => p[1] + " " + p[0].toLowerCase()).join(", ") });
-  for (const [label, count, color] of parts) if (count) pipe.append(h("i", { style: "flex:" + count + ";background:" + color, title: label + ": " + count }));
-  if (!total) pipe.append(h("i", { class: "none" }));
-  dash.append(h("div", null, pipe, h("div", { class: "dashrow" }, h("div", { class: "legend" },
-    parts.map(([label, count, color]) => h("span", null, h("i", { class: "dot", style: "background:" + color }), label, h("b", null, count))),
-    !real.length && h("span", { class: "pill" }, "sample numbers")))));
+  // The To post / Posted / Sold bar sat here until Dec 12, 2026 (Kris crossed it out: the chips under the price check
+  // carry the same counts). Sample data still says so.
+  if (!real.length) dash.append(h("div", null, h("span", { class: "pill" }, "sample numbers")));
 }
 function renderShelf() {
   if (DRAG.on) return; // a card is mid-drag; the drop redraws
@@ -1125,7 +1144,7 @@ function renderShelf() {
   const csv = $("#csv");
   csv.hidden = !(S.downloads && S.items.some(i => !i.example));
   csv.replaceChildren(ic("save", 16), "Spreadsheet");
-  const typed = S.q.trim();
+  const typed = checkOn() ? "" : S.q.trim(); // with the price check box, its own ADD TO STASH is the way in
   if (!S.items.length && !(typed && S.loaded)) {
     list.append(h("div", { class: "empty" },
       h("span", { class: "sico", style: "width:64px;height:64px;border-radius:0" }, ic("cam", 32)),
@@ -1140,7 +1159,7 @@ function renderShelf() {
           h("h2", null, "Not in your stash"),
           h("button", { class: "btn pri", type: "button", onclick: () => quickAdd(typed, true) }, ic("spark", 18), "Add \u201c" + typed + "\u201d"),
           h("button", { class: "btn sm", type: "button", onclick: () => quickAdd(typed, false) }, ic("cam", 16), "Add photos first"))
-      : h("div", { class: "empty" }, h("p", null, "Nothing here yet.")));
+      : h("div", { class: "empty" }, h("p", null, S.q.trim() ? "Not in your stash yet." : "Nothing here yet.")));
     return;
   }
   for (const it of sorted) list.append(itemCard(it));
@@ -1159,15 +1178,20 @@ function feedSorted(arr) {
   const pos = new Map((S.order || []).map((id, n) => [id, n])), o = i => pos.has(i.id) ? pos.get(i.id) : -1;
   return arr.slice().sort((a, b) => (!!a.sold - !!b.sold) || (o(a) - o(b)) || str(b.updatedAt).localeCompare(str(a.updatedAt)));
 }
+/* a site's logo, tiny, for the stash cards: its own site icon, or its two letters where there's none (GOAT) */
+const slogo = k => LOGOS[k] ? h("img", { class: "slogo", src: LOGOS[k], alt: siteName(k), title: siteName(k), width: 15, height: 15, draggable: "false" })
+  : h("i", { class: "slogo", role: "img", "aria-label": siteName(k), title: siteName(k), style: MARK[k] ? "background:" + MARK[k][1] + ";color:" + MARK[k][2] : null }, (MARK[k] || [str(k).slice(0, 2).toUpperCase()])[0]);
 function itemCard(it) {
   const st = statusOf(it);
   const photo = coverOf(it);
   const price = st === "sold" ? it.sold.price : it.price;
   const on = postedOn(it), offers = openMsgs(it), top = Math.max(0, ...offers.map(m => num(m.amount) || 0));
+  // Under the photo: the price (and what it cost, or its size), the name, then where it's live and for how long.
+  const extra = [isKicks(it) && str(it.size) ? "sz " + str(it.size).replace(/^((men'?s|women'?s|us|size)\s*)+/i, "").replace(/\s*(men'?s|women'?s)$/i, "") : "", it.cost ? "paid " + money(it.cost) : ""].filter(Boolean).join(" · ");
   const sub = h("div", { class: "sub" });
   if (it.example) sub.append(h("span", { class: "pill" }, "sample"));
-  if (st === "sold") sub.append(smk(it.sold.site), h("span", null, "Sold " + day(it.sold.at)));
-  else if (on.length) { for (const k of on) sub.append(smk(k)); sub.append(h("span", { class: "mono" }, daysSince(listedSince(it)) + "d")); }
+  if (st === "sold") sub.append(h("span", { class: "slogos" }, slogo(it.sold.site)), h("span", null, "Sold " + day(it.sold.at)));
+  else if (on.length) sub.append(h("span", { class: "slogos" }, on.map(slogo)), h("span", { class: "mono" }, daysSince(listedSince(it)) + "d"));
   else sub.append(h("span", null, "Not posted"));
   if (st !== "sold" && offers.length) sub.append(h("span", { class: "pill offers" }, top ? money(top) + " offer" : offers.length + " msg"));
   if (isStale(it)) sub.append(h("span", { class: "pill stale" }, ic("clock", 12), "sitting"));
@@ -1176,9 +1200,10 @@ function itemCard(it) {
   return h("div", { class: "card", "data-id": it.id },
     h("button", { class: "copen", type: "button", onclick: () => { if (Date.now() - DRAG.just > 400) openItem(it.id); } },
       h("div", { class: "pic" },
-        photo ? h("img", { src: photo.src, alt: "", loading: "lazy", draggable: "false", class: photo.stock ? "stock" : null }) : ic(/sneaker|shoe/i.test(str(it.category)) || it.soleIndex ? "shoe" : "tag", 48),
-        price ? h("span", { class: "sticker" + (st === "sold" ? " sold" : "") }, money(price)) : null),
-      h("div", { class: "meta" }, h("span", { class: "ititle" }, it.title || "Untitled item"), sub)),
+        photo ? h("img", { src: photo.src, alt: "", loading: "lazy", draggable: "false", class: photo.stock ? "stock" : null }) : ic(/sneaker|shoe/i.test(str(it.category)) || it.soleIndex ? "shoe" : "tag", 48)),
+      h("div", { class: "meta" },
+        (price || extra) ? h("div", { class: "cprice" + (st === "sold" ? " sold" : "") }, price ? h("b", null, money(price)) : null, extra ? h("small", null, extra) : null) : null,
+        h("span", { class: "ititle" }, it.title || "Untitled item"), sub)),
     h("button", { class: "pill stbtn " + st, type: "button", "aria-label": "Status: " + STATUS_LABEL[st] + ". Change it", onclick: e => { e.stopPropagation(); if (Date.now() - DRAG.just > 400) statusMenu(it.id); } },
       st === "sold" && ic("check", 12), STATUS_SHORT[st]));
 }
@@ -2291,7 +2316,7 @@ function priceBlock() {
         si.lastSale && num(si.lastSale.price) && "Last sale " + money(num(si.lastSale.price))].filter(Boolean);
         return facts.length ? h("div", { class: "chips wrapc" }, facts.map(f => h("span", { class: "pill" }, f))) : null; })(),
       httpsOnly(si.openUrl) && h("div", { class: "row" }, checkOn()
-        // In the app, the shoe's full price check opens in My Garage's own CHECK tab.
+        // In the app, the shoe's full price check opens in the price check box on the Stash.
         ? h("button", { class: "btn sm", type: "button", onclick: async () => { let q = ""; try { q = new URL(httpsOnly(si.openUrl)).searchParams.get("q") || ""; } catch { /* no query */ } q = q || str(si.sku) || str(cur.model); await closeItem(); openCheck(q); } }, ic("shoe", 14), "Open in price check")
         : h("a", { class: "btn sm", href: httpsOnly(si.openUrl), target: "_blank", rel: "noopener" }, "Open its price page", ic("out", 14)))));
   }
@@ -2582,7 +2607,7 @@ async function syncSI() {
 }
 let impTimer;
 /* in the hosted app the shoe list is one tab over, not another site */
-if (window.MY_GARAGE_APP) { const a = $("#imp-open"); a.href = "#check"; a.removeAttribute("target"); a.removeAttribute("rel"); a.addEventListener("click", () => { checkMine = true; }); }
+if (window.MY_GARAGE_APP) { const a = $("#imp-open"); a.href = "#shelf"; a.removeAttribute("target"); a.removeAttribute("rel"); a.addEventListener("click", () => { checkMine = true; }); }
 $("#imp-text").addEventListener("input", e => { clearTimeout(impTimer); const v = e.target.value; impTimer = setTimeout(() => readExport(v), 250); });
 $("#imp-file").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = "";
@@ -2922,7 +2947,7 @@ $("#unlock").addEventListener("submit", e => {
 route(); renderShelf();
 (async () => {
   const c = window.claude;
-  if (ownerHint) { document.body.classList.remove("friend"); $("#nav-check").hidden = false; route(); }
+  if (ownerHint) { document.body.classList.remove("friend"); route(); }
   if (!c || !c.use) { S.loaded = true; S.nokey = !!window.MY_GARAGE_APP; S.dead = window.MY_GARAGE_APP ? (appleNative() ? "Sign in with Apple, or unlock this app once: in Claude, open My Garage, go to Sites and tap Copy link, then paste it below." : "Unlock this app once: in Claude, open My Garage, go to Sites and tap Copy link. Then paste it below." + appleWhy()) : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
   const use = n => c.use(n).catch(() => null);
   const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
@@ -2936,9 +2961,7 @@ route(); renderShelf();
     // No answer (offline) isn't a "no": the device keeps showing what it showed last time.
     document.body.classList.toggle("friend", m ? !m.owner : !ownerHint);
     if (m) { ownerHint = !!m.owner; try { if (m.owner) localStorage.setItem("my_garage_owner", "1"); else localStorage.removeItem("my_garage_owner"); } catch { /* private mode */ } }
-    $("#nav-check").hidden = !checkOn();
-    if (!checkOn() && location.hash === "#check") location.hash = "#shelf";
-    if (location.hash === "#check") route(); // opened straight onto CHECK: the tab was waiting to learn who this is
+    if (!$("#v-shelf").hidden) showCheck(); // the box shows once the server says this is Kris
     if (!$("#v-sites").hidden) renderSites();
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && window.MY_GARAGE_APP && !ebayConn) { ebayAsked = false; if (!$("#v-sites").hidden) checkEbay(); } });
