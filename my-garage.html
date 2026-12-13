@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="47443833f3df">
+<meta name="my-garage-build" content="fec1c4b1469d">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -52,7 +52,8 @@ h3{font-family:var(--font-b);font-size:1rem;font-weight:700}
 p{margin:0}
 a{color:var(--act-fg)}
 .ic{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.wrap{max-width:960px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+html{zoom:var(--mgz,1)}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px 12px}
 .muted{color:var(--muted)}
 .small{font-size:.84rem}
@@ -965,6 +966,17 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
 <script>
 (() => {
 "use strict";
+
+/* Big windows (a Mac, a wide iPad window): the whole page scales up with the window instead of sitting in a narrow column.
+   Under about 1100px wide (phones, iPad portrait, small windows) nothing changes. Resizing or zooming the window recomputes it,
+   so the layout reflows to the new width instead of cropping. Capped at 1.8x. */
+{ const root = document.documentElement;
+  const fit = () => {
+    const z = Math.max(1, Math.min(1.8, Math.round(((innerWidth || 0) / 1100) * 100) / 100));
+    root.style.setProperty("--mgz", String(z));
+  };
+  fit(); addEventListener("resize", fit);
+}
 
 /* The iPhone app keeps these screens inside itself and reaches the server at MY_GARAGE_BASE (set by scripts/bundle-ios.mjs).
    On the web it is "" and everything stays on this site. */
