@@ -236,31 +236,6 @@ async function route(action, req, url, user) {
       return json({ endpoint: url.origin + "/api/ebay/deletion", token: verifyToken() });
     }
     if (action === "disconnect" && req.method === "POST") { await store().delete(tk("tokens")); await store().delete(tk("setup")); return json({ ok: true }); }
-    if (action === "orders") {
-      // The last 30 days of this person's eBay orders, trimmed to what the dashboard shows. Only the fields eBay documents
-      // for the Fulfillment API are required; the rest are read if present.
-      let t; try { t = await userToken(); } catch (e) { return json({ connected: false }); }
-      const from = new Date(Date.now() - 30 * 864e5).toISOString().replace(/\.\d+Z$/, ".000Z");
-      let r;
-      try { r = await call("GET", "/sell/fulfillment/v1/order?limit=100&filter=" + encodeURIComponent("creationdate:[" + from + "..]"), undefined, { token: t }); }
-      catch (e) { return json({ connected: true, error: e.status === 403 || e.status === 401 ? "reconnect" : "ebay", message: String(e.message || "") }); }
-      const orders = ((r.data && r.data.orders) || [])
-        .filter(o => !o.cancelStatus || !o.cancelStatus.cancelState || o.cancelStatus.cancelState === "NONE_REQUESTED")
-        .map(o => {
-          const li = (o.lineItems || [])[0] || {};
-          const to = (((o.fulfillmentStartInstructions || [])[0] || {}).shippingStep || {}).shipTo || {};
-          const ad = to.contactAddress || {};
-          return {
-            id: o.orderId, at: o.creationDate, status: o.orderFulfillmentStatus || "",
-            paid: !o.orderPaymentStatus || o.orderPaymentStatus === "PAID",
-            title: li.title || "", n: (o.lineItems || []).length,
-            shipBy: (li.lineItemFulfillmentInstructions || {}).shipByDate || "",
-            total: Number(o.pricingSummary && o.pricingSummary.total && o.pricingSummary.total.value) || 0,
-            to: [ad.city, ad.stateOrProvince].filter(Boolean).join(", "),
-          };
-        });
-      return json({ connected: true, orders, at: new Date().toISOString() });
-    }
     if (action === "suggest") {
       const tok = await appToken();
       const r = await call("GET", "/commerce/taxonomy/v1/category_tree/0/get_category_suggestions?q=" + encodeURIComponent(url.searchParams.get("q") || ""), undefined, { token: tok, lang: false });

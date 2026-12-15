@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="d0ba3cd51349">
+<meta name="my-garage-build" content="79863cd81cb5">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -118,12 +118,13 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 
 /* dashboard */
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.kpis.two{grid-template-columns:repeat(2,1fr)}
-.ords{display:flex;flex-direction:column;gap:6px;margin-top:8px}
-.ord{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--act);padding:10px 12px;color:var(--ink);text-decoration:none;min-width:0}
-.ord .grow{display:flex;flex-direction:column;min-width:0}.ord strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
-.ord small{color:var(--muted)}.ord .by{font-family:var(--font-m,monospace);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;color:var(--act-fg)}
-.ord.late{border-left-color:var(--ink)}.ord.late .by{color:var(--ink);font-weight:800}.ord.more{justify-content:center;color:var(--muted);font-size:.85rem}
+.slogos.picks{gap:5px}.pk{display:inline-flex;opacity:.5}.pk.best{opacity:1;outline:2px solid var(--act);outline-offset:2px}
+.bestname{font-weight:700;color:var(--act-fg)}.pill.local{background:var(--ink);color:var(--bg)}
+.where{display:flex;flex-direction:column;gap:7px;background:var(--surface);border:1px solid var(--line);padding:12px}
+.wrow{display:grid;grid-template-columns:minmax(96px,128px) 1fr auto;align-items:center;gap:10px;font-size:.85rem}
+.wsite{display:flex;align-items:center;gap:6px;font-weight:700;min-width:0}.wbar{height:8px;background:var(--raise);display:block}.wbar i{display:block;height:100%;background:var(--act)}
+.wnum{color:var(--muted);font-size:.78rem;text-align:right}
+@media (max-width:520px){.wrow{grid-template-columns:96px 1fr}.wnum{grid-column:1/-1;text-align:left}}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:12px;min-width:0;display:flex;flex-direction:column;gap:3px}
 .kpi b{font-family:var(--font-d);font-size:clamp(1.2rem,5.6vw,1.9rem);font-weight:800;line-height:1.05;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .kpi .fl{display:flex;align-items:center;gap:5px}
@@ -496,8 +497,8 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
   <h1 class="brand"><span class="kicker">/// Snap it. Price it. Flip it.</span><span class="word">My <b>Garage</b></span></h1>
   <nav id="nav" aria-label="Sections">
     <a href="#shelf" data-v="shelf"><b>Stash</b><small>what you're flipping</small></a>
-    <a href="#trends" data-v="trends"><b>Heat</b><small>heat · bricks</small></a>
     <a href="#sites" data-v="sites"><b>Sites</b><small>accounts · fees</small></a>
+    <a href="#trends" data-v="trends"><b>Heat</b><small>heat · bricks</small></a>
   </nav>
 </div></header>
 
@@ -1524,24 +1525,17 @@ function renderDash() {
     kpi("tag", "In stock", money(asking) || "$0", open.length + (open.length === 1 ? " item" : " items")),
     kpi("check", "Sold", money(soldSum) || "$0", sold.length + (sold.length === 1 ? " item" : " items"), soldSum > 0 ? "in" : ""),
     kpi("cash", "Profit", money(profit) || "$0", "after fees", profit > 0 ? "in" : profit < 0 ? "out" : "")));
-  if (ebayOrders && ebayOrders.orders) {
-    const day = 864e5, soon = Date.now() + 2 * day;
-    const ship = ebayOrders.orders.filter(o => o.paid && o.status !== "FULFILLED").sort((a, b) => (a.shipBy || "9").localeCompare(b.shipBy || "9"));
-    const sold30 = ebayOrders.orders.filter(o => o.paid).reduce((s, o) => s + o.total, 0);
-    const when = iso => iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
-    dash.append(h("div", { class: "ords" },
-      h("div", { class: "kpis two" },
-        kpi("box", "To ship", String(ship.length), ship.length === 1 ? "eBay order" : "eBay orders", ""),
-        kpi("cash", "eBay, 30 days", money(sold30) || "$0", ebayOrders.orders.length + (ebayOrders.orders.length === 1 ? " order" : " orders"), sold30 > 0 ? "in" : "")),
-      ship.slice(0, 5).map(o => {
-        const late = o.shipBy && new Date(o.shipBy).getTime() < soon;
-        return h("a", { class: "ord" + (late ? " late" : ""), href: "https://www.ebay.com/sh/ord", target: "_blank", rel: "noopener" },
-          h("span", { class: "grow" }, h("strong", null, o.title || "eBay order"), h("small", null, (o.to ? "To " + o.to + ". " : "") + money(o.total))),
-          h("span", { class: "by" }, o.shipBy ? "Ship by " + when(o.shipBy) : "Ship soon"));
-      }),
-      ship.length > 5 ? h("a", { class: "ord more", href: "https://www.ebay.com/sh/ord", target: "_blank", rel: "noopener" }, "+" + (ship.length - 5) + " more in Seller Hub") : null));
-  } else if (ebayOrders && ebayOrders.error === "reconnect") {
-    dash.append(h("div", { class: "note" }, ic("cash", 18), h("span", { class: "grow" }, h("strong", null, "Reconnect eBay once "), "to see your orders here. Sites tab, Connect eBay.")));
+  if (real.length) {
+    const stats = {};
+    const row = k => stats[k] || (stats[k] = { best: 0, sold: 0, money: 0 });
+    for (const i of open) { const t = topPicks(i, 1)[0]; if (t) row(t.k).best++; }
+    for (const i of sold) if (i.sold && i.sold.site && SITES[i.sold.site]) { const r = row(i.sold.site); r.sold++; r.money += i.sold.price || 0; }
+    const list = Object.entries(stats).sort((a, b) => b[1].best - a[1].best || b[1].sold - a[1].sold).slice(0, 6), most = Math.max(1, ...list.map(([, v]) => v.best));
+    if (list.length) dash.append(h("div", { class: "where" },
+      h("span", { class: "fl" }, "Where your stuff goes"),
+      list.map(([k, v]) => h("div", { class: "wrow" }, h("span", { class: "wsite" }, slogo(k), SITES[k].short),
+        h("span", { class: "wbar" }, h("i", { style: "width:" + Math.round((v.best / most) * 100) + "%" })),
+        h("span", { class: "wnum" }, v.best + (v.best === 1 ? " item" : " items") + (v.sold ? " · sold " + v.sold + " (" + money(v.money) + ")" : ""))))));
   }
   const stale = base.filter(i => isStale(i) && dropTo(i));
   if (stale.length) dash.append(h("button", { class: "note", type: "button", style: "border:0;font:inherit;text-align:left;cursor:pointer;width:100%", onclick: () => { S.filter = "stale"; renderShelf(); } },
@@ -1639,7 +1633,15 @@ function itemCard(it) {
   if (it.example) sub.append(h("span", { class: "pill" }, "sample"));
   if (st === "sold") sub.append(h("span", { class: "slogos" }, slogo(it.sold.site)), h("span", null, "Sold " + day(it.sold.at)));
   else if (on.length) sub.append(h("span", { class: "slogos" }, on.map(slogo)), h("span", { class: "mono" }, daysSince(listedSince(it)) + "d"));
-  else sub.append(h("span", null, "Not posted"));
+  else {
+    const picks = topPicks(it), local = picks.length && LOCAL_SITES.includes(picks[0].k);
+    if (picks.length) {
+      sub.append(h("span", { class: "slogos picks", title: picks.map(r => SITES[r.k].short + ": " + r.why).join(". ") },
+        picks.map((r, i) => h("span", { class: "pk" + (i ? "" : " best") }, slogo(r.k)))),
+        h("span", { class: "bestname" }, SITES[picks[0].k].short));
+      if (local) sub.append(h("span", { class: "pill local" }, kindOf(it) === "bulky" ? "big, sell local" : "sell local"));
+    } else sub.append(h("span", null, "Not posted"));
+  }
   if (st !== "sold" && offers.length) sub.append(h("span", { class: "pill offers" }, top ? money(top) + " offer" : offers.length + " msg"));
   if (isStale(it)) sub.append(h("span", { class: "pill stale" }, ic("clock", 12), "sitting"));
   if (it.market && it.market.signal === "up") sub.append(h("span", { class: "pill good" }, ic("up", 12), "hot"));
@@ -2045,18 +2047,25 @@ function recommend(it) {
     if (k === "ebay" && kind === "kicks" && price >= 150) why += ". Fee drops to 8% at $150+";
     if ((it.bestSites || []).includes(k) && score >= 1) score += 1;
     if (hot[k] && score >= 1) { score += 0.75; why = (why ? why + ". " : "") + "Hot now: " + hot[k]; }
-    const keep = price ? keepOn(k, price) : null;
+    const keep = price ? keepOn(k, price, it) : null;
     if (keep != null && price && score >= 1) score += (keep / price) * 1.5;
     return { k, score, why };
   }).sort((a, b) => b.score - a.score);
 }
 
-function keepOn(k, price) {
+/* The top sites for an item, among the sites you actually use: the cards show these so you can see where it should go. */
+const LOCAL_SITES = ["fb", "offerup", "craigslist"];
+function topPicks(it, n = 3) {
+  const mine = enabledSites(), pool = recommend(it).filter(r => r.score >= 3);
+  const use = pool.filter(r => mine.includes(r.k));
+  return (use.length ? use : pool).slice(0, n);
+}
+function keepOn(k, price, it = cur) {
   const site = SITES[k]; if (!site || !price) return null;
-  const si = cur && cur.soleIndex && Array.isArray(cur.soleIndex.payouts) ? cur.soleIndex.payouts : [];
+  const si = it && it.soleIndex && Array.isArray(it.soleIndex.payouts) ? it.soleIndex.payouts : [];
   const hit = si.find(p => str(p && p.platform).toLowerCase().startsWith(site.short.toLowerCase()) && num(p && p.sell) === price);
   if (hit && num(hit.payout) != null) return num(hit.payout);
-  return Math.max(0, price - site.fee(price, cur));
+  return Math.max(0, price - site.fee(price, it));
 }
 function b64url(obj) {
   const bytes = new TextEncoder().encode(JSON.stringify(obj));
@@ -2075,7 +2084,6 @@ const stockxLink = it => { const l = httpsOnly(it.link); return l && /^https:\/\
 const ALIAS = "https://sell.alias.org/";
 const copyChip = (label, val) => val ? h("button", { class: "chip", type: "button", onclick: () => copy(String(val), label + " copied.") }, label, h("b", null, String(val))) : null;
 let liveAuto = false; // set just before an item opens: look up live prices right away (true, or the words to use)
-let ebayOrders = null; // {orders, at} once eBay answers; null until then, {error} if it could not
 let ebayConn = null, ebayAsked = false, pubRedraw = null; // eBay is the one site My Garage can really check: its own connection
 async function checkEbay() {
   if (ebayAsked) return; ebayAsked = true;
@@ -2083,18 +2091,8 @@ async function checkEbay() {
   if (base === null) return;
   let k = ""; try { k = window.MY_GARAGE_APP ? localStorage.getItem("my_garage_key") || "" : str(S.cfg.ebay && S.cfg.ebay.key); } catch { /* private mode */ }
   try { const r = await fetch(base + "/api/ebay/status", { headers: { "x-my-garage-key": k } }); if (!r.ok) return; const j = await r.json(); ebayConn = !!j.connected; } catch { return; }
-  if (ebayConn) loadOrders(base, k);
   if (pubRedraw) pubRedraw();
   if (!$("#v-sites").hidden) renderSites();
-}
-
-async function loadOrders(base, k) {
-  try {
-    const r = await fetch(base + "/api/ebay/orders", { headers: { "x-my-garage-key": k } });
-    const j = r.ok ? await r.json() : null;
-    ebayOrders = j && j.orders ? j : { error: (j && j.error) || "ebay" };
-  } catch { ebayOrders = { error: "ebay" }; }
-  renderDash();
 }
 
 function publishUrl(k) {
@@ -2460,8 +2458,11 @@ function renderSheet() {
     const live = postedOn(cur), all = recommend(cur);
     // Shoes: the four sites in a fixed order (StockX takes new pairs only). Everything else: the best three for that kind of item.
     const usedShoe = kicks && !!cur.condition && !isNewCond(cur.condition);
-    const four = FOUR.filter(k => k !== "stockx" || !usedShoe || live.includes(k));
-    const open = all.filter(r => !live.includes(r.k));
+    const mine = enabledSites();
+    // Only the sites you've said you sell on (Sites tab). With none picked, everything shows.
+    const yours = k => !mine.length || mine.includes(k) || live.includes(k);
+    const four = FOUR.filter(k => (k !== "stockx" || !usedShoe || live.includes(k)) && yours(k));
+    const open = all.filter(r => !live.includes(r.k) && yours(r.k));
     const top = kicks ? four.map(k => open.find(r => r.k === k)).filter(Boolean) : open.slice(0, 3);
     const rest = open.filter(r => !top.includes(r) && !(usedShoe && r.k === "stockx"));
     pub.append(h("div", { class: "phead" }, h("h3", { class: "caps grow" }, "Post it"), h("span", { class: "small muted" }, live.length ? "Live on " + live.length : "")));
@@ -3376,7 +3377,7 @@ function renderSites() {
     h("p", { class: "fh" }, "Fees checked " + FEES_CHECKED + ". Shipping and sales tax not included.")));
 
   /* which show on each item */
-  const sec = h("div", { class: "sec" }, h("h3", null, "Show on every item"));
+  const sec = h("div", { class: "sec" }, h("h3", null, "Sites I sell on"), h("p", { class: "fh" }, "Only these show up as picks. Turn on a site once you have an account there."));
   const box = h("div", null);
   for (const k of Object.keys(SITES)) {
     const cb = h("input", { type: "checkbox", id: "site-" + k, checked: !!S.cfg.sites[k] });
@@ -3422,13 +3423,7 @@ route(); renderShelf();
     if (!$("#v-shelf").hidden) showCheck(); // the box shows once the server says this is Kris
     if (!$("#v-sites").hidden) renderSites();
   });
-  if (window.MY_GARAGE_APP) checkEbay(); // the orders panel on the Stash needs to know if eBay is connected
-  let ordersAt = Date.now();
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden || !window.MY_GARAGE_APP) return;
-    if (!ebayConn) { ebayAsked = false; if (!$("#v-sites").hidden) checkEbay(); return; }
-    if (Date.now() - ordersAt > 120000) { ordersAt = Date.now(); let k = ""; try { k = localStorage.getItem("my_garage_key") || ""; } catch { /* private mode */ } loadOrders(BASE, k); }
-  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && window.MY_GARAGE_APP && !ebayConn) { ebayAsked = false; if (!$("#v-sites").hidden) checkEbay(); } });
   if (sample) { try { const lim = await sample.limits(); S.maxImages = lim && lim.images ? lim.images.maxCount : 0; } catch { S.maxImages = 0; } }
   $("#add-ai").hidden = !sample;
   if (!db) { S.loaded = true; S.dead = window.MY_GARAGE_APP ? "My Garage can't reach your stash. Check your connection, then reopen it." : "Your inventory can't be reached from this view. Open it signed in to Claude."; renderShelf(); return; }
