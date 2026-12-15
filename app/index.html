@@ -101,6 +101,12 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 
 /* dashboard */
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpis.two{grid-template-columns:repeat(2,1fr)}
+.ords{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ord{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--act);padding:10px 12px;color:var(--ink);text-decoration:none;min-width:0}
+.ord .grow{display:flex;flex-direction:column;min-width:0}.ord strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.ord small{color:var(--muted)}.ord .by{font-family:var(--font-m,monospace);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;color:var(--act-fg)}
+.ord.late{border-left-color:var(--ink)}.ord.late .by{color:var(--ink);font-weight:800}.ord.more{justify-content:center;color:var(--muted);font-size:.85rem}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:12px;min-width:0;display:flex;flex-direction:column;gap:3px}
 .kpi b{font-family:var(--font-d);font-size:clamp(1.2rem,5.6vw,1.9rem);font-weight:800;line-height:1.05;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .kpi .fl{display:flex;align-items:center;gap:5px}
@@ -1108,6 +1114,25 @@ function renderDash() {
     kpi("tag", "In stock", money(asking) || "$0", open.length + (open.length === 1 ? " item" : " items")),
     kpi("check", "Sold", money(soldSum) || "$0", sold.length + (sold.length === 1 ? " item" : " items"), soldSum > 0 ? "in" : ""),
     kpi("cash", "Profit", money(profit) || "$0", "after fees", profit > 0 ? "in" : profit < 0 ? "out" : "")));
+  if (ebayOrders && ebayOrders.orders) {
+    const day = 864e5, soon = Date.now() + 2 * day;
+    const ship = ebayOrders.orders.filter(o => o.paid && o.status !== "FULFILLED").sort((a, b) => (a.shipBy || "9").localeCompare(b.shipBy || "9"));
+    const sold30 = ebayOrders.orders.filter(o => o.paid).reduce((s, o) => s + o.total, 0);
+    const when = iso => iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+    dash.append(h("div", { class: "ords" },
+      h("div", { class: "kpis two" },
+        kpi("box", "To ship", String(ship.length), ship.length === 1 ? "eBay order" : "eBay orders", ""),
+        kpi("cash", "eBay, 30 days", money(sold30) || "$0", ebayOrders.orders.length + (ebayOrders.orders.length === 1 ? " order" : " orders"), sold30 > 0 ? "in" : "")),
+      ship.slice(0, 5).map(o => {
+        const late = o.shipBy && new Date(o.shipBy).getTime() < soon;
+        return h("a", { class: "ord" + (late ? " late" : ""), href: "https://www.ebay.com/sh/ord", target: "_blank", rel: "noopener" },
+          h("span", { class: "grow" }, h("strong", null, o.title || "eBay order"), h("small", null, (o.to ? "To " + o.to + ". " : "") + money(o.total))),
+          h("span", { class: "by" }, o.shipBy ? "Ship by " + when(o.shipBy) : "Ship soon"));
+      }),
+      ship.length > 5 ? h("a", { class: "ord more", href: "https://www.ebay.com/sh/ord", target: "_blank", rel: "noopener" }, "+" + (ship.length - 5) + " more in Seller Hub") : null));
+  } else if (ebayOrders && ebayOrders.error === "reconnect") {
+    dash.append(h("div", { class: "note" }, ic("cash", 18), h("span", { class: "grow" }, h("strong", null, "Reconnect eBay once "), "to see your orders here. Sites tab, Connect eBay.")));
+  }
   const stale = base.filter(i => isStale(i) && dropTo(i));
   if (stale.length) dash.append(h("button", { class: "note", type: "button", style: "border:0;font:inherit;text-align:left;cursor:pointer;width:100%", onclick: () => { S.filter = "stale"; renderShelf(); } },
     ic("clock", 18), h("span", { class: "grow" }, h("strong", null, stale.length + (stale.length === 1 ? " item has" : " items have") + " sat " + STALE_DAYS + "+ days. "), "Tap to drop prices."), ic("chev", 16)));
@@ -1640,6 +1665,7 @@ const stockxLink = it => { const l = httpsOnly(it.link); return l && /^https:\/\
 const ALIAS = "https://sell.alias.org/";
 const copyChip = (label, val) => val ? h("button", { class: "chip", type: "button", onclick: () => copy(String(val), label + " copied.") }, label, h("b", null, String(val))) : null;
 let liveAuto = false; // set just before an item opens: look up live prices right away (true, or the words to use)
+let ebayOrders = null; // {orders, at} once eBay answers; null until then, {error} if it could not
 let ebayConn = null, ebayAsked = false, pubRedraw = null; // eBay is the one site My Garage can really check: its own connection
 async function checkEbay() {
   if (ebayAsked) return; ebayAsked = true;
@@ -1647,8 +1673,18 @@ async function checkEbay() {
   if (base === null) return;
   let k = ""; try { k = window.MY_GARAGE_APP ? localStorage.getItem("my_garage_key") || "" : str(S.cfg.ebay && S.cfg.ebay.key); } catch { /* private mode */ }
   try { const r = await fetch(base + "/api/ebay/status", { headers: { "x-my-garage-key": k } }); if (!r.ok) return; const j = await r.json(); ebayConn = !!j.connected; } catch { return; }
+  if (ebayConn) loadOrders(base, k);
   if (pubRedraw) pubRedraw();
   if (!$("#v-sites").hidden) renderSites();
+}
+
+async function loadOrders(base, k) {
+  try {
+    const r = await fetch(base + "/api/ebay/orders", { headers: { "x-my-garage-key": k } });
+    const j = r.ok ? await r.json() : null;
+    ebayOrders = j && j.orders ? j : { error: (j && j.error) || "ebay" };
+  } catch { ebayOrders = { error: "ebay" }; }
+  renderDash();
 }
 
 function publishUrl(k) {
@@ -2976,7 +3012,13 @@ route(); renderShelf();
     if (!$("#v-shelf").hidden) showCheck(); // the box shows once the server says this is Kris
     if (!$("#v-sites").hidden) renderSites();
   });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && window.MY_GARAGE_APP && !ebayConn) { ebayAsked = false; if (!$("#v-sites").hidden) checkEbay(); } });
+  if (window.MY_GARAGE_APP) checkEbay(); // the orders panel on the Stash needs to know if eBay is connected
+  let ordersAt = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || !window.MY_GARAGE_APP) return;
+    if (!ebayConn) { ebayAsked = false; if (!$("#v-sites").hidden) checkEbay(); return; }
+    if (Date.now() - ordersAt > 120000) { ordersAt = Date.now(); let k = ""; try { k = localStorage.getItem("my_garage_key") || ""; } catch { /* private mode */ } loadOrders(BASE, k); }
+  });
   if (sample) { try { const lim = await sample.limits(); S.maxImages = lim && lim.images ? lim.images.maxCount : 0; } catch { S.maxImages = 0; } }
   $("#add-ai").hidden = !sample;
   if (!db) { S.loaded = true; S.dead = window.MY_GARAGE_APP ? "My Garage can't reach your stash. Check your connection, then reopen it." : "Your inventory can't be reached from this view. Open it signed in to Claude."; renderShelf(); return; }
