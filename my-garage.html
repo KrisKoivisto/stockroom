@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="79863cd81cb5">
+<meta name="my-garage-build" content="36a67f85ca97">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -118,6 +118,22 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 
 /* dashboard */
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#list .card.row{display:grid;grid-template-columns:minmax(200px,1.25fr) minmax(190px,1fr) auto minmax(104px,auto) minmax(140px,auto);align-items:center;gap:14px;padding:10px 12px;overflow:visible;flex-direction:row}
+#list .card.row .copen{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;width:100%;gap:12px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.thumb{flex:none;width:72px;height:72px;background:var(--raise);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--muted)}.thumb img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.rtitle{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;height:72px}.rtitle .ititle{font-size:.92rem;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rtitle small{font:400 .74rem var(--font-m);color:var(--muted)}
+.tasks{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:72px}.trow{display:grid;grid-template-columns:86px 1fr 14px;align-items:center;gap:8px}
+.tbtn{display:flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:0 8px;border:1px solid var(--line);background:var(--raise);color:var(--muted);font:700 .74rem var(--font-b);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;opacity:.6}
+.tbtn.done{background:var(--act);border-color:var(--act);color:var(--act-ink);opacity:1}
+.eff{width:100%;accent-color:var(--act);margin:0}.eff.unset{opacity:.4}.effn{font:700 .78rem var(--font-m);color:var(--muted);text-align:right}
+.plats{display:flex;gap:8px;align-items:center}.plat{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;background:var(--raise);border:1px solid var(--line);filter:grayscale(1);opacity:.5}
+.plat .slogo{width:26px;height:26px;font-size:11px}.plat.best{opacity:.85;outline:2px solid var(--act);outline-offset:1px}.plat.up{filter:none;opacity:1;border-color:var(--act)}
+.light{display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);font:700 .78rem var(--font-b);cursor:pointer;text-align:left;padding:4px 0}
+.light i{flex:none;width:16px;height:16px;border-radius:50%;background:#555;box-shadow:0 0 0 2px rgba(255,255,255,.08)}.light.green i{background:#34C759}.light.yellow i{background:#FFC400}.light.red i{background:#FF4D55}
+.offers{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.ostate{font:700 .78rem var(--font-m);text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}.ostate.hot{color:var(--act-fg)}.ostate.stale{color:var(--ink);text-decoration:underline}
+.recal{min-height:32px;font-size:.74rem}
+@media (max-width:860px){#list .card.row{grid-template-columns:1fr 1fr;gap:10px 14px}#list .card.row .copen{grid-column:1/-1}.tasks{grid-column:1/2}.plats{grid-column:2/3;justify-content:flex-end}.light{grid-column:1/2}.offers{grid-column:2/3;align-items:flex-end}}
 .slogos.picks{gap:5px}.pk{display:inline-flex;opacity:.5}.pk.best{opacity:1;outline:2px solid var(--act);outline-offset:2px}
 .bestname{font-weight:700;color:var(--act-fg)}.pill.local{background:var(--ink);color:var(--bg)}
 .where{display:flex;flex-direction:column;gap:7px;background:var(--surface);border:1px solid var(--line);padding:12px}
@@ -137,7 +153,10 @@ textarea.in{resize:vertical;min-height:84px;line-height:1.4}
 .legend b{font-family:var(--font-m);font-weight:700;color:var(--ink)}
 
 /* stash cards */
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#list{display:flex;flex-direction:column;gap:8px}
+.gear{position:absolute;right:16px;top:14px;z-index:5;display:flex;align-items:center;gap:6px;min-width:44px;min-height:44px;justify-content:center;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--surface)}
+.gear .ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}.gear.back::after{content:"Done";font:700 .8rem var(--font-b);padding-right:10px}
+.top .wrap{position:relative}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:0;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;cursor:pointer;color:inherit;font:inherit;min-width:0}
 .card:hover{border-color:var(--muted)}
 .pic{position:relative;aspect-ratio:1/1;background:var(--raise);display:flex;align-items:center;justify-content:center;color:var(--muted)}
@@ -495,7 +514,8 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
 
 <header class="top"><div class="wrap">
   <h1 class="brand"><span class="kicker">/// Snap it. Price it. Flip it.</span><span class="word">My <b>Garage</b></span></h1>
-  <nav id="nav" aria-label="Sections">
+  <a id="gear" class="gear" href="#sites" aria-label="Settings"><svg class="ic" width="22" height="22" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4.9a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.3 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-.9a7.6 7.6 0 0 0 1.7 1l.3 2.6h4l.3-2.6a7.6 7.6 0 0 0 1.7-1l2.4.9 2-3.4z"/></svg></a>
+  <nav id="nav" aria-label="Sections" hidden>
     <a href="#shelf" data-v="shelf"><b>Stash</b><small>what you're flipping</small></a>
     <a href="#sites" data-v="sites"><b>Sites</b><small>accounts · fees</small></a>
     <a href="#trends" data-v="trends"><b>Heat</b><small>heat · bricks</small></a>
@@ -1503,6 +1523,8 @@ function route() {
   for (const a of document.querySelectorAll("#nav a")) {
     if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
+  const gear = $("#gear");
+  if (gear) { gear.href = v === "sites" ? "#shelf" : "#sites"; gear.setAttribute("aria-label", v === "sites" ? "Back to the stash" : "Settings"); gear.classList.toggle("back", v === "sites"); }
   if (v === "trends") renderTrends();
   if (v === "sites") renderSites();
   if (v === "shelf") showCheck();
@@ -1622,39 +1644,81 @@ function feedSorted(arr) {
 /* a site's logo, tiny, for the stash cards: its own site icon, or its two letters where there's none (GOAT) */
 const slogo = k => LOGOS[k] ? h("img", { class: "slogo", src: LOGOS[k], alt: siteName(k), title: siteName(k), width: 15, height: 15, draggable: "false" })
   : h("i", { class: "slogo", role: "img", "aria-label": siteName(k), title: siteName(k), style: MARK[k] ? "background:" + MARK[k][1] + ";color:" + MARK[k][2] : null }, (MARK[k] || [str(k).slice(0, 2).toUpperCase()])[0]);
+/* ---------- one row per item: thumbnail and title | Photos and Copy (done or not, effort 1 to 5) | best 3 sites | status light | offers ---------- */
+const effOf = (it, k) => { const v = Number(it[k]); return v >= 1 && v <= 5 ? v : 0; };
+const taskDone = (it, k) => k === "photos" ? (typeof it.donePhotos === "boolean" ? it.donePhotos : !!(it.photos && it.photos.length)) : (typeof it.doneCopy === "boolean" ? it.doneCopy : str(it.description).length >= 40);
+function rowHref(k, it) {
+  if (isKicks(it) && k === "goat") return ALIAS;
+  if (isKicks(it) && k === "stockx") return stockxLink(it);
+  return publishUrl(k, it, it.id);
+}
+let rowWait = null; // {id, k}: a site was opened from a row; ask on return whether it went up
+function markPosted(id, k) {
+  const it = S.items.find(x => x.id === id); if (!it) return;
+  const posts = clone(it.posts || {}), old = posts[k] || {};
+  posts[k] = { ...old, on: true, at: old.on && old.at ? old.at : nowISO() };
+  const patch = { posts }; if (it.stage) patch.stage = null;
+  patchItem(id, patch); toast("Live on " + SITES[k].short);
+}
+function askPosted() {
+  if (!rowWait) return;
+  const { id, k } = rowWait; rowWait = null;
+  const it = S.items.find(x => x.id === id); if (!it || (it.posts && it.posts[k] && it.posts[k].on)) return;
+  closeOv();
+  const box = h("div", { class: "ovp", role: "dialog", "aria-modal": "true", "aria-label": "Did you post it?" },
+    h("h3", { class: "caps" }, "Did you post it?"), h("p", { class: "small muted" }, (it.title || "This item") + " on " + SITES[k].name),
+    h("div", { class: "row" }, h("button", { class: "btn pri", type: "button", onclick: () => { closeOv(); markPosted(id, k); } }, "Yes, it's up"), h("button", { class: "btn", type: "button", onclick: closeOv }, "Not yet")));
+  const ov = h("div", { id: "ov" }, box);
+  ov.addEventListener("click", e => { if (e.target === ov) closeOv(); });
+  document.body.append(ov);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && rowWait) setTimeout(askPosted, 350); });
 function itemCard(it) {
-  const st = statusOf(it);
-  const photo = coverOf(it);
-  const price = st === "sold" ? it.sold.price : it.price;
+  const st = statusOf(it), sold = st === "sold";
+  const photo = coverOf(it), price = sold ? it.sold.price : it.price;
   const on = postedOn(it), offers = openMsgs(it), top = Math.max(0, ...offers.map(m => num(m.amount) || 0));
-  // Under the photo: the price (and what it cost, or its size), the name, then where it's live and for how long.
-  const extra = [isKicks(it) && str(it.size) ? "sz " + str(it.size).replace(/^((men'?s|women'?s|us|size)\s*)+/i, "").replace(/\s*(men'?s|women'?s)$/i, "") : "", it.cost ? "paid " + money(it.cost) : ""].filter(Boolean).join(" · ");
-  const sub = h("div", { class: "sub" });
-  if (it.example) sub.append(h("span", { class: "pill" }, "sample"));
-  if (st === "sold") sub.append(h("span", { class: "slogos" }, slogo(it.sold.site)), h("span", null, "Sold " + day(it.sold.at)));
-  else if (on.length) sub.append(h("span", { class: "slogos" }, on.map(slogo)), h("span", { class: "mono" }, daysSince(listedSince(it)) + "d"));
-  else {
-    const picks = topPicks(it), local = picks.length && LOCAL_SITES.includes(picks[0].k);
-    if (picks.length) {
-      sub.append(h("span", { class: "slogos picks", title: picks.map(r => SITES[r.k].short + ": " + r.why).join(". ") },
-        picks.map((r, i) => h("span", { class: "pk" + (i ? "" : " best") }, slogo(r.k)))),
-        h("span", { class: "bestname" }, SITES[picks[0].k].short));
-      if (local) sub.append(h("span", { class: "pill local" }, kindOf(it) === "bulky" ? "big, sell local" : "sell local"));
-    } else sub.append(h("span", null, "Not posted"));
-  }
-  if (st !== "sold" && offers.length) sub.append(h("span", { class: "pill offers" }, top ? money(top) + " offer" : offers.length + " msg"));
-  if (isStale(it)) sub.append(h("span", { class: "pill stale" }, ic("clock", 12), "sitting"));
-  if (it.market && it.market.signal === "up") sub.append(h("span", { class: "pill good" }, ic("up", 12), "hot"));
-  if (it.market && it.market.signal === "down") sub.append(h("span", { class: "pill stale" }, ic("down", 12), "brick"));
-  return h("div", { class: "card", "data-id": it.id },
+  const sub = [price ? money(price) : "", !sold && it.cost ? "paid " + money(it.cost) : "", isKicks(it) && str(it.size) ? "sz " + str(it.size).replace(/^((men'?s|women'?s|us|size)\s*)+/i, "").replace(/\s*(men'?s|women'?s)$/i, "") : ""].filter(Boolean).join(" · ");
+  // Photos and Copy: grey until marked done, full colour once done. The slider next to each is how much effort went in.
+  const task = (kind, label, doneKey, effKey) => {
+    const done = taskDone(it, kind), eff = effOf(it, effKey);
+    const val = h("b", { class: "effn" }, eff ? String(eff) : "–");
+    const slider = h("input", { class: "eff" + (eff ? "" : " unset"), type: "range", min: 1, max: 5, step: 1, value: eff || 1, "aria-label": label + " effort, 1 to 5" });
+    slider.addEventListener("input", () => { val.textContent = slider.value; slider.classList.remove("unset"); });
+    slider.addEventListener("change", () => patchItem(it.id, { [effKey]: Number(slider.value) }));
+    return h("div", { class: "trow" },
+      h("button", { class: "tbtn" + (done ? " done" : ""), type: "button", "aria-pressed": String(done), onclick: e => { e.stopPropagation(); patchItem(it.id, { [doneKey]: !done }); } }, ic(done ? "check" : "tag", 13), label),
+      slider, val);
+  };
+  // The three best sites for this item (plus anywhere it is already up). Grey until it's posted there.
+  const picks = topPicks(it, 3).map(r => r.k);
+  const sites = [...new Set([...on, ...picks])].slice(0, Math.max(3, on.length));
+  const plats = h("div", { class: "plats" }, sold ? [h("span", { class: "plat up", title: "Sold on " + siteName(it.sold.site) }, slogo(it.sold.site))] : sites.map(k => {
+    const up = on.includes(k), best = k === picks[0];
+    const a = h("a", { class: "plat" + (up ? " up" : "") + (best && !up ? " best" : ""), href: "#", target: "_blank", rel: "noopener", title: SITES[k].name + (up ? ": live" : ": tap to post"), "aria-label": (up ? "Open " : "Post to ") + SITES[k].name,
+      onclick: e => {
+        e.stopPropagation();
+        if (up) { e.currentTarget.href = (it.posts[k] && httpsOnly(it.posts[k].url)) || SITES[k].mine || SITES[k].open; return; }
+        e.currentTarget.href = rowHref(k, it);
+        copy(listingText(it, k), "Listing copied. Opening " + SITES[k].short + ".", "Opening " + SITES[k].short + ".");
+        rowWait = { id: it.id, k };
+      } }, slogo(k));
+    return a;
+  }));
+  // Status light: green is up, yellow is part way, red is not started.
+  const did = [taskDone(it, "photos"), taskDone(it, "copy")].filter(Boolean).length;
+  const light = sold ? ["green", "Sold"] : on.length ? ["green", "Posted"] : did >= 2 ? ["yellow", "Ready to post"] : did ? ["yellow", "Half done"] : ["red", "Not started"];
+  const stale = isStale(it);
+  const offerState = sold ? h("span", { class: "ostate" }, "Sold " + day(it.sold.at)) : offers.length ? h("span", { class: "ostate hot" }, offers.length + (offers.length === 1 ? " offer" : " offers"), top ? " · " + money(top) : "")
+    : stale ? h("span", { class: "ostate stale" }, "Stale " + daysSince(listedSince(it)) + "d") : on.length ? h("span", { class: "ostate" }, daysSince(listedSince(it)) + "d, no offers") : h("span", { class: "ostate" }, "Not posted");
+  const recal = !sold && it.price ? h("button", { class: "btn sm recal", type: "button", title: "Look up what this is selling for now", onclick: e => { e.stopPropagation(); liveAuto = true; openItem(it.id); } }, ic("sync", 13), "Recalibrate price") : null;
+  return h("div", { class: "card row" + (sold ? " isold" : ""), "data-id": it.id },
     h("button", { class: "copen", type: "button", onclick: () => { if (Date.now() - DRAG.just > 400) openItem(it.id); } },
-      h("div", { class: "pic" },
-        photo ? h("img", { src: photo.src, alt: "", loading: "lazy", draggable: "false", class: photo.stock ? "stock" : null }) : ic(/sneaker|shoe/i.test(str(it.category)) || it.soleIndex ? "shoe" : "tag", 48)),
-      h("div", { class: "meta" },
-        (price || extra) ? h("div", { class: "cprice" + (st === "sold" ? " sold" : "") }, price ? h("b", null, money(price)) : null, extra ? h("small", null, extra) : null) : null,
-        h("span", { class: "ititle" }, it.title || "Untitled item"), sub)),
-    h("button", { class: "pill stbtn " + st, type: "button", "aria-label": "Status: " + STATUS_LABEL[st] + ". Change it", onclick: e => { e.stopPropagation(); if (Date.now() - DRAG.just > 400) statusMenu(it.id); } },
-      st === "sold" && ic("check", 12), STATUS_SHORT[st]));
+      h("span", { class: "thumb" }, photo ? h("img", { src: photo.src, alt: "", loading: "lazy", draggable: "false", class: photo.stock ? "stock" : null }) : ic(isKicks(it) ? "shoe" : "tag", 28)),
+      h("span", { class: "rtitle" }, h("span", { class: "ititle" }, it.title || "Untitled item"), h("small", null, sub))),
+    sold ? h("div", { class: "tasks" }) : h("div", { class: "tasks" }, task("photos", "Photos", "donePhotos", "effPhotos"), task("copy", "Copy", "doneCopy", "effCopy")),
+    plats,
+    h("button", { class: "light " + light[0], type: "button", title: "Change the status", onclick: () => { if (Date.now() - DRAG.just > 400) statusMenu(it.id); } }, h("i", { "aria-hidden": "true" }), h("span", null, light[1])),
+    h("div", { class: "offers" }, offerState, recal));
 }
 
 /* ---------- change one item from anywhere (card, status sheet, item page) ---------- */
@@ -2095,12 +2159,12 @@ async function checkEbay() {
   if (!$("#v-sites").hidden) renderSites();
 }
 
-function publishUrl(k) {
+function publishUrl(k, it = cur, pid = curId) {
   const site = SITES[k];
   const eb = k === "ebay" && S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? S.cfg.ebay : null;
-  const photos = window.MY_GARAGE_APP ? cur.photos.slice(0, 12).map(id => ORIGIN + "/_blob/" + encodeURIComponent(id)) : undefined;
-  const payload = { id: curId || undefined, photos, k: eb ? str(eb.key) : undefined, sku: eb ? "GR-" + String(curId || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40) : undefined, v: 1, site: k, title: str(cur.title), description: listingText(cur, k), price: cur.price || null, brand: str(cur.brand),
-    model: str(cur.model), size: str(cur.size), color: str(cur.color), condition: str(cur.condition), category: str(cur.category), at: Date.now() };
+  const photos = window.MY_GARAGE_APP ? it.photos.slice(0, 12).map(id => ORIGIN + "/_blob/" + encodeURIComponent(id)) : undefined;
+  const payload = { id: pid || undefined, photos, k: eb ? str(eb.key) : undefined, sku: eb ? "GR-" + String(pid || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40) : undefined, v: 1, site: k, title: str(it.title), description: listingText(it, k), price: it.price || null, brand: str(it.brand),
+    model: str(it.model), size: str(it.size), color: str(it.color), condition: str(it.condition), category: str(it.category), at: Date.now() };
   return (eb ? httpsOnly(eb.url) + "/ebay.html" : site.open) + "#my-garage=" + b64url(payload);
 }
 
