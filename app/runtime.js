@@ -38,6 +38,8 @@
       const u = new URL(location.href); u.searchParams.delete("k"); history.replaceState(null, "", u);
     }
     if (key && key !== had) { localStorage.setItem(KEY_LS, key); localStorage.removeItem(CACHE_LS); }
+    // Ask the browser to keep this key: without it a browser may clear it when space runs low, and the app would lock again.
+    if (key && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if (!key) key = had;
   } catch { /* private mode: key lives in the URL */ }
   if (!key) return; // no key: the page shows its "open from your install link" message
