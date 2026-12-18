@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="75eb98a96a6f">
+<meta name="my-garage-build" content="ecf98ff0a5a5">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -158,15 +158,10 @@ button.plat{padding:0;cursor:pointer}
 .plat.up{opacity:1;border-color:var(--act)!important}
 .plat .slogo{width:20px!important;height:20px!important;border-radius:5px}
 #dash .kpi.lead b{font-size:1.9rem;color:var(--ink)}
-.links{display:flex;flex-direction:column;gap:6px}.lrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.llabel{flex:none;width:68px;font:700 .64rem var(--font-m);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.stile.msg{box-shadow:inset 0 0 0 1.5px var(--act)}
-@media (max-width:520px){.stile{padding:3px}.stile .sname{display:none}.llabel{width:62px}.lrow{gap:8px}}
-.stile{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 3px;border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;font:700 .78rem var(--font-b)}
-.stile .tilebox{position:relative;flex:none;width:30px;height:30px;border-radius:9px;background:#f2f0ea;display:flex;align-items:center;justify-content:center}
-.stile .slogo{width:22px;height:22px;border-radius:5px}
-.tilebadge{position:absolute;right:-5px;bottom:-5px;width:15px;height:15px;border-radius:50%;background:var(--act);color:var(--act-ink);display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
-.tilebadge .ic{width:9px;height:9px;fill:currentColor;stroke:none}
+.links{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.lk{display:inline-flex;align-items:center;gap:5px}
+.lklogo{display:inline-flex}.lklogo .slogo{width:28px;height:28px;border-radius:8px}
+.lkmsg{width:28px;height:28px;display:inline-grid;place-items:center;border-radius:50%;background:var(--surface);color:var(--act);text-decoration:none}.lkmsg .ic{fill:currentColor;stroke:none}
 .tline{display:flex;align-items:center;gap:6px;min-width:0}.tline .ititle{min-width:0}
 .msgb{flex:none;display:inline-flex;align-items:center;gap:3px;background:var(--act);color:var(--act-ink);font:800 .66rem var(--font-m);padding:1px 6px;border-radius:999px}
 .staleb{flex:none;background:#FF4D55;color:#fff;font:800 .64rem var(--font-m);text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:999px}
@@ -1597,15 +1592,18 @@ function renderDash() {
     kpi("tag", "In stock", money(asking) || "$0", open.length + (open.length === 1 ? " item" : " items")),
     kpi("check", "Sold", money(soldSum) || "$0", sold.length + (sold.length === 1 ? " item" : " items"), soldSum > 0 ? "in" : ""),
     kpi("cash", "Profit", money(profit) || "$0", "after fees", profit > 0 ? "in" : profit < 0 ? "out" : "")));
-  // Two rows of links, one tile per site you sell on: your store, and its message inbox. The logo is the site's own.
-  const mine = enabledSites().filter(k => SITES[k]);
-  if (mine.length) {
+  // One slim row: your three best sites, each a store link (its logo) and an inbox link (chat bubble). Best = where your stash
+  // is recommended most, then where you have sold. Everything else stays in settings.
+  {
     const STORE_HOME = { offerup: "https://offerup.com/", poshmark: "https://poshmark.com/" };
-    const tile = (k, href, msg) => h("a", { class: "stile" + (msg ? " msg" : ""), href, target: "_blank", rel: "noopener", title: SITES[k].name + (msg ? " messages" : " store"), "aria-label": SITES[k].name + (msg ? " messages" : " store") },
-      h("span", { class: "tilebox" }, slogo(k), msg ? h("span", { class: "tilebadge" }, ic("chat", 9)) : null), h("span", { class: "sname" }, SITES[k].short + (msg ? " inbox" : " store")));
-    dash.append(h("div", { class: "links" },
-      h("div", { class: "lrow" }, h("span", { class: "llabel" }, "Stores"), mine.map(k => tile(k, SITES[k].mine || STORE_HOME[k] || SITES[k].open, false))),
-      h("div", { class: "lrow" }, h("span", { class: "llabel" }, "Messages"), mine.filter(k => INBOX[k]).map(k => tile(k, INBOX[k], true)))));
+    const score = {};
+    for (const k of enabledSites()) score[k] = 0;
+    for (const i of open) { const t = topPicks(i, 1)[0]; if (t && t.k in score) score[t.k] += 1; }
+    for (const i of sold) if (i.sold && i.sold.site in score) score[i.sold.site] += 2;
+    const top = Object.keys(score).filter(k => SITES[k]).sort((x, y) => score[y] - score[x]).slice(0, 3);
+    if (top.length) dash.append(h("div", { class: "links" }, top.map(k => h("span", { class: "lk" },
+      h("a", { class: "lklogo", href: SITES[k].mine || STORE_HOME[k] || SITES[k].open, target: "_blank", rel: "noopener", title: SITES[k].name + " store", "aria-label": SITES[k].name + " store" }, slogo(k)),
+      INBOX[k] ? h("a", { class: "lkmsg", href: INBOX[k], target: "_blank", rel: "noopener", title: SITES[k].name + " messages", "aria-label": SITES[k].name + " messages" }, ic("chat", 14)) : null))));
   }
   // The To post / Posted / Sold bar sat here until Dec 12, 2026 (Kris crossed it out: the chips under the price check
   // carry the same counts). Sample data still says so.
