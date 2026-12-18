@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="fc1d43389abc">
+<meta name="my-garage-build" content="ba7123ea2680">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -671,6 +671,8 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
       const u = new URL(location.href); u.searchParams.delete("k"); history.replaceState(null, "", u);
     }
     if (key && key !== had) { localStorage.setItem(KEY_LS, key); localStorage.removeItem(CACHE_LS); }
+    // Ask the browser to keep this key: without it a browser may clear it when space runs low, and the app would lock again.
+    if (key && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if (!key) key = had;
   } catch { /* private mode: key lives in the URL */ }
   if (!key) return; // no key: the page shows its "open from your install link" message
@@ -3495,14 +3497,14 @@ $("#unlock").addEventListener("submit", e => {
   const t = $("#unlock-link").value.trim();
   let k = "";
   try { k = new URL(t).searchParams.get("k") || ""; } catch { k = /^[\w-]{16,}$/.test(t) ? t : ""; }
-  if (!k) { $("#shelfnote").textContent = "That isn't the link. In Claude, open My Garage, go to Sites and tap Copy link."; return; }
+  if (!k) { $("#shelfnote").textContent = "That isn't the install link. It looks like my-garage.kriskoivisto.com/?k= and then a long code. Already unlocked on another device? Gear, then Copy link."; return; }
   location.replace(location.pathname + "?k=" + encodeURIComponent(k));
 });
 route(); renderShelf();
 (async () => {
   const c = window.claude;
   if (ownerHint) { document.body.classList.remove("friend"); route(); }
-  if (!c || !c.use) { S.loaded = true; S.nokey = !!window.MY_GARAGE_APP; S.dead = window.MY_GARAGE_APP ? (appleNative() ? "Sign in with Apple, or unlock this app once: in Claude, open My Garage, go to Sites and tap Copy link, then paste it below." : "Unlock this app once: in Claude, open My Garage, go to Sites and tap Copy link. Then paste it below." + appleWhy()) : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
+  if (!c || !c.use) { S.loaded = true; S.nokey = !!window.MY_GARAGE_APP; S.dead = window.MY_GARAGE_APP ? (appleNative() ? "Sign in with Apple, or unlock once: paste your install link below. Already unlocked on another device? Gear, then Copy link." : "Open your install link once on this device and it stays unlocked, or paste it below. Already unlocked on another device? Gear, then Copy link." + appleWhy()) : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
   const use = n => c.use(n).catch(() => null);
   const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
   SHEET.mcp = mcp;
