@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="ba7123ea2680">
+<meta name="my-garage-build" content="75eb98a96a6f">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -153,6 +153,20 @@ body #getapp{display:none!important}
 .tasks{gap:6px!important}.tasks .tbtn{flex:1 1 0;min-height:28px;padding:0 8px;border:0;border-radius:999px;gap:4px;font-size:.66rem}.tasks .tbtn .ic{width:12px;height:12px;flex:none}
 .tasks .recal{flex:none;width:30px;height:28px}
 button.plat{padding:0;cursor:pointer}
+.plat{background:#f2f0ea!important;filter:none!important;opacity:.4;border:2px solid transparent!important}
+.plat.best{opacity:.8;border-color:rgba(242,240,234,.9)!important;outline:0!important}
+.plat.up{opacity:1;border-color:var(--act)!important}
+.plat .slogo{width:20px!important;height:20px!important;border-radius:5px}
+#dash .kpi.lead b{font-size:1.9rem;color:var(--ink)}
+.links{display:flex;flex-direction:column;gap:6px}.lrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.llabel{flex:none;width:68px;font:700 .64rem var(--font-m);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.stile.msg{box-shadow:inset 0 0 0 1.5px var(--act)}
+@media (max-width:520px){.stile{padding:3px}.stile .sname{display:none}.llabel{width:62px}.lrow{gap:8px}}
+.stile{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 3px;border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;font:700 .78rem var(--font-b)}
+.stile .tilebox{position:relative;flex:none;width:30px;height:30px;border-radius:9px;background:#f2f0ea;display:flex;align-items:center;justify-content:center}
+.stile .slogo{width:22px;height:22px;border-radius:5px}
+.tilebadge{position:absolute;right:-5px;bottom:-5px;width:15px;height:15px;border-radius:50%;background:var(--act);color:var(--act-ink);display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+.tilebadge .ic{width:9px;height:9px;fill:currentColor;stroke:none}
 .tline{display:flex;align-items:center;gap:6px;min-width:0}.tline .ititle{min-width:0}
 .msgb{flex:none;display:inline-flex;align-items:center;gap:3px;background:var(--act);color:var(--act-ink);font:800 .66rem var(--font-m);padding:1px 6px;border-radius:999px}
 .staleb{flex:none;background:#FF4D55;color:#fff;font:800 .64rem var(--font-m);text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:999px}
@@ -547,7 +561,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
 
 <header class="top"><div class="wrap">
   <h1 class="brand"><span class="kicker">/// Snap it. Price it. Flip it.</span><span class="word">My <b>Garage</b></span></h1>
-  <a id="gear" class="gear" href="#sites" aria-label="Settings"><svg class="ic" width="22" height="22" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4.9a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.3 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-.9a7.6 7.6 0 0 0 1.7 1l.3 2.6h4l.3-2.6a7.6 7.6 0 0 0 1.7-1l2.4.9 2-3.4z"/></svg></a>
+  <a id="gear" class="gear" href="#sites" aria-label="Settings"><svg class="ic" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
   <nav id="nav" aria-label="Sections" hidden>
     <a href="#shelf" data-v="shelf"><b>Stash</b><small>what you're flipping</small></a>
     <a href="#sites" data-v="sites"><b>Sites</b><small>accounts · fees</small></a>
@@ -1579,22 +1593,19 @@ function renderDash() {
   // Money in shows in volt, a loss in red. Asking prices stay red.
   const kpi = (icon, label, big, sub, tone) => h("div", { class: "kpi" + (tone ? " " + tone : "") }, h("span", { class: "fl" }, ic(icon, 14), label), h("b", null, big), h("small", null, sub));
   dash.append(h("div", { class: "kpis" },
+    kpi("tag", base.length === 1 ? "Item" : "Items", String(base.length), "", "lead"),
     kpi("tag", "In stock", money(asking) || "$0", open.length + (open.length === 1 ? " item" : " items")),
     kpi("check", "Sold", money(soldSum) || "$0", sold.length + (sold.length === 1 ? " item" : " items"), soldSum > 0 ? "in" : ""),
     kpi("cash", "Profit", money(profit) || "$0", "after fees", profit > 0 ? "in" : profit < 0 ? "out" : "")));
-  if (real.length) {
-    const stats = {};
-    const row = k => stats[k] || (stats[k] = { best: 0, sold: 0, money: 0 });
-    for (const i of open) { const t = topPicks(i, 1)[0]; if (t) row(t.k).best++; }
-    for (const i of sold) if (i.sold && i.sold.site && SITES[i.sold.site]) { const r = row(i.sold.site); r.sold++; r.money += i.sold.price || 0; }
-    const list = Object.entries(stats).sort((a, b) => b[1].best - a[1].best || b[1].sold - a[1].sold).slice(0, 6), most = Math.max(1, ...list.map(([, v]) => v.best));
-    if (list.length) {
-      const open = !!S.whereOpen;
-      dash.append(h("button", { class: "where" + (open ? " open" : ""), type: "button", "aria-expanded": String(open), onclick: () => { S.whereOpen = !S.whereOpen; renderDash(); } },
-        h("b", { class: "wtotal" }, base.length + (base.length === 1 ? " item" : " items")),
-        list.map(([k, v]) => h("span", { class: "wrow" }, slogo(k), h("span", { class: "wsite" }, SITES[k].short), h("span", { class: "wnum" }, String(v.best) + (open && v.sold ? " \u00b7 sold " + v.sold + " (" + money(v.money) + ")" : "")))),
-        h("span", { class: "wchev" }, ic("chev", 14))));
-    }
+  // Two rows of links, one tile per site you sell on: your store, and its message inbox. The logo is the site's own.
+  const mine = enabledSites().filter(k => SITES[k]);
+  if (mine.length) {
+    const STORE_HOME = { offerup: "https://offerup.com/", poshmark: "https://poshmark.com/" };
+    const tile = (k, href, msg) => h("a", { class: "stile" + (msg ? " msg" : ""), href, target: "_blank", rel: "noopener", title: SITES[k].name + (msg ? " messages" : " store"), "aria-label": SITES[k].name + (msg ? " messages" : " store") },
+      h("span", { class: "tilebox" }, slogo(k), msg ? h("span", { class: "tilebadge" }, ic("chat", 9)) : null), h("span", { class: "sname" }, SITES[k].short + (msg ? " inbox" : " store")));
+    dash.append(h("div", { class: "links" },
+      h("div", { class: "lrow" }, h("span", { class: "llabel" }, "Stores"), mine.map(k => tile(k, SITES[k].mine || STORE_HOME[k] || SITES[k].open, false))),
+      h("div", { class: "lrow" }, h("span", { class: "llabel" }, "Messages"), mine.filter(k => INBOX[k]).map(k => tile(k, INBOX[k], true)))));
   }
   // The To post / Posted / Sold bar sat here until Dec 12, 2026 (Kris crossed it out: the chips under the price check
   // carry the same counts). Sample data still says so.
