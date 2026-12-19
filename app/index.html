@@ -21,8 +21,18 @@
   --font-d:"Anton",Impact,sans-serif;
   --font-b:"Manrope",system-ui,-apple-system,sans-serif;
   --font-m:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --vt:#CEFF00; /* volt used as text: bright on dark, dark olive on light */
   color-scheme:dark;
 }
+/* Light mode (Dec 19, 2026): the same palette on cream. The device's setting decides. Volt stays the button and sticker colour; as text it turns olive. */
+@media (prefers-color-scheme:light){:root{
+  --bg:#F3F1EC; --surface:#FFFFFF; --raise:#E9E6DF; --ink:#1E1D1D; --muted:#6B6866; --cement:#4A4846; --line:#D9D5CD;
+  --act:#CEFF00; --act-ink:#141313; --act-fg:#3F5700; --act-soft:#EEF8C8;
+  --volt:#CEFF00; --volt-ink:#141313; --volt-soft:#EEF8C8; --vt:#4B6A00;
+  --posted:#1F9D55; --posted-ink:#FFFFFF;
+  --good:#3F6B00; --good-soft:#E7F3C6; --info:#4A4846; --info-soft:#E9E6DF; --warn:#8A6A00; --warn-soft:#FFF1C2; --bad:#D8323B;
+  --tag:#CEFF00; --tag-ink:#141313; --asphalt:none; --asphalt-soft:none;
+  color-scheme:light}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg) var(--asphalt-soft);color:var(--ink);font-family:var(--font-b);font-size:15px;line-height:1.45;padding-bottom:88px;-webkit-font-smoothing:antialiased}
@@ -143,8 +153,18 @@ button.plat{padding:0;cursor:pointer}
 #dash .kpi.lead b{font-size:1.9rem;color:var(--ink)}
 .links{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
 .lk{display:inline-flex;align-items:center;gap:5px}
+@media (prefers-color-scheme:light){
+  #list .card.row{box-shadow:0 0 0 1px var(--line)}
+  .plat{border-color:var(--line)!important}.plat.best{border-color:var(--ink)!important}.plat.up{border-color:var(--vt)!important}
+  #q{background:#fff;color:var(--ink);border:2px solid var(--ink)}#q::placeholder{color:#8a8785}
+  .btn.apple{background:#000;border-color:#000;color:#fff}
+  .gear{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+  .lkmsg{box-shadow:0 0 0 1px var(--line)}
+  .tbtn{background:var(--raise);color:var(--cement)}.tbtn.done{background:var(--act);color:var(--act-ink)}
+  .recal{background:var(--raise);color:var(--cement)}
+}
 .lklogo{display:inline-flex}.lklogo .slogo{width:28px;height:28px;border-radius:8px}
-.lkmsg{width:28px;height:28px;display:inline-grid;place-items:center;border-radius:50%;background:var(--surface);color:var(--act);text-decoration:none}.lkmsg .ic{fill:currentColor;stroke:none}
+.lkmsg{width:28px;height:28px;display:inline-grid;place-items:center;border-radius:50%;background:var(--surface);color:var(--vt);text-decoration:none}.lkmsg .ic{fill:currentColor;stroke:none}
 .tline{display:flex;align-items:center;gap:6px;min-width:0}.tline .ititle{min-width:0}
 .msgb{flex:none;display:inline-flex;align-items:center;gap:3px;background:var(--act);color:var(--act-ink);font:800 .66rem var(--font-m);padding:1px 6px;border-radius:999px}
 .staleb{flex:none;background:#FF4D55;color:#fff;font:800 .64rem var(--font-m);text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:999px}
@@ -265,7 +285,7 @@ input[type=range]{width:100%;accent-color:var(--act)}
    It runs in a frame from /check/ that is exactly as tall as what's in it (check/embed.js reports the height), so the
    Stash scrolls as one page. While the camera or a bottom sheet is open in it, the frame takes the whole screen.
    It stays invisible until its page has loaded: an empty frame paints white. */
-#check-frame{display:block;width:100%;height:var(--check-h,262px);border:0;background:transparent;color-scheme:dark}
+#check-frame{display:block;width:100%;height:var(--check-h,262px);border:0;background:transparent}
 #check-frame:not(.in){visibility:hidden}
 .addhand{align-self:flex-start}
 #check-frame.full{position:fixed;inset:0;width:100vw;height:100dvh;z-index:200;background:#000}
@@ -308,7 +328,7 @@ input[type=range]{width:100%;accent-color:var(--act)}
 .prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .prow.sub{padding-top:2px}
 .pname{font-weight:700}
-.pkeep{font-size:.86rem;color:var(--volt)}
+.pkeep{font-size:.86rem;color:var(--vt)}
 .pkeep{white-space:nowrap}
 .pkeep::before{content:"you keep ";font-family:var(--font-b);font-size:.74rem;color:var(--muted)}
 .pbtn{min-height:40px;padding:6px 14px}
@@ -345,7 +365,7 @@ input[type=range]{width:100%;accent-color:var(--act)}
 .imp-row input{flex:none;width:20px;height:20px;accent-color:var(--act)}
 .imp-ph{flex:none;width:52px;height:52px;border-radius:0;object-fit:cover;background:var(--raise);display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .pic img.stock,.ph img.stock,img.imp-ph.stock{object-fit:contain;background:#fff}
-.fee .top{font-weight:700;color:var(--volt)}
+.fee .top{font-weight:700;color:var(--vt)}
 
 /* ---- Sole Index family ---- */
 body{padding-bottom:40px}
@@ -411,8 +431,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .sticker.big{font-size:28px;padding:8px 12px}
 .pic .sticker{right:0;bottom:0}
 .sticker.sold{background:var(--volt);color:var(--volt-ink)}
-.kpi.in b{color:var(--volt)} .kpi.out b{color:var(--bad)}
-.ring{background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--volt) calc(var(--p)*1%),var(--line) 0);font:400 18px var(--font-d)}
+.kpi.in b{color:var(--vt)} .kpi.out b{color:var(--bad)}
+.ring{background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(var(--vt) calc(var(--p)*1%),var(--line) 0);font:400 18px var(--font-d)}
 .mk{border-color:var(--act)}
 .irow.ok .mk{border-color:var(--volt);background:var(--volt);color:var(--volt-ink)}
 .inum{font:400 11px var(--font-m)}
@@ -455,7 +475,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #list .card .pic .ic{width:30px;height:30px}
 #list .meta{padding:6px 7px 8px;gap:4px}
 #list .cprice{display:flex;align-items:baseline;gap:5px;min-width:0}
-#list .cprice b{font:400 17px/1 var(--font-d);letter-spacing:.02em;color:var(--volt)}
+#list .cprice b{font:400 17px/1 var(--font-d);letter-spacing:.02em;color:var(--vt)}
 #list .cprice.sold b{color:var(--ink)}
 #list .cprice small{font:400 9.5px var(--font-m);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #list .ititle{font-size:.74rem;line-height:1.25;font-weight:600}
