@@ -176,3 +176,17 @@ html.inline .toast { display: none !important; }
 .scan.alt{border:0;background:var(--surface)}
 
 html.inline main { max-width: none; margin: 0; }
+
+
+/* Light mode (Dec 19, 2026): cream page, white cards, the same volt for buttons. Follows the device. */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #F3F1EC; --surface: #FFFFFF; --fg: #1E1D1D; --loss: #D8323B; --cement: #4A4846; --line: #D9D5CD; --muted: #6B6866;
+    --good: #3F6B00; --tint: #EEF8C8; --shade: #E9E6DF; --bar: #F3F1EC; --asphalt-soft: none;
+  }
+  body, .search { background: var(--bg); }
+  .search input { background-color: #fff; color: #1E1D1D; border: 2px solid #1E1D1D; }
+  .verdict.flip .vword, td.pos { color: #3F6B00; }
+  .scan.alt { background: #fff; color: #1E1D1D; border: 2px solid #1E1D1D; }
+}

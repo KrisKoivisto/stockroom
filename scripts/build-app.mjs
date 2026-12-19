@@ -21,8 +21,10 @@ const head = `<!doctype html>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Garage">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#1E1D1D">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#F3F1EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E1D1D" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<style>html{background:#1E1D1D}@media (prefers-color-scheme:light){html{background:#F3F1EC}}</style>
 <meta name="darkreader-lock">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
