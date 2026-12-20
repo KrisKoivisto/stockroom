@@ -147,6 +147,16 @@ function guess(name) {
   if (n === "product line") return "";
   return "";
 }
+// The value in eBay's own list that best matches a guess ("Kids" becomes "Boys" or "Unisex Kids" if that is what the list has).
+function closest(values, g) {
+  if (!g) return "";
+  const lc = v => v.toLowerCase(), has = re => values.find(v => re.test(lc(v)));
+  const exact = values.find(v => lc(v) === lc(g)); if (exact) return exact;
+  if (/^women/i.test(g)) return has(/^women/) || "";
+  if (/^kid/i.test(g)) return has(/unisex kids/) || has(/^boys/) || has(/kid/) || "";
+  if (/^men/i.test(g)) return has(/^men/) || "";
+  return values.find(v => lc(v).includes(lc(g))) || "";
+}
 async function loadDetails() {
   const cat = $("#cat").value; if (!cat) return;
   $("#asp").textContent = "Loading…";
@@ -162,9 +172,17 @@ async function loadDetails() {
     const box = $("#asp"); box.replaceChildren();
     for (const a of aspects) {
       const id = "a-" + a.name.replace(/\W+/g, "_");
-      const inp = el("input", { id, list: id + "-l", value: guess(a.name) });
-      const dl = el("datalist", { id: id + "-l" }, ...a.values.map(v => el("option", { value: v })));
-      box.append(el("label", {}, el("b", { class: a.required ? "req" : null }, a.name), inp, dl));
+      if (a.mode === "SELECTION_ONLY" && a.values.length) {
+        // eBay only accepts one of its own words here. A free-typed word is refused with "Core Inventory Service internal error".
+        const want = closest(a.values, guess(a.name));
+        const sel = el("select", { id }, el("option", { value: "" }, "Pick one"), ...a.values.map(v => el("option", { value: v }, v)));
+        sel.value = want;
+        box.append(el("label", {}, el("b", { class: a.required ? "req" : null }, a.name), sel));
+      } else {
+        const inp = el("input", { id, list: id + "-l", value: guess(a.name) });
+        const dl = el("datalist", { id: id + "-l" }, ...a.values.map(v => el("option", { value: v })));
+        box.append(el("label", {}, el("b", { class: a.required ? "req" : null }, a.name), inp, dl));
+      }
     }
   } catch (e) { $("#asp").textContent = e.message; }
 }
@@ -188,7 +206,7 @@ async function shrink(f) {
 $("#go").addEventListener("click", async () => {
   const out = $("#out"), btn = $("#go");
   const asp = {}; let missing = [];
-  for (const a of aspects) { const v = document.getElementById("a-" + a.name.replace(/\W+/g, "_")).value.trim(); if (v) asp[a.name] = [v]; else if (a.required) missing.push(a.name); }
+  for (const a of aspects) { const v = document.getElementById("a-" + a.name.replace(/\W+/g, "_")).value.trim(); if (v) asp[a.name] = [v]; else if (a.required) missing.push(a.name + (a.mode === "SELECTION_ONLY" ? " (pick from the list)" : "")); }
   if (!imgs.length) missing.push("a photo");
   if (missing.length) { out.className = "st err"; out.textContent = "Still need: " + missing.join(", "); return; }
   btn.disabled = true; btn.textContent = "Posting…"; out.className = "st"; out.textContent = "";
