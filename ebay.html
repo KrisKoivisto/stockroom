@@ -7,31 +7,34 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
 <meta name="color-scheme" content="light dark">
 <style>
-:root{--bg:#1E1D1D;--ink:#141313;--line:#2f2d2d;--paper:#F3F1EC;--cement:#AEACAE;--muted:#8c8a8c;--volt:#CEFF00;color-scheme:dark}
-@media (prefers-color-scheme:light){:root{--bg:#F3F1EC;--ink:#FFFFFF;--line:#D9D5CD;--paper:#1E1D1D;--cement:#4A4846;--muted:#6B6866;--volt:#476100;color-scheme:light}}
+:root{--bg:#1E1D1D;--ink:#141313;--raise:#262424;--line:#2f2d2d;--paper:#F3F1EC;--cement:#AEACAE;--muted:#8c8a8c;--volt:#CEFF00;--volt-ink:#141313;--vt:#CEFF00;--bad:#FF4D55;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#F3F1EC;--ink:#FFFFFF;--raise:#E9E6DF;--line:#D9D5CD;--paper:#1E1D1D;--cement:#4A4846;--muted:#6B6866;--vt:#4B6A00;--bad:#D8323B;color-scheme:light}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--paper);font:500 16px/1.5 Manrope,system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 28px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(16px,env(safe-area-inset-left,0px))}
-main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
-.kicker{font:400 11px "JetBrains Mono",monospace;color:var(--cement);letter-spacing:.08em;text-transform:uppercase}
-h1{margin:0;font:400 38px/1 Anton,Impact,sans-serif;letter-spacing:.01em;text-transform:uppercase}
-h1 span,h1 b{color:var(--volt);font-weight:400}
-h2{margin:0;font:700 11px "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--cement)}
-p{margin:0}.muted,.m,.st{color:var(--cement)}a{color:var(--paper)}
-code{font:700 .9rem "JetBrains Mono",monospace;background:var(--ink);border:1px solid var(--line);padding:2px 6px}
-.btn,a.go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:0;background:var(--volt);color:var(--ink);font:400 20px Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;text-decoration:none;cursor:pointer;width:100%;padding:12px}
-.btn.g,button.cp{background:transparent;border:1px solid var(--line);color:var(--cement);font:700 13px "JetBrains Mono",monospace;letter-spacing:0;text-transform:none;min-height:40px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--paper);font:500 15px/1.45 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(16px,env(safe-area-inset-left,0px))}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:36px;padding:0 12px 0 8px;border-radius:12px;background:var(--ink);border:1px solid var(--line);color:var(--paper);font:700 13px Manrope,system-ui,sans-serif;text-decoration:none}
+h1{margin:0;font:400 30px/1 Anton,Impact,sans-serif;text-transform:uppercase}
+h1 span{color:var(--vt)}
+h2{margin:0;font:800 .72rem Manrope,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+p{margin:0}.muted,.st{color:var(--cement)}a{color:var(--paper)}
+.btn,a.go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;border-radius:12px;background:var(--volt);color:var(--volt-ink);font:800 .95rem Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer;width:100%;padding:10px 14px}
+.btn.g,button.cp{text-transform:none;letter-spacing:0;background:transparent;border:1px solid var(--line);color:var(--paper);font:700 .84rem Manrope,system-ui,sans-serif;min-height:40px}
 button.cp{width:auto;display:inline-flex;min-height:0;padding:3px 9px;margin-left:6px}
-.c{background:var(--ink);border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px}
-#gate{border-left:4px solid var(--volt)}
-input,select,textarea{font:600 16px Manrope,system-ui,sans-serif;width:100%;padding:10px 12px;border-radius:0;border:1px solid var(--line);background:var(--bg);color:var(--paper)}
-input:focus,select:focus,textarea:focus{border-color:var(--volt);outline:none}
-textarea{min-height:110px}
-label{display:flex;flex-direction:column;gap:5px;font:700 11px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--cement)}
-label b{font-weight:700;color:var(--cement)}
-.ph{display:flex;gap:8px;flex-wrap:wrap}.ph img{width:76px;height:76px;object-fit:cover;border:1px solid var(--line)}
-.btn:disabled{opacity:.5}.st{font:400 12px "JetBrains Mono",monospace}.ok{color:var(--paper)}.err{color:#FF4D55}.req::after{content:" *";color:var(--volt)}
+.c{background:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+#form{display:flex;flex-direction:column;gap:12px}
+#gate h1{font-size:26px}
+input,select,textarea{font:600 16px Manrope,system-ui,sans-serif;width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--paper)}
+input:focus,select:focus,textarea:focus{border-color:var(--vt);outline:none}
+textarea{min-height:96px}
+label{display:flex;flex-direction:column;gap:4px;font:700 .72rem Manrope,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+label b{font-weight:700;color:inherit}
+#asp{display:flex;flex-direction:column;gap:8px}
+.ph{display:flex;gap:8px;flex-wrap:wrap}.ph img{width:64px;height:64px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.btn:disabled{opacity:.5}.st{font:600 .8rem Manrope,system-ui,sans-serif}.ok{color:var(--paper)}.err{color:var(--bad)}.req::after{content:" *";color:var(--vt)}
 </style></head><body><main>
-<div><div class="kicker">/// My Garage · direct to eBay</div><h1>Post to <span>eBay</span></h1></div>
+<a class="back" href="/">&#8249; My Garage</a>
+<h1>Post to <span>eBay</span></h1>
 <div id="gate" class="c" hidden></div>
 <div id="form" hidden>
   <div class="c"><h2>Listing</h2>
@@ -40,8 +43,9 @@ label b{font-weight:700;color:var(--cement)}
     <label><b>Description</b><textarea id="desc"></textarea></label></div>
   <div class="c"><h2>Photos</h2><div id="ph" class="ph"></div>
     <label class="btn g" for="files">+ Add photos</label><input id="files" type="file" accept="image/*" multiple hidden><div id="phs" class="st"></div></div>
-  <div class="c"><h2>Category</h2><select id="cat"></select><div id="cats" class="st">Finding the right category…</div></div>
-  <div class="c"><h2>Details eBay wants</h2><label><b>Condition</b><select id="cond"></select></label><div id="asp"></div></div>
+  <div class="c"><h2>Details eBay wants</h2>
+    <label><b>Category</b><select id="cat"></select></label><div id="cats" class="st">Finding the right category…</div>
+    <label><b>Condition</b><select id="cond"></select></label><div id="asp"></div></div>
   <button id="go" class="btn">Post to eBay</button>
   <div id="out" class="st"></div>
 </div>

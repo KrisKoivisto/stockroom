@@ -528,6 +528,33 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
 .mcard p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
 .mcard .reply{border-left:3px solid var(--act);padding-left:10px}
 
+/* One look from photo to post (Dec 20, 2026): rounded corners, one button style, one label style, on every screen. */
+.btn{font:700 .86rem var(--font-b)!important;letter-spacing:0!important;text-transform:none!important;border-radius:12px!important;min-height:42px}
+.btn.pri{font-weight:800!important}
+.btn.sm{min-height:36px;font-size:.8rem!important}
+.btn.apple{border-radius:12px!important}
+.in{border-radius:12px!important}
+.sec,.kpi,.verdict,.tcard,.pick,.drop,.ph.add,.empty .sico{border-radius:16px!important}
+.note,.note.info,.note.good{border-radius:12px!important}
+.ph img,.strip .ph img{border-radius:12px!important}
+.chip,.fchip,.pill{border-radius:999px!important}
+.pill{font-family:var(--font-b)!important;font-weight:800!important}
+.sticker,.sticker.big{border-radius:10px!important}
+.fl{font:800 .7rem var(--font-b)!important;letter-spacing:.05em!important;text-transform:uppercase;color:var(--muted)!important}
+#toast{border-radius:12px!important;font:700 .85rem var(--font-b)!important}
+/* Post it: one row per site, same size every time. */
+.pub{border:1px solid var(--line)!important;padding:12px!important;gap:8px!important}
+.pub .phead .caps{font-size:1.05rem}
+.pcard{border-radius:14px!important;padding:8px 10px!important;gap:6px!important}
+.pmain{align-items:center!important;gap:10px!important}
+.ptile{flex:none;width:38px;height:38px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center}
+.ptile .slogo{width:26px;height:26px;border-radius:6px}
+.pinfo{gap:1px!important}
+.pname{font-size:.95rem}
+.pcard .prow{flex-wrap:nowrap}.pcard .pkeep::before{content:"keep "}
+.pinfo .small{font-size:.76rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn.pbtn{flex:none;width:96px;min-height:40px;padding:0 10px!important}
+.btn.pbtn.alt{background:transparent!important;border:1px solid var(--line)!important;color:var(--ink)!important}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2126,22 +2153,22 @@ function renderSheet() {
       pubWait = k; setTimeout(drawPub, 400);
     } }, ic("send", 16), label || "Post");
   }
-  function siteRow(k, why) {
+  function siteRow(k, why, first) {
     const site = SITES[k], p = cur.posts[k] || {}, isLive = !!p.on, keep = keepOn(k, cur.price);
     const direct = k === "ebay" && !!S.cfg.ebay;
     const how = kicks && k === "goat" ? "Sells through Alias" : kicks && k === "stockx" ? "Tap Sell on the shoe's page"
-      : direct ? (ebayConn === false ? "Not connected yet. Connect it in Sites" : "Posts for you, photos included" + (ebayConn ? " · Connected" : ""))
+      : direct ? (ebayConn === false ? "Connect it first (gear, then eBay)" : "Posts for you, photos included")
       : site.how === "app" ? "Text copied, paste it in their app" : coarse ? "Text copied for you" : "Autofill: text + photos";
     const shoeLink = kicks && (k === "goat" || k === "stockx");
     const btn = isLive
       ? h("a", { class: "btn sm", href: httpsOnly(p.url) || site.mine || site.open, target: "_blank", rel: "noopener" }, httpsOnly(p.url) || !site.mine ? "View" : "My listings", ic("out", 14))
-      : postLink(k, "btn pri pbtn");
+      : postLink(k, "btn pbtn " + (first ? "pri" : "alt"));
     const card = h("div", { class: "pcard" + (isLive ? " live" : "") },
-      h("div", { class: "pmain" }, smk(k, true),
+      h("div", { class: "pmain" }, h("span", { class: "ptile" }, slogo(k)),
         h("div", { class: "pinfo" },
           h("div", { class: "prow" }, h("span", { class: "pname" }, coarse ? site.short : site.name),
             isLive ? h("span", { class: "pill sold" }, ic("check", 12), "Live " + daysSince(p.at) + "d") : keep != null ? h("span", { class: "pkeep mono" }, money(Math.round(keep))) : null),
-          !isLive && h("span", { class: "small muted" }, [why, coarse && !direct && !shoeLink && site.how !== "app" ? "" : how].filter(Boolean).join(" · "))),
+          !isLive && h("span", { class: "small muted" }, direct ? how : (why || how))),
         btn));
     if (shoeLink && !isLive) card.append(h("div", { class: "chips wrapc" }, copyChip("Style", styleCode(cur)), copyChip("Size", str(cur.size)), copyChip("Price", cur.price ? Math.round(cur.price) : "")));
     if (pubWait === k && !isLive) {
@@ -2188,16 +2215,12 @@ function renderSheet() {
     if (cur.sold) pub.append(note("good", "check", h("strong", null, "Sold for " + money(cur.sold.price) + " on " + siteName(cur.sold.site) + ".")));
     else if (!cur.price) pub.append(note("", "warn", h("strong", null, "Set a price first. "), h("button", { class: "btn sm", type: "button", style: "margin-left:6px", onclick: () => openDetail("price") }, "Set price")));
     if (!cur.sold && cur.price) {
-      // One big button that walks the sites in order: tap, post, come back, tap the next.
-      if (top.length) pub.append(h("div", { class: "postall" }, postLink(top[0].k, "btn pri pbig", "Post next: " + SITES[top[0].k].short),
-        kicks ? h("span", { class: "small muted mono" }, (four.length - top.length + 1) + " of " + four.length) : null));
-      else if (kicks) pub.append(note("good", "check", h("strong", null, "Live on all " + four.length + ".")));
+      if (!top.length && kicks) pub.append(note("good", "check", h("strong", null, "Live on all " + four.length + ".")));
     }
     const listEl = h("div", { class: "plist" });
     for (const k of live) listEl.append(siteRow(k, ""));
     if (!cur.sold && top.length) {
-      listEl.append(h("span", { class: "fl" }, kicks ? "Where shoes go" : live.length ? "Post it here next" : "Best places for this"));
-      for (const r of top) listEl.append(siteRow(r.k, r.why));
+      top.forEach((r, i) => listEl.append(siteRow(r.k, r.why, i === 0)));
     }
     pub.append(listEl);
     if (usedShoe && !live.includes("stockx") && !cur.sold) pub.append(h("p", { class: "fh" }, "StockX is hidden: it only takes new, unworn pairs."));
@@ -2209,8 +2232,7 @@ function renderSheet() {
     const ext = document.documentElement.dataset.myGarageAutofill || document.documentElement.dataset.garageAutofill; // the second: an add-on from before the rename
     pub.append(h("div", { class: "row phelp" },
       S.downloads && cur.photos.length ? h("button", { class: "btn sm", type: "button", onclick: savePhotos }, ic("save", 16), coarse ? "Save photos to phone" : "Download photos") : null,
-      h("span", { class: "fh grow" }, coarse ? "Post copies the text and opens the site. Photos come from your camera roll."
-        : ext ? "Autofill is on. It drops your text and photos into each site's form."
+      coarse ? h("span", { class: "grow" }) : h("span", { class: "fh grow" }, ext ? "Autofill is on. It drops your text and photos into each site's form."
         : ["My Garage Autofill drops your text and photos into each site's form. ", h("a", { href: AUTOFILL_URL, target: "_blank", rel: "noopener" }, "Get it")])));
   }
 

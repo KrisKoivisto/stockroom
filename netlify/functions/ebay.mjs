@@ -259,6 +259,7 @@ async function route(action, req, url, user) {
       const tok = await appToken();
       const a = await call("GET", "/commerce/taxonomy/v1/category_tree/0/get_item_aspects_for_category?category_id=" + encodeURIComponent(cat), undefined, { token: tok, lang: false });
       const aspects = ((a.data && a.data.aspects) || []).filter(x => x.aspectConstraint && (x.aspectConstraint.aspectRequired || x.aspectConstraint.aspectUsage === "RECOMMENDED"))
+        .sort((x, y) => !!y.aspectConstraint.aspectRequired - !!x.aspectConstraint.aspectRequired) // required ones first, so the cap never cuts one
         .slice(0, 14).map(x => ({ name: x.localizedAspectName, required: !!x.aspectConstraint.aspectRequired, mode: x.aspectConstraint.aspectMode,
           values: (x.aspectValues || []).slice(0, 60).map(v => v.localizedValue) }));
       let conditions = [];
