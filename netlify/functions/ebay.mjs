@@ -132,6 +132,18 @@ async function publish(b) {
   const condition = COND[b.conditionId] || b.condition || "USED_EXCELLENT";
   const aspects = {};
   for (const [k, v] of Object.entries(b.aspects || {})) { const vals = (Array.isArray(v) ? v : [v]).map(x => String(x).trim()).filter(Boolean); if (vals.length) aspects[k] = vals.slice(0, 30); }
+  // Some item specifics (Department, for one) only accept eBay's own words. Anything else comes back from eBay as a vague "internal error",
+  // so check them here and say which one and what the choices are. If the category can't be read, skip the check and let eBay decide.
+  try {
+    const meta = (await call("GET", "/commerce/taxonomy/v1/category_tree/0/get_item_aspects_for_category?category_id=" + encodeURIComponent(b.categoryId), undefined, { token: await appToken(), lang: false })).data;
+    for (const m of (meta && meta.aspects) || []) {
+      const k = m.localizedAspectName; if (!(k in aspects) || !m.aspectConstraint || m.aspectConstraint.aspectMode !== "SELECTION_ONLY") continue;
+      const allowed = (m.aspectValues || []).map(v => v.localizedValue); if (!allowed.length) continue;
+      const fixed = aspects[k].map(x => allowed.find(y => y.toLowerCase() === x.toLowerCase()));
+      if (fixed.some(x => !x)) throw Object.assign(new Error(k + " has to be one of: " + allowed.slice(0, 12).join(", ") + (allowed.length > 12 ? "..." : "") + "."), { code: 400 });
+      aspects[k] = fixed;
+    }
+  } catch (e) { if (e && e.code === 400) throw e; }
   await call("PUT", "/sell/inventory/v1/inventory_item/" + encodeURIComponent(sku), {
     availability: { shipToLocationAvailability: { quantity: 1 } }, condition,
     conditionDescription: b.conditionNote ? String(b.conditionNote).slice(0, 1000) : undefined,
