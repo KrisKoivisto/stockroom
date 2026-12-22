@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """My Garage in App Store Connect (Dec 22, 2026). Run by .github/workflows/asc-store.yml with STAGE:
   status   read only: the record, versions, what's filled in, builds, review state
+  prep     text, screenshots, categories, age rating, price (free), United States, review contact and notes, newest build
+  submit   send version 1.0 to App Review
 This repo is public and so are its run logs: never print a name, phone number or email."""
-import os, sys, json
+import os, sys, json, glob, hashlib, time, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asc
 
@@ -48,6 +50,108 @@ def status():
     for r in get('apps/%s/reviewSubmissions?limit=5' % aid).get('data', []):
         print('review submission', r['attributes'].get('state'), (r['attributes'].get('submittedDate') or '')[:16])
 
+def send(method, path, kind, attrs=None, rels=None, rid=None, extra=None):
+    data = {'type': kind}
+    if rid: data['id'] = rid
+    if attrs is not None: data['attributes'] = attrs
+    if rels: data['relationships'] = {k: {'data': v} for k, v in rels.items()}
+    body = {'data': data}
+    if extra: body.update(extra)
+    r = asc.call(method, path, body, soft=True)
+    print(' ', method, kind, 'ok' if r is not None else 'FAILED')
+    return r
+
+def ref(t, i):
+    return {'type': t, 'id': i}
+
+def upload(set_id, path):
+    raw = open(path, 'rb').read()
+    b = asc.call('POST', 'appScreenshots', {'data': {'type': 'appScreenshots', 'attributes': {'fileName': os.path.basename(path), 'fileSize': len(raw)},
+        'relationships': {'appScreenshotSet': {'data': ref('appScreenshotSets', set_id)}}}})['data']
+    for op in b['attributes']['uploadOperations']:
+        rq = urllib.request.Request(op['url'], data=raw[op['offset']:op['offset'] + op['length']], headers={h['name']: h['value'] for h in op['requestHeaders']}, method=op['method'])
+        urllib.request.urlopen(rq, timeout=120).read()
+    asc.call('PATCH', 'appScreenshots/' + b['id'], {'data': {'type': 'appScreenshots', 'id': b['id'], 'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(raw).hexdigest()}}})
+    return b['id']
+
+def version(aid):
+    v = [x for x in get('apps/%s/appStoreVersions?filter[platform]=IOS&limit=5' % aid).get('data', []) if x['attributes'].get('versionString') == '1.0']
+    return v[0]['id']
+
+def contact(aid):
+    """The App Review contact already on another app in this account. Never printed."""
+    keys = ('contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail')
+    for a in asc.call('GET', 'apps?limit=50')['data']:
+        if a['id'] == aid: continue
+        for v in get('apps/%s/appStoreVersions?limit=3' % a['id']).get('data', []):
+            d = get('appStoreVersions/%s/appStoreReviewDetail' % v['id']).get('data')
+            if d and all(d['attributes'].get(k) for k in keys):
+                print('  review contact: copied from another app in the account')
+                return {k: d['attributes'][k] for k in keys}
+    return {}
+
+def prep():
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'store')
+    L = json.load(open(os.path.join(here, 'listing.json')))
+    aid = app_id(); vid = version(aid)
+    send('PATCH', 'apps/' + aid, 'apps', {'contentRightsDeclaration': 'USES_THIRD_PARTY_CONTENT'}, rid=aid)
+    for i in get('apps/%s/appInfos' % aid).get('data', []):
+        for l in get('appInfos/%s/appInfoLocalizations' % i['id']).get('data', []):
+            send('PATCH', 'appInfoLocalizations/' + l['id'], 'appInfoLocalizations', {'privacyPolicyUrl': L['privacyPolicyUrl']}, rid=l['id'])
+        send('PATCH', 'appInfos/' + i['id'], 'appInfos', rels={'primaryCategory': ref('appCategories', 'SHOPPING'), 'secondaryCategory': ref('appCategories', 'UTILITIES')}, rid=i['id'])
+        d = get('appInfos/%s/ageRatingDeclaration' % i['id']).get('data')
+        if d:
+            off = ['advertising', 'ageAssurance', 'gambling', 'healthOrWellnessTopics', 'lootBox', 'messagingAndChat', 'parentalControls', 'unrestrictedWebAccess', 'userGeneratedContent']
+            none = ['alcoholTobaccoOrDrugUseOrReferences', 'contests', 'gamblingSimulated', 'gunsOrOtherWeapons', 'medicalOrTreatmentInformation', 'profanityOrCrudeHumor',
+                    'sexualContentGraphicAndNudity', 'sexualContentOrNudity', 'horrorOrFearThemes', 'matureOrSuggestiveThemes', 'violenceCartoonOrFantasy',
+                    'violenceRealisticProlongedGraphicOrSadistic', 'violenceRealistic']
+            attrs = {k: False for k in off}; attrs.update({k: 'NONE' for k in none})
+            send('PATCH', 'ageRatingDeclarations/' + d['id'], 'ageRatingDeclarations', attrs, rid=d['id'])
+    send('PATCH', 'appStoreVersions/' + vid, 'appStoreVersions', {'copyright': L['copyright'], 'releaseType': 'AFTER_APPROVAL'}, rid=vid)
+    loc = get('appStoreVersions/%s/appStoreVersionLocalizations' % vid)['data'][0]; lid = loc['id']
+    send('PATCH', 'appStoreVersionLocalizations/' + lid, 'appStoreVersionLocalizations', {k: L[k] for k in ('description', 'keywords', 'supportUrl', 'promotionalText')}, rid=lid)
+    sets = {t['attributes']['screenshotDisplayType']: t['id'] for t in get('appStoreVersionLocalizations/%s/appScreenshotSets' % lid).get('data', [])}
+    for disp, folder in (('APP_IPHONE_67', 'iphone'), ('APP_IPAD_PRO_3GEN_129', 'ipad')):
+        sid = sets.get(disp) or send('POST', 'appScreenshotSets', 'appScreenshotSets', {'screenshotDisplayType': disp},
+                                     {'appStoreVersionLocalization': ref('appStoreVersionLocalizations', lid)})['data']['id']
+        for z in get('appScreenshotSets/%s/appScreenshots?limit=20' % sid).get('data', []):
+            asc.call('DELETE', 'appScreenshots/' + z['id'], soft=True)
+        ids = [upload(sid, f) for f in sorted(glob.glob(os.path.join(here, folder, '*.jpg')))]
+        asc.call('PATCH', 'appScreenshotSets/%s/relationships/appScreenshots' % sid, {'data': [ref('appScreenshots', i) for i in ids]}, soft=True)
+        print('  screenshots', disp, len(ids))
+    attrs = contact(aid); attrs.update({'demoAccountRequired': False, 'notes': L['reviewNotes']})
+    d = get('appStoreVersions/%s/appStoreReviewDetail' % vid).get('data')
+    if d: send('PATCH', 'appStoreReviewDetails/' + d['id'], 'appStoreReviewDetails', attrs, rid=d['id'])
+    else: send('POST', 'appStoreReviewDetails', 'appStoreReviewDetails', attrs, {'appStoreVersion': ref('appStoreVersions', vid)})
+    prices = [x['attributes'].get('customerPrice') for x in get('appPriceSchedules/%s/manualPrices?include=appPricePoint&limit=10' % aid).get('included', []) if x['type'] == 'appPricePoints']
+    print('  price now:', prices)
+    if not prices or any(float(p) != 0 for p in prices):
+        pts = asc.call('GET', 'apps/%s/appPricePoints?filter[territory]=USA&limit=5' % aid)['data']
+        free = [p for p in pts if float(p['attributes']['customerPrice']) == 0][0]['id']
+        send('POST', 'appPriceSchedules', 'appPriceSchedules', rels={'app': ref('apps', aid), 'baseTerritory': ref('territories', 'USA'), 'manualPrices': [ref('appPrices', '${p}')]},
+             extra={'included': [{'type': 'appPrices', 'id': '${p}', 'attributes': {'startDate': None}, 'relationships': {'appPricePoint': {'data': ref('appPricePoints', free)}}}]})
+    if not get('apps/%s/appAvailabilityV2' % aid).get('data'):
+        ts = [t['id'] for t in asc.call('GET', 'territories?limit=200')['data']]
+        inc = [{'type': 'territoryAvailabilities', 'id': '${%s}' % t, 'attributes': {'available': t == 'USA'}, 'relationships': {'territory': {'data': ref('territories', t)}}} for t in ts]
+        body = {'data': {'type': 'appAvailabilities', 'attributes': {'availableInNewTerritories': False}, 'relationships': {
+            'app': {'data': ref('apps', aid)}, 'territoryAvailabilities': {'data': [ref('territoryAvailabilities', x['id']) for x in inc]}}}, 'included': inc}
+        old, asc.API = asc.API, asc.API.replace('/v1/', '/v2/')
+        try: print('  United States only:', 'ok' if asc.call('POST', 'appAvailabilities', body, soft=True) is not None else 'FAILED')
+        finally: asc.API = old
+    b = get('builds?filter[app]=%s&filter[processingState]=VALID&filter[expired]=false&sort=-uploadedDate&limit=1' % aid)['data'][0]
+    print('  newest valid build', b['attributes'].get('version'))
+    send_build = asc.call('PATCH', 'appStoreVersions/%s/relationships/build' % vid, {'data': ref('builds', b['id'])}, soft=True)
+    print('  build attached', 'ok' if send_build is not None else 'FAILED')
+
+def submit():
+    aid = app_id(); vid = version(aid)
+    open_ = [r for r in get('apps/%s/reviewSubmissions?limit=10' % aid).get('data', []) if r['attributes'].get('state') == 'READY_FOR_REVIEW']
+    rs = open_[0]['id'] if open_ else send('POST', 'reviewSubmissions', 'reviewSubmissions', {'platform': 'IOS'}, {'app': ref('apps', aid)})['data']['id']
+    send('POST', 'reviewSubmissionItems', 'reviewSubmissionItems', rels={'reviewSubmission': ref('reviewSubmissions', rs), 'appStoreVersion': ref('appStoreVersions', vid)})
+    r = send('PATCH', 'reviewSubmissions/' + rs, 'reviewSubmissions', {'submitted': True}, rid=rs)
+    if r is None: sys.exit('Not submitted. Apple said why just above.')
+    print('submitted:', r['data']['attributes'].get('state'))
+
 if __name__ == '__main__':
     stage = os.environ.get('STAGE') or 'status'
-    {'status': status}[stage]()
+    {'status': status, 'prep': prep, 'submit': submit}[stage]()

@@ -3,15 +3,15 @@
 //   with a key (already signed in)  -> ties this Apple ID to that stash        -> { linked: true }
 //   without a key                   -> signs in the stash this Apple ID is tied to
 //                                      -> { key, name, owner } (a fresh key for this phone; nothing else changes)
-//                                      -> 404 { code: "no_account" } when no stash is tied to it yet
-// Invite-only: an Apple ID that no stash is tied to can't make a new one here.
-// The one way in without a key: the owner opens a short, one-time claim (POST /api/apple/claim with the owner key).
+// Public sign-up (Dec 22, 2026, for the App Store): an Apple ID that no stash is tied to gets a new empty one.
+// Those accounts are marked public, and their Claude use is capped (netlify/functions/ai.mjs).
+// The owner can also open a short, one-time claim (POST /api/apple/claim with the owner key).
 // While it is open, the first Apple ID to sign in is tied to the owner stash and the claim closes. That is how Kris
 // gets into his own stash on a new phone with nothing to paste.
 //   POST   /api/apple/claim { hours }  -> owner only: open the claim (1 to 168 hours, default 72)
 //   GET    /api/apple/claim            -> owner only: { open, until }
 //   DELETE /api/apple/claim            -> owner only: close it
-import { json, whoIs, users, hashKey, newKey, withCors } from "../lib/my-garage.mjs";
+import { json, whoIs, users, hashKey, newKey, newId, dbFor, withCors } from "../lib/my-garage.mjs";
 import { verifyAppleToken } from "../lib/apple.mjs";
 import { appleSignIn, claimOpen } from "../lib/apple-signin.mjs";
 
@@ -38,6 +38,7 @@ export default withCors(async req => {
   let apple;
   try { apple = await verifyAppleToken(body.identityToken, body.nonce); }
   catch (e) { return json({ error: e.message, code: e.code || "bad_token" }, e.code === "expired" ? 401 : e.code ? 400 : 502); }
-  const r = await appleSignIn(u, await whoIs(req), apple.sub, { newKey, hashKey });
+  const r = await appleSignIn(u, await whoIs(req), apple.sub, { newKey, hashKey, newId, signUp: true });
+  if (r.created) { const at = new Date().toISOString(); await dbFor({ id: r.created }).setJSON("config/app", { data: { sites: { ebay: true, fb: true }, updatedAt: at }, v: 1, at }); }
   return json(r.body, r.status);
 });

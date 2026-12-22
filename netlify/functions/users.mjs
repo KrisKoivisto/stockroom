@@ -17,7 +17,7 @@ async function purge(id) {
   const u = users(), rec = await u.get("user/" + id, { type: "json" });
   if (rec && rec.keyHash) await u.delete("key/" + rec.keyHash);
   await u.delete("user/" + id);
-  for (const b of (await u.list({ prefix: "ai/" + id + "/" })).blobs) await u.delete(b.key);
+  for (const pre of ["ai/" + id + "/", "up/" + id + "/"]) for (const b of (await u.list({ prefix: pre })).blobs) await u.delete(b.key);
   const db = dbFor({ id });
   for (const b of (await db.list()).blobs) await db.delete(b.key);
   const eb = getStore("ebay");
@@ -76,7 +76,9 @@ export default withCors(async req => {
         await u.setJSON("key/" + hashKey(key), { id: r.id, name: r.name });
         return json({ id: r.id, name: r.name, link: origin + "/?k=" + key });
       }
-      if ((await u.list({ prefix: "user/" })).blobs.length >= MAX_FRIENDS) return json({ error: "That's the limit for now: " + MAX_FRIENDS + " friends." }, 400);
+      let friends = 0; // App Store sign-ups don't count against the invite limit
+      for (const b of (await u.list({ prefix: "user/" })).blobs) { const r = await u.get(b.key, { type: "json" }); if (r && !r.public) friends++; }
+      if (friends >= MAX_FRIENDS) return json({ error: "That's the limit for now: " + MAX_FRIENDS + " friends." }, 400);
       const id = newId(), name = String(body.name || "").trim().slice(0, 40) || "Friend";
       await u.setJSON("user/" + id, { id, name, keyHash: hashKey(key), at });
       await u.setJSON("key/" + hashKey(key), { id, name });

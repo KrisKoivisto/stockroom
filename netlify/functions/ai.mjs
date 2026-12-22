@@ -19,7 +19,12 @@ function firstJSON(text) {
 export default withCors(async req => {
   const user = await whoIs(req);
   if (!user) return json({ error: "Not allowed.", code: "forbidden" }, 403);
-  const CAP = Number(env("AI_CAP") || 60), tally = "ai/" + user.id + "/" + month();
+  // App Store sign-ups get a small monthly allowance each, and all of them together share one, so the Claude bill has a ceiling.
+  const rec = user.owner ? null : await users().get("user/" + user.id, { type: "json" });
+  const pub = !!(rec && rec.public);
+  const CAP = pub ? Number(env("AI_CAP_PUBLIC") || 5) : Number(env("AI_CAP") || 60), tally = "ai/" + user.id + "/" + month();
+  const ALL = Number(env("AI_CAP_ALL") || 100), allTally = "ai-all/" + month();
+  const all = pub ? (((await users().get(allTally, { type: "json" })) || {}).n || 0) : 0;
   const used = user.owner ? 0 : (((await users().get(tally, { type: "json" })) || {}).n || 0);
   if (req.method === "GET") return json({ ready: !!env("ANTHROPIC_API_KEY"), used, cap: user.owner ? null : CAP });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -30,13 +35,15 @@ export default withCors(async req => {
   const images = (Array.isArray(body.images) ? body.images : []).filter(i => i && TYPES.has(i.media_type) && typeof i.data === "string").slice(0, 4);
 
   if (!user.owner && used >= CAP) return json({ error: "That's this month's Claude write-ups used up. They reset on the 1st.", code: "rate_limited", reason: "month_cap" }, 429);
+  if (pub && all >= ALL) return json({ error: "Claude write-ups are used up for this month. They reset on the 1st.", code: "rate_limited", reason: "month_cap" }, 429);
+  if (pub) await users().setJSON(allTally, { n: all + 1, at: new Date().toISOString() });
   if (!user.owner) await users().setJSON(tally, { n: used + 1, at: new Date().toISOString() });
 
   const client = new Anthropic({ apiKey: env("ANTHROPIC_API_KEY") });
   try {
     const msg = await client.beta.messages.create({
       model: MODEL,
-      max_tokens: 16000,
+      max_tokens: pub ? 4000 : 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "low" },
