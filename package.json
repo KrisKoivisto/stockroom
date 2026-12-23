@@ -1,9 +1,0 @@
-{
-  "name": "my-garage",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "@anthropic-ai/sdk": "^1.15.0",
-    "@netlify/blobs": "^8.1.0"
-  }
-}
