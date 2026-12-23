@@ -1840,7 +1840,9 @@ function publishUrl(k, it = cur, pid = curId) {
   const site = SITES[k];
   // The long #my-garage=... tail only feeds the Chrome add-on, which phones don't have (the listing is copied for pasting instead).
   // On a touch screen it can make an app (Facebook's) lose the page it was sent to, so phones get the plain post page.
-  if (site.how === "fill" && typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches) return site.open;
+  // iPhone hands every facebook.com link to the Facebook app, which has no listing screen for it and shows an empty search.
+  // Facebook's own app-site-association file excludes links ending in #no_universal_links, so those stay in the browser.
+  if (site.how === "fill" && typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches) return k === "fb" ? site.open + "#no_universal_links" : site.open;
   const eb = k === "ebay" && S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? S.cfg.ebay : null;
   const photos = window.MY_GARAGE_APP ? it.photos.slice(0, 12).map(id => ORIGIN + "/_blob/" + encodeURIComponent(id)) : undefined;
   const payload = { id: pid || undefined, photos, k: eb ? str(eb.key) : undefined, sku: eb ? "GR-" + String(pid || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40) : undefined, v: 1, site: k, title: str(it.title), description: listingText(it, k), price: it.price || null, brand: str(it.brand),
