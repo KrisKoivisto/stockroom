@@ -1,0 +1,2 @@
+These screens started as Sole Index (the sole-index repo, last copied at 34752bc, 2026-12-03).
+Since Dec 5, 2026 they live here and are edited here. The price engine behind them stays in the sole-index repo.

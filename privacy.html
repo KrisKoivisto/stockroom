@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Garage Privacy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
+<meta name="color-scheme" content="light dark">
+<style>
+:root{--bg:#1E1D1D;--ink:#141313;--line:#2f2d2d;--paper:#F3F1EC;--cement:#AEACAE;--muted:#8c8a8c;--volt:#CEFF00;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#F3F1EC;--ink:#FFFFFF;--line:#D9D5CD;--paper:#1E1D1D;--cement:#4A4846;--muted:#6B6866;--volt:#476100;color-scheme:light}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--paper);font:500 16px/1.5 Manrope,system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 28px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(16px,env(safe-area-inset-left,0px))}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.kicker{font:400 11px "JetBrains Mono",monospace;color:var(--cement);letter-spacing:.08em;text-transform:uppercase}
+h1{margin:0;font:400 38px/1 Anton,Impact,sans-serif;letter-spacing:.01em;text-transform:uppercase}
+h1 span,h1 b{color:var(--volt);font-weight:400}
+h2{margin:0;font:700 11px "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--cement)}
+p{margin:0}.muted,.m,.st{color:var(--cement)}a{color:var(--paper)}
+code{font:700 .9rem "JetBrains Mono",monospace;background:var(--ink);border:1px solid var(--line);padding:2px 6px}
+.btn,a.go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:0;background:var(--volt);color:var(--ink);font:400 20px Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;text-decoration:none;cursor:pointer;width:100%;padding:12px}
+.btn.g,button.cp{background:transparent;border:1px solid var(--line);color:var(--cement);font:700 13px "JetBrains Mono",monospace;letter-spacing:0;text-transform:none;min-height:40px}
+button.cp{width:auto;display:inline-flex;min-height:0;padding:3px 9px;margin-left:6px}
+</style></head>
+<body><main>
+<div class="kicker">/// My Garage</div><h1>Privacy</h1>
+<p>My Garage helps people list their own things for sale. It is run by Kris Koivisto and is open by invitation to a small trial group.</p>
+<p><b>What My Garage keeps.</b> For each person: the items they add (titles, descriptions, prices, photos, notes on offers), which sites an item is posted on, and, if they connect eBay, the eBay access tokens and the ship-from ZIP needed to create listings on their own eBay account. My Garage does not keep eBay usernames or account details. That is all. My Garage does not keep passwords, and it does not keep buyer information.</p>
+<p><b>Who sees it.</b> Each person's stash is private to them. My Garage does not sell or share anyone's data. Photos and item details are sent to Anthropic's Claude only to write the listing the person asked for, and to eBay only when the person taps Post.</p>
+<p><b>My Garage Autofill</b> (the Chrome add-on) fills in sell forms with a listing the person sent from My Garage, on the selling sites listed in the add-on. It reads nothing else on those sites, collects no browsing data, and never posts on its own.</p>
+<p><b>Deleting.</b> Anyone can erase everything they have in My Garage from the Sites tab (Delete My Garage). That removes their items, photos and eBay connection. Disconnecting My Garage in eBay's account settings also revokes its access, and those tokens stop working if the eBay account is closed.</p>
+<p>Questions: ask Kris, who invited you.</p>
+</main></body></html>
