@@ -7,6 +7,8 @@ class ShellViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         // Sign in with Apple: the page asks for it as AppleSignIn.authorize (AppleSignInPlugin.swift)
         bridge?.registerPluginInstance(AppleSignInPlugin())
+        // Post to Facebook from inside the app (FacebookPostPlugin.swift)
+        bridge?.registerPluginInstance(FacebookPostPlugin())
         // Behind the page: "Paper" from the asset catalog, the same color as the launch screen (light and dark).
         let paper = UIColor(named: "Paper") ?? .systemBackground
         view.backgroundColor = paper

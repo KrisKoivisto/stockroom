@@ -1354,6 +1354,90 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 /* Facebook on a phone gets no link at all. Its iPhone app takes every facebook.com link and has no listing screen
    for them, so it showed an empty search (Kris, three times). This sheet hands over the parts to paste instead. */
 const fbByHand = k => k === "fb" && typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
+/* The script that runs on Facebook's listing page inside the iPhone app. It only ever sees what is in `d`, so it can
+   be handed over as text. It fills empty boxes, attaches the photos once, and never presses Publish. */
+function fbFiller(d) {
+  if (window.__myGarage) return;
+  const WANT = [
+    { key: "title", re: /\btitle\b|what are you selling/i },
+    { key: "price", re: /\bprice\b/i, not: /original|shipping|minimum|offer/i },
+    { key: "description", re: /descri/i, prefer: "TEXTAREA" },
+  ];
+  const textOf = id => { const el = id && document.getElementById(id); return el ? el.textContent : ""; };
+  const describe = el => {
+    const bits = [el.getAttribute("aria-label"), el.getAttribute("placeholder"), el.getAttribute("name")];
+    (el.getAttribute("aria-labelledby") || "").split(/\s+/).forEach(id => bits.push(textOf(id)));
+    if (el.labels) for (const l of el.labels) bits.push(l.textContent);
+    const wrap = el.closest("label"); if (wrap) bits.push(wrap.getAttribute("aria-label"), wrap.textContent.slice(0, 80));
+    return bits.filter(Boolean).join(" | ");
+  };
+  const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.disabled && !el.readOnly; };
+  const setValue = (el, value) => {
+    el.focus();
+    if (el.isContentEditable) { document.execCommand("selectAll", false, null); document.execCommand("insertText", false, value); }
+    else {
+      const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, "value").set.call(el, value);
+      el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    el.blur();
+  };
+  const done = [];
+  let opened = false;
+  const addPhotos = () => {
+    const input = [...document.querySelectorAll("input[type=file]")].find(el => !el.disabled && /image|jpe?g|png|heic|\*/i.test(el.accept || "*"));
+    if (!input || !d.photos.length) return;
+    const dt = new DataTransfer();
+    for (const p of input.multiple ? d.photos : d.photos.slice(0, 1)) dt.items.add(new File([Uint8Array.from(atob(p.data), c => c.charCodeAt(0))], p.name, { type: p.type }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true }));
+    done.push(dt.files.length + (dt.files.length === 1 ? " photo" : " photos"));
+  };
+  window.__myGarage = { run() {
+    if (!/\/marketplace\/create/.test(location.pathname)) return done;
+    const els = [...document.querySelectorAll('input:not([type]),input[type=text],textarea,[contenteditable="true"]')].filter(visible);
+    for (const f of WANT) {
+      if (done.includes(f.key) || !d[f.key]) continue;
+      const hits = els.filter(el => { const s = describe(el); return f.re.test(s) && !(f.not && f.not.test(s)); });
+      const el = hits.find(x => x.tagName === f.prefer) || hits[0];
+      if (el && !String(el.isContentEditable ? el.textContent : el.value).trim()) { setValue(el, d[f.key]); done.push(f.key); }
+    }
+    // Facebook tucks the description under "More details" on some layouts: open it once.
+    if (done.includes("title") && !done.includes("description") && !opened) {
+      const more = [...document.querySelectorAll('[role="button"],button,span')].find(x => x.textContent.trim() === "More details" && visible(x));
+      if (more) { opened = true; more.click(); }
+    }
+    if (done.includes("title") && !done.some(x => /photo/.test(x))) addPhotos();
+    return done;
+  } };
+}
+function fbNative() {
+  try {
+    const c = window.Capacitor; if (!c || !window.MY_GARAGE_BUNDLED) return null;
+    return (c.Plugins && c.Plugins.FacebookPost) || (typeof c.registerPlugin === "function" ? c.registerPlugin("FacebookPost") : null);
+  } catch { return null; }
+}
+let fbBusy = false;
+/* In the iPhone app: one tap, and Facebook's listing page opens filled in. Anywhere that can't, the copy sheet. */
+async function fbPost(it) {
+  const plug = fbNative();
+  if (!plug) { fbSheet(it); return; }
+  if (fbBusy) return;
+  fbBusy = true;
+  const d = { title: str(it.title), price: it.price ? String(Math.round(it.price)) : "", description: listingText(it, "fb"), photos: [] };
+  toast("Opening Facebook with your listing.");
+  try {
+    for (const [i, pid] of (it.photos || []).slice(0, 10).entries()) {
+      const r = await fetch(BLOB + encodeURIComponent(pid)); if (!r.ok) continue;
+      const b = await r.blob(), type = b.type || "image/jpeg";
+      const data = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = no; fr.readAsDataURL(b); });
+      d.photos.push({ name: "my-garage-" + (i + 1) + "." + (type.split("/")[1] || "jpg").replace("jpeg", "jpg"), type, data });
+    }
+    await plug.open({ url: SITES.fb.open, setup: "(" + fbFiller.toString() + ")(" + JSON.stringify(d) + ");", title: d.title, price: d.price, description: d.description });
+    rowWait = { id: it.id, k: "fb" }; askPosted();
+  } catch { fbSheet(it); }
+  fbBusy = false;
+}
 function fbSheet(it) {
   closeOv();
   const pics = (it.photos || []).slice(0, 10);
@@ -1380,7 +1464,7 @@ function fbSheet(it) {
   document.body.append(ov);
 }
 function openSite(k, it) { // the post page for one site, from a tap: copies the listing, opens the site, asks on return
-  if (fbByHand(k)) { fbSheet(it); return; }
+  if (fbByHand(k)) { fbPost(it); return; }
   const a = document.createElement("a"); a.href = rowHref(k, it); a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove();
   copy(listingText(it, k), "Listing copied. Opening " + SITES[k].short + ".", "Opening " + SITES[k].short + ".");
   rowWait = { id: it.id, k };
@@ -2175,7 +2259,7 @@ function renderSheet() {
       else toast(k === "goat" ? "Opening Alias." : "Opening StockX. Tap Sell, then your size.");
       pubWait = k; setTimeout(drawPub, 400);
     } }, ic("out", 16), label || (k === "goat" ? "Alias" : "StockX"));
-    if (fbByHand(k)) return h("button", { class: cls, type: "button", "aria-label": "Post to " + site.name, onclick: () => fbSheet(cur) }, ic("send", 16), label || "Post");
+    if (fbByHand(k)) return h("button", { class: cls, type: "button", "aria-label": "Post to " + site.name, onclick: () => fbPost(cur) }, ic("send", 16), label || "Post");
     return h("a", { class: cls, href: publishUrl(k), target: "_blank", rel: "noopener", "aria-label": "Post to " + site.name, onclick: e => {
       e.currentTarget.href = publishUrl(k);
       const msg = direct ? "Opening eBay with your photos." : site.how === "app" ? "Listing copied. Paste it in the " + site.short + " app." : coarse ? "Listing copied. Paste it on " + site.short + "." : "Opening " + site.short + ". Autofill drops in the text and photos.";
