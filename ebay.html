@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Post to eBay · My Garage</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<link rel="icon" href="favicon.ico?v=4" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
+<meta name="color-scheme" content="light dark">
+<style>
+:root{--bg:#1E1D1D;--ink:#141313;--raise:#262424;--line:#2f2d2d;--paper:#F3F1EC;--cement:#AEACAE;--muted:#8c8a8c;--volt:#CEFF00;--volt-ink:#141313;--vt:#CEFF00;--bad:#FF4D55;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#F3F1EC;--ink:#FFFFFF;--raise:#E9E6DF;--line:#D9D5CD;--paper:#1E1D1D;--cement:#4A4846;--muted:#6B6866;--vt:#4B6A00;--bad:#D8323B;color-scheme:light}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--paper);font:500 15px/1.45 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(16px,env(safe-area-inset-left,0px))}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:36px;padding:0 12px 0 8px;border-radius:12px;background:var(--ink);border:1px solid var(--line);color:var(--paper);font:700 13px Manrope,system-ui,sans-serif;text-decoration:none}
+h1{margin:0;font:400 30px/1 Anton,Impact,sans-serif;text-transform:uppercase}
+h1 span{color:var(--vt)}
+h2{margin:0;font:800 .72rem Manrope,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+p{margin:0}.muted,.st{color:var(--cement)}a{color:var(--paper)}
+.btn,a.go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:0;border-radius:12px;background:var(--volt);color:var(--volt-ink);font:800 .95rem Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer;width:100%;padding:10px 14px}
+.btn.g,button.cp{text-transform:none;letter-spacing:0;background:transparent;border:1px solid var(--line);color:var(--paper);font:700 .84rem Manrope,system-ui,sans-serif;min-height:40px}
+button.cp{width:auto;display:inline-flex;min-height:0;padding:3px 9px;margin-left:6px}
+.c{background:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+#form{display:flex;flex-direction:column;gap:12px}
+#gate h1{font-size:26px}
+input,select,textarea{font:600 16px Manrope,system-ui,sans-serif;width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--paper)}
+input:focus,select:focus,textarea:focus{border-color:var(--vt);outline:none}
+textarea{min-height:96px}
+label{display:flex;flex-direction:column;gap:4px;font:700 .72rem Manrope,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+label b{font-weight:700;color:inherit}
+#asp{display:flex;flex-direction:column;gap:8px}
+.ph{display:flex;gap:8px;flex-wrap:wrap}.ph img{width:64px;height:64px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.btn:disabled{opacity:.5}.st{font:600 .8rem Manrope,system-ui,sans-serif}.ok{color:var(--paper)}.err{color:var(--bad)}.req::after{content:" *";color:var(--vt)}
+</style></head><body><main>
+<a class="back" href="/">&#8249; My Garage</a>
+<h1>Post to <span>eBay</span></h1>
+<div id="gate" class="c" hidden></div>
+<div id="form" hidden>
+  <div class="c"><h2>Listing</h2>
+    <label><b>Title</b><input id="title" maxlength="80"></label>
+    <label><b>Price $</b><input id="price" inputmode="decimal"></label>
+    <label><b>Description</b><textarea id="desc"></textarea></label></div>
+  <div class="c"><h2>Photos</h2><div id="ph" class="ph"></div>
+    <label class="btn g" for="files">+ Add photos</label><input id="files" type="file" accept="image/*" multiple hidden><div id="phs" class="st"></div></div>
+  <div class="c"><h2>Details eBay wants</h2>
+    <label><b>Category</b><select id="cat"></select></label><div id="cats" class="st">Finding the right category…</div>
+    <label><b>Condition</b><select id="cond"></select></label><div id="asp"></div></div>
+  <button id="go" class="btn">Post to eBay</button>
+  <div id="out" class="st"></div>
+</div>
+</main>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const dec = s => { const b = s.replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b + "===".slice((b.length + 3) % 4)), c => c.charCodeAt(0)))); };
+let P = {}; try { const m = location.hash.match(/(?:my-)?garage=([A-Za-z0-9_-]+)/); if (m) { P = dec(m[1]); history.replaceState(null, "", location.pathname); } } catch (e) {}
+// Connecting eBay leaves this page for eBay's sign-in. The item rides along on this device and comes back after.
+// Renamed to My Garage on Dec 7, 2026: this page's settings move from the old names once (app/runtime.js does the rest).
+try { for (const [o, n] of [["srk", "my_garage_ebay_key"], ["garage_zip", "my_garage_zip"], ["garage_ebay_post", "my_garage_ebay_post"]]) {
+  const v = localStorage.getItem(o); if (v !== null) { if (localStorage.getItem(n) === null) localStorage.setItem(n, v); localStorage.removeItem(o); } } } catch (e) {}
+const PEND_LS = "my_garage_ebay_post";
+try { if (P.title) localStorage.removeItem(PEND_LS); else { const w = JSON.parse(localStorage.getItem(PEND_LS) || "null"); if (w && Date.now() - w.at < 30 * 60 * 1000) P = w.P; } } catch (e) {}
+let KEY = P.k || ""; try { if (KEY) localStorage.setItem("my_garage_ebay_key", KEY); else KEY = localStorage.getItem("my_garage_ebay_key") || ""; } catch (e) {}
+const api = async (path, opts = {}) => { const r = await fetch("/api/ebay/" + path, { ...opts, headers: { "x-my-garage-key": KEY, ...(opts.headers || {}) } }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Error " + r.status); return d; };
+const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a)) if (v != null) e.setAttribute(x, v); for (const c of k) e.append(c); return e; };
+const gate = (html, link) => { const g = $("#gate"); g.hidden = false; g.innerHTML = html; if (link) g.append(el("a", { class: "btn", href: link }, "Connect eBay")); };
+// First post to eBay: connect right here (a friend adds the ZIP they ship from), then come straight back to this listing.
+function connectGate(owner) {
+  gate("<p><b>Connect your eBay account once.</b> eBay asks you to sign in and tap Agree." + (P.title ? " Then you're right back here to finish." : "") + "</p>");
+  const g = $("#gate");
+  let zip = null, note = el("div", { class: "st err" });
+  if (!owner) {
+    let had = ""; try { had = localStorage.getItem("my_garage_zip") || ""; } catch (e) {}
+    zip = el("input", { id: "zip", inputmode: "numeric", maxlength: "5", placeholder: "5 digits", autocomplete: "postal-code" });
+    zip.value = had;
+    g.append(el("label", {}, el("b", {}, "ZIP you ship from"), zip));
+  }
+  const go = el("a", { class: "btn", href: "#" }, "Connect eBay");
+  go.addEventListener("click", e => {
+    e.preventDefault();
+    let u = "/api/ebay/connect?key=" + encodeURIComponent(KEY);
+    if (zip) {
+      const z = zip.value.trim();
+      if (!/^\d{5}$/.test(z)) { note.textContent = "Type the 5-digit ZIP you ship from."; zip.focus(); return; }
+      try { localStorage.setItem("my_garage_zip", z); } catch (e) {}
+      u += "&zip=" + z;
+    }
+    if (P.title) { try { localStorage.setItem(PEND_LS, JSON.stringify({ at: Date.now(), P })); } catch (e) {} u += "&then=post"; }
+    location.href = u;
+  });
+  g.append(go, note);
+}
+const imgs = [];
+let aspects = [];
+(async () => {
+  if (!KEY) return gate("<p>Open this from My Garage's Publish button on eBay.</p>");
+  let s; try { s = await api("status"); } catch (e) { return gate("<p class=err>" + e.message + "</p>"); }
+  if (!s.connected) return connectGate(s.owner);
+  if (!P.title) return gate("<p class=ok>eBay is connected ✓</p><p class=st>Go back to My Garage and hit Publish on eBay for any item.</p>");
+  $("#form").hidden = false;
+  $("#title").value = (P.title || "").slice(0, 80); $("#price").value = P.price || ""; $("#desc").value = P.description || "";
+  pullPhotos();
+  try {
+    const { categories } = await api("suggest?q=" + encodeURIComponent([P.brand, P.title].filter(Boolean).join(" ").slice(0, 120)));
+    const sel = $("#cat"); sel.replaceChildren(...categories.map(c => el("option", { value: c.id }, c.path ? c.path + " › " + c.name : c.name)));
+    $("#cats").textContent = categories.length ? "Best match picked. Change it if it's off." : "No match. Edit the title and reload.";
+    if (categories.length) await loadDetails();
+  } catch (e) { $("#cats").textContent = e.message; $("#cats").className = "st err"; }
+})();
+$("#cat").addEventListener("change", loadDetails);
+// My Garage sends its photo links along; they go up to eBay on their own, no picking files.
+async function addPhoto(blob, n, of) {
+  $("#phs").className = "st"; $("#phs").textContent = "Sending photo " + n + " of " + of + " to eBay…";
+  const { imageUrl } = await api("image", { method: "POST", headers: { "content-type": blob.type || "image/jpeg" }, body: blob });
+  imgs.push(imageUrl); $("#ph").append(el("img", { src: URL.createObjectURL(blob), alt: "" }));
+  $("#phs").textContent = imgs.length + " photo" + (imgs.length === 1 ? "" : "s") + " on eBay";
+}
+async function pullPhotos() {
+  const urls = (Array.isArray(P.photos) ? P.photos : []).filter(u => typeof u === "string" && u.startsWith(location.origin + "/_blob/")).slice(0, 12);
+  let bad = 0;
+  for (let i = 0; i < urls.length; i++) {
+    try { const r = await fetch(urls[i]); if (!r.ok) throw 0; await addPhoto(await r.blob(), i + 1, urls.length); }
+    catch (e) { bad++; }
+  }
+  if (bad) { $("#phs").className = "st err"; $("#phs").textContent = (imgs.length ? imgs.length + " on eBay. " : "") + bad + " didn't make it. Add " + (bad === 1 ? "it" : "them") + " with the button."; }
+  else if (!urls.length) $("#phs").textContent = "No photos on this item yet. Add some here.";
+}
+// Tells My Garage the listing is live, so the item flips to Posted with its link. No copy and paste.
+async function tellMyGarage(url) {
+  if (!P.id) return false;
+  const hdr = { "x-my-garage-key": KEY, "content-type": "application/json" };
+  const d = await (await fetch("/api/data", { headers: hdr })).json();
+  const doc = (d.docs || []).find(x => x.path === "items/" + P.id);
+  if (!doc) return false;
+  const it = doc.data, posts = { ...(it.posts || {}) };
+  posts.ebay = { ...(posts.ebay || {}), on: true, at: new Date().toISOString(), url };
+  const patch = { posts, updatedAt: new Date().toISOString() };
+  if (it.stage) patch.stage = null;
+  const r = await fetch("/api/data", { method: "POST", headers: hdr, body: JSON.stringify({ op: "update", path: "items/" + P.id, data: patch }) });
+  return r.ok;
+}
+function guess(name) {
+  const n = name.toLowerCase(), size = String(P.size || "");
+  if (n === "brand") return P.brand || "";
+  if (n.includes("shoe size") || n === "size") return (size.match(/\d+(\.\d)?/) || [""])[0];
+  if (n === "style code" || n === "mpn" || n === "model") return P.model || "";
+  if (n === "color" || n === "colour") return P.color || "";
+  if (n === "department") return /women|wmns/i.test(size + P.title) ? "Women" : /kid|gs|youth|ps|td/i.test(size) ? "Kids" : /men/i.test(size + P.title) ? "Men" : "";
+  if (n === "type") return /sneaker|jordan|dunk|yeezy|air max|samba|nike|adidas|new balance|asics/i.test(P.title || "") ? "Athletic" : "";
+  if (n === "product line") return "";
+  return "";
+}
+// The value in eBay's own list that best matches a guess ("Kids" becomes "Boys" or "Unisex Kids" if that is what the list has).
+function closest(values, g) {
+  if (!g) return "";
+  const lc = v => v.toLowerCase(), has = re => values.find(v => re.test(lc(v)));
+  const exact = values.find(v => lc(v) === lc(g)); if (exact) return exact;
+  if (/^women/i.test(g)) return has(/^women/) || "";
+  if (/^kid/i.test(g)) return has(/unisex kids/) || has(/^boys/) || has(/kid/) || "";
+  if (/^men/i.test(g)) return has(/^men/) || "";
+  return values.find(v => lc(v).includes(lc(g))) || "";
+}
+async function loadDetails() {
+  const cat = $("#cat").value; if (!cat) return;
+  $("#asp").textContent = "Loading…";
+  try {
+    const d = await api("details?cat=" + cat);
+    aspects = d.aspects;
+    const cond = $("#cond");
+    cond.replaceChildren(...d.conditions.map(c => el("option", { value: c.id }, c.name)));
+    const want = { "New with tags": 1000, "New without tags": 1500, "Like new": 2750 }[P.condition];
+    const ids = d.conditions.map(c => c.id);
+    const pickId = ids.includes(want) ? want : /new/i.test(P.condition || "") ? ids.find(i => i < 2000) : ids.find(i => [3000, 2750, 2990, 4000, 5000].includes(i)) || ids[0];
+    if (pickId) cond.value = pickId;
+    const box = $("#asp"); box.replaceChildren();
+    for (const a of aspects) {
+      const id = "a-" + a.name.replace(/\W+/g, "_");
+      if (a.mode === "SELECTION_ONLY" && a.values.length) {
+        // eBay only accepts one of its own words here. A free-typed word is refused with "Core Inventory Service internal error".
+        const want = closest(a.values, guess(a.name));
+        const sel = el("select", { id }, el("option", { value: "" }, "Pick one"), ...a.values.map(v => el("option", { value: v }, v)));
+        sel.value = want;
+        box.append(el("label", {}, el("b", { class: a.required ? "req" : null }, a.name), sel));
+      } else {
+        const inp = el("input", { id, list: id + "-l", value: guess(a.name) });
+        const dl = el("datalist", { id: id + "-l" }, ...a.values.map(v => el("option", { value: v })));
+        box.append(el("label", {}, el("b", { class: a.required ? "req" : null }, a.name), inp, dl));
+      }
+    }
+  } catch (e) { $("#asp").textContent = e.message; }
+}
+$("#files").addEventListener("change", async e => {
+  const files = [...e.target.files]; e.target.value = "";
+  for (const f of files) {
+    $("#phs").textContent = "Uploading " + f.name + "…";
+    try {
+      const blob = await shrink(f);
+      const { imageUrl } = await api("image", { method: "POST", headers: { "content-type": blob.type || "image/jpeg" }, body: blob });
+      imgs.push(imageUrl); $("#ph").append(el("img", { src: URL.createObjectURL(blob), alt: "" }));
+      $("#phs").textContent = imgs.length + " photo" + (imgs.length === 1 ? "" : "s") + " on eBay";
+    } catch (err) { $("#phs").textContent = err.message; $("#phs").className = "st err"; }
+  }
+});
+async function shrink(f) {
+  try { const b = await createImageBitmap(f), s = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement("canvas");
+    c.width = Math.round(b.width * s); c.height = Math.round(b.height * s); c.getContext("2d").drawImage(b, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, "image/jpeg", .88)) || f; } catch (e) { return f; }
+}
+$("#go").addEventListener("click", async () => {
+  const out = $("#out"), btn = $("#go");
+  const asp = {}; let missing = [];
+  for (const a of aspects) { const v = document.getElementById("a-" + a.name.replace(/\W+/g, "_")).value.trim(); if (v) asp[a.name] = [v]; else if (a.required) missing.push(a.name + (a.mode === "SELECTION_ONLY" ? " (pick from the list)" : "")); }
+  if (!imgs.length) missing.push("a photo");
+  if (missing.length) { out.className = "st err"; out.textContent = "Still need: " + missing.join(", "); return; }
+  btn.disabled = true; btn.textContent = "Posting…"; out.className = "st"; out.textContent = "";
+  try {
+    const r = await api("publish", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
+      sku: P.sku, title: $("#title").value, price: $("#price").value, description: $("#desc").value, categoryId: $("#cat").value,
+      conditionId: Number($("#cond").value), aspects: asp, imageUrls: imgs }) });
+    $("#form").innerHTML = "";
+    try { localStorage.removeItem(PEND_LS); } catch (e) {}
+    const g = $("#gate"); g.hidden = false; g.innerHTML = "<h1>Live on <span>eBay</span> ✓</h1>";
+    g.append(el("a", { class: "btn", href: r.url, target: "_blank" }, "View listing"));
+    let told = false; try { told = await tellMyGarage(r.url); } catch (e) { told = false; }
+    if (told) g.append(el("p", { class: "st ok" }, "My Garage is updated. This item now shows Posted on eBay. You can close this tab."));
+    else {
+      const copy = el("button", { class: "btn g" }, "Copy link for My Garage");
+      copy.onclick = () => navigator.clipboard.writeText(r.url).then(() => { copy.textContent = "Copied. Paste it in My Garage → It's live"; });
+      g.append(copy);
+    }
+  } catch (e) { btn.disabled = false; btn.textContent = "Post to eBay"; out.className = "st err"; out.textContent = e.message; }
+});
+})();
+</script></body></html>
