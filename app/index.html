@@ -501,7 +501,7 @@ i.slogo{display:inline-grid;place-items:center;font:700 6.5px/1 var(--font-m);fo
 #si-sync{margin-top:2px}
 /* status sheet */
 #ov{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}
-.ovp{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--act);padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.ovp{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--act);border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
 @media (min-width:720px){#ov{align-items:center}.ovp{border-top-width:1px;border-left:4px solid var(--act)}}
 .stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stgrid.two{grid-template-columns:repeat(2,1fr)}
@@ -1351,7 +1351,36 @@ function askPosted() {
   document.body.append(ov);
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && rowWait) setTimeout(askPosted, 350); });
+/* Facebook on a phone gets no link at all. Its iPhone app takes every facebook.com link and has no listing screen
+   for them, so it showed an empty search (Kris, three times). This sheet hands over the parts to paste instead. */
+const fbByHand = k => k === "fb" && typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches;
+function fbSheet(it) {
+  closeOv();
+  const pics = (it.photos || []).slice(0, 10);
+  let files = null; // fetched as the sheet opens, so the share sheet can open straight from the tap
+  const save = h("button", { class: "btn", type: "button", disabled: true }, ic("save", 16), "Getting photos");
+  const base = (it.title || "item").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "item";
+  if (pics.length) Promise.all(pics.map(async (pid, i) => { const r = await fetch(BLOB + encodeURIComponent(pid)); if (!r.ok) throw new Error("photo"); const b = await r.blob(); return new File([b], base + "-" + (i + 1) + ".jpg", { type: b.type || "image/jpeg" }); }))
+    .then(f => { files = f; save.disabled = false; save.lastChild.textContent = pics.length === 1 ? "Save the photo" : "Save " + pics.length + " photos"; })
+    .catch(() => { save.lastChild.textContent = "Couldn't load the photos"; });
+  save.addEventListener("click", async () => {
+    if (!files) return;
+    if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+    toast("Couldn't save here. Press and hold a photo on the item instead.");
+  });
+  const part = (label, val) => val ? h("button", { class: "btn", type: "button", onclick: () => copy(String(val), label + " copied.") }, ic("copy", 16), "Copy " + label.toLowerCase()) : null;
+  const box = h("div", { class: "ovp", role: "dialog", "aria-modal": "true", "aria-label": "Post on Facebook" },
+    h("h3", { class: "caps" }, "Post on Facebook"),
+    h("p", { class: "small muted" }, "Save the photos. Then in Facebook: Marketplace, Create new listing, Item for sale. Come back here to copy each part."),
+    pics.length ? save : null,
+    part("Title", str(it.title)), part("Price", it.price ? Math.round(it.price) : ""), part("Description", listingText(it, "fb")),
+    h("div", { class: "row" }, h("button", { class: "btn pri", type: "button", onclick: () => { closeOv(); markPosted(it.id, "fb"); if (cur) openItem(it.id); } }, "It's live"), h("button", { class: "btn", type: "button", onclick: closeOv }, "Close")));
+  const ov = h("div", { id: "ov" }, box);
+  ov.addEventListener("click", e => { if (e.target === ov) closeOv(); });
+  document.body.append(ov);
+}
 function openSite(k, it) { // the post page for one site, from a tap: copies the listing, opens the site, asks on return
+  if (fbByHand(k)) { fbSheet(it); return; }
   const a = document.createElement("a"); a.href = rowHref(k, it); a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove();
   copy(listingText(it, k), "Listing copied. Opening " + SITES[k].short + ".", "Opening " + SITES[k].short + ".");
   rowWait = { id: it.id, k };
@@ -1840,9 +1869,7 @@ function publishUrl(k, it = cur, pid = curId) {
   const site = SITES[k];
   // The long #my-garage=... tail only feeds the Chrome add-on, which phones don't have (the listing is copied for pasting instead).
   // On a touch screen it can make an app (Facebook's) lose the page it was sent to, so phones get the plain post page.
-  // iPhone hands every facebook.com link to the Facebook app, which has no listing screen for it and shows an empty search.
-  // Facebook's own app-site-association file excludes links ending in #no_universal_links, so those stay in the browser.
-  if (site.how === "fill" && typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches) return k === "fb" ? site.open + "#no_universal_links" : site.open;
+  if (site.how === "fill" && typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches) return site.open;
   const eb = k === "ebay" && S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? S.cfg.ebay : null;
   const photos = window.MY_GARAGE_APP ? it.photos.slice(0, 12).map(id => ORIGIN + "/_blob/" + encodeURIComponent(id)) : undefined;
   const payload = { id: pid || undefined, photos, k: eb ? str(eb.key) : undefined, sku: eb ? "GR-" + String(pid || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40) : undefined, v: 1, site: k, title: str(it.title), description: listingText(it, k), price: it.price || null, brand: str(it.brand),
@@ -2148,6 +2175,7 @@ function renderSheet() {
       else toast(k === "goat" ? "Opening Alias." : "Opening StockX. Tap Sell, then your size.");
       pubWait = k; setTimeout(drawPub, 400);
     } }, ic("out", 16), label || (k === "goat" ? "Alias" : "StockX"));
+    if (fbByHand(k)) return h("button", { class: cls, type: "button", "aria-label": "Post to " + site.name, onclick: () => fbSheet(cur) }, ic("send", 16), label || "Post");
     return h("a", { class: cls, href: publishUrl(k), target: "_blank", rel: "noopener", "aria-label": "Post to " + site.name, onclick: e => {
       e.currentTarget.href = publishUrl(k);
       const msg = direct ? "Opening eBay with your photos." : site.how === "app" ? "Listing copied. Paste it in the " + site.short + " app." : coarse ? "Listing copied. Paste it on " + site.short + "." : "Opening " + site.short + ". Autofill drops in the text and photos.";
