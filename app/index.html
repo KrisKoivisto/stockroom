@@ -768,7 +768,7 @@ const SITE_WHY = {
 /* where each site keeps buyer messages */
 const INBOX = { ebay: "https://mesg.ebay.com/mesgweb/ViewMessages/0", fb: "https://www.facebook.com/marketplace/inbox/", depop: "https://www.depop.com/messages/",
   etsy: "https://www.etsy.com/messages", offerup: "https://offerup.com/inbox", vinted: "https://www.vinted.com/inbox", poshmark: "https://poshmark.com/news" };
-const AUTOFILL_URL = "https://garage-kk.netlify.app/autofill.html";
+const AUTOFILL_URL = "https://my-garage.kriskoivisto.com/autofill.html";
 const DEFAULT_ON = { ebay: true, fb: true };
 const CONDITIONS = ["New with tags", "New without tags", "Like new", "Good", "Fair", "For parts or repair"];
 /* Statuses. My Garage works the status out by itself, and you can change it from the card or the item page.
@@ -3154,7 +3154,7 @@ function cfgDoc(extra) {
 function ebaySetup() {
   if (S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key)
     return h("div", { class: "site" }, h("span", { class: "small muted" }, "eBay server: " + httpsOnly(S.cfg.ebay.url).replace(/^https:\/\//, "") + " · key saved"));
-  const url = h("input", { class: "in", id: "eb-url", type: "url", autocomplete: "off", value: "https://garage-kk.netlify.app" });
+  const url = h("input", { class: "in", id: "eb-url", type: "url", autocomplete: "off", value: "https://my-garage.kriskoivisto.com" });
   const key = h("input", { class: "in", id: "eb-key", type: "password", autocomplete: "off", placeholder: "Paste GARAGE_KEY" });
   const save = h("button", { class: "btn sm pri", type: "button", onclick: async () => {
     const u = httpsOnly(url.value.trim().replace(/\/+$/, "")), k = key.value.trim();
@@ -3174,7 +3174,7 @@ function renderSites() {
   const conn = h("div", { class: "sec" }, h("h3", { class: "caps" }, "Connections"));
   const line = (k, state, cta) => h("div", { class: "site" }, h("div", { class: "row" }, dot(k), h("span", { class: "pname grow" }, SITES[k].name), state, cta || null));
   const pill = (cls, t) => h("span", { class: "pill " + cls }, t);
-  const ext = h("a", { class: "btn sm pri", href: "https://garage-kk.netlify.app/autofill.html", target: "_blank", rel: "noopener" }, "Get Autofill", ic("out", 14));
+  const ext = h("a", { class: "btn sm pri", href: "https://my-garage.kriskoivisto.com/autofill.html", target: "_blank", rel: "noopener" }, "Get Autofill", ic("out", 14));
   const appUrl = S.cfg.ebay && httpsOnly(S.cfg.ebay.url) && S.cfg.ebay.key ? httpsOnly(S.cfg.ebay.url) + "/?k=" + encodeURIComponent(str(S.cfg.ebay.key)) : "";
   if (!window.MY_GARAGE_APP) conn.append(h("div", { class: "site" }, h("div", { class: "row" }, h("span", { class: "grow" }, h("strong", null, "My Garage app"), h("span", { class: "small muted", style: "display:block" },
     appUrl ? "Tap Copy link, open the My Garage app on your phone and paste it in the Unlock box. Once per phone." : "Unlocks once the My Garage server is up.")),

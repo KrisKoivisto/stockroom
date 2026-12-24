@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const SITE = "https://garage-kk.netlify.app";
+const SITE = "https://my-garage.kriskoivisto.com"; // his own domain, never the netlify.app one (Kris)
 const root = new URL("../", import.meta.url);
 const at = p => new URL(p, root).pathname;
 const out = at("my-garage-ios/ios/App/App/public");
