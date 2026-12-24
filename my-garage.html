@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="7ea6204c7c06">
+<meta name="my-garage-build" content="e45b6d9e7d25">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -309,7 +309,23 @@ input[type=range]{width:100%;accent-color:var(--act)}
 .addhand{align-self:flex-start}
 #check-frame.full{position:fixed;inset:0;width:100vw;height:100dvh;z-index:200;background:#000}
 /* live prices */
-#it-live{padding-bottom:14px}
+#it-live{padding:0!important;display:block}
+#it-live>summary{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;list-style:none}
+#it-live>summary::-webkit-details-marker{display:none}
+#it-live>summary .grow{min-width:0;display:flex;flex-direction:column;gap:2px}
+#it-live>summary small{color:var(--muted);font-size:.78rem;line-height:1.3}
+#it-live>summary .ic{flex:none;transition:transform .15s;color:var(--muted)}
+#it-live[open]>summary .ic{transform:rotate(90deg)}
+.livb{display:flex;flex-direction:column;gap:8px;padding:0 12px 12px}
+.livb .chips{flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none}
+.livb .chip{flex:none;font-size:.7rem!important;padding:5px 10px!important;min-height:30px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--act);background:var(--act-soft)}
+.seg b{font:400 20px/1.1 var(--font-d)}.seg small{font-size:.66rem;color:var(--muted);white-space:nowrap}
+.livb .yours{display:flex;align-items:center;gap:8px}.livb .yours .in{width:84px;flex:none}.livb .yours .fl{flex:none}
+.livb .lv{padding:6px 0;gap:8px}.livb .lv img,.livb .lv .noimg{width:40px;height:40px;border-radius:8px}
+.livb .lv .t{font-size:.8rem}.livb .lv .t span{-webkit-line-clamp:1}.livb .lv .p{font-size:17px}
 .kpi.pick{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .kpi.pick[aria-pressed="true"]{border-color:var(--act);box-shadow:inset 0 -3px 0 var(--act)}
 .kpi.pick small{text-shadow:none}
@@ -2567,7 +2583,10 @@ function renderSheet() {
 
   /* ---- live prices: what it's listed for on eBay right now, with eBay's own details as tap questions ----
      The app only: inside Claude the page can't reach eBay. Shoes get their numbers from Sole Index instead. */
-  const liveSec = h("section", { class: "sec flat", id: "it-live" });
+  // Price research: eBay's asking prices now, plus Claude's starting price. Folds shut once the item is posted or sold.
+  const liveSum = h("summary", null), liveBody = h("div", { class: "livb" });
+  const liveSec = h("details", { class: "sec", id: "it-live", open: !cur.sold && (!postedOn(cur).length || !!liveAuto) }, liveSum, liveBody);
+  let upOn = postedOn(cur).length; // posting somewhere folds the box away
   const liveOn = !!window.MY_GARAGE_APP && !kicks;
   const LIVE = LIVE_NAMES;
   let liveBusy = false, liveErr = "", liveTab = "", liveAll = false;
@@ -2618,52 +2637,60 @@ function renderSheet() {
   function drawLive() {
     if (!liveOn) return;
     const L = cur.live, kids = [];
-    kids.push(h("div", { class: "row" }, h("h3", { class: "grow caps" }, "Live prices"), h("span", { class: "pill" }, "eBay · asking now")));
+    const have = L && L.groups ? ["used", "new", "refurb", "parts"].filter(g => L.groups[g]) : [];
+    const tab = have.length ? (have.includes(liveTab) ? liveTab : liveGroup(L)) : "";
+    const st = tab ? L.groups[tab] : null, mid = st ? Math.round(st.mid) : 0;
+    const at = L && L.at ? day(L.at) : "";
+    const draw = () => liveSum.replaceChildren(
+      h("span", { class: "grow" }, h("h3", { class: "caps" }, "Price research"),
+        h("small", null, mid ? "eBay " + LIVE[tab].toLowerCase() + " about " + money(mid) + " · yours " + (cur.price ? money(cur.price) : "not set") : "See what it goes for. You set the price.")),
+      ic("chev", 16));
+    draw();
+    const setPrice = v => { set("price", v); if (openKey === "price") toggle("price", true); paint(); drawPub(); drawLive(); };
+    kids.push(h("p", { class: "small muted" }, "Current market research to help you price it with AI. Your price wins."));
+    const mine = h("input", { class: "in", id: "it-live-price", type: "number", inputmode: "decimal", value: cur.price || "", placeholder: "$", "aria-label": "Your price" });
+    mine.addEventListener("change", () => { const v = num(mine.value); if (v > 0) setPrice(v); });
+    const ai = cur.suggest && num(cur.suggest.price);
+    kids.push(h("div", { class: "yours" }, h("span", { class: "fl" }, "Yours"), mine,
+      h("div", { class: "chips" },
+        ai && ai !== cur.price ? h("button", { class: "chip", type: "button", onclick: () => setPrice(ai) }, "AI " + money(ai)) : null,
+        mid && mid !== cur.price ? h("button", { class: "chip", type: "button", onclick: () => setPrice(mid) }, "eBay " + money(mid)) : null)));
     const inp = h("input", { class: "in", id: "it-live-q", value: liveWords(), placeholder: "Meta Quest 2 128GB", "aria-label": "What to look up", enterkeyhint: "search", maxlength: "120", autocomplete: "off" });
     const go = () => liveLookup({ q: inp.value });
     inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
     kids.push(h("div", { class: "row" }, h("div", { class: "grow" }, inp),
-      h("button", { class: L ? "btn sm" : "btn sm pri", type: "button", disabled: liveBusy, onclick: go }, liveBusy ? "Checking eBay…" : L ? "Look up" : "Check eBay")));
+      h("button", { class: L ? "btn sm" : "btn sm pri", type: "button", disabled: liveBusy, onclick: go }, liveBusy ? "Checking…" : L ? "Refresh" : "Check eBay")));
     if (liveErr) kids.push(note("", "warn", liveErr));
-    if (!L) { if (!liveBusy && !liveErr) kids.push(h("p", { class: "small muted" }, "What it's listed for right now, used and new. Pulled live from eBay.")); liveSec.replaceChildren(...kids); return; }
+    if (!L) { liveBody.replaceChildren(...kids); return; }
 
+    // eBay's category and its narrowing questions: one swipeable row each.
     const aisles = (L.cats || []).filter(c => c && c.id && c.name);
-    if (aisles.length > 1 && L.cat) kids.push(h("div", { class: "f" }, h("span", { class: "fl" }, "Looking in"),
-      h("div", { class: "chips wrapc", role: "group", "aria-label": "eBay category" }, aisles.map(c =>
-        h("button", { class: "chip", type: "button", "aria-pressed": String(c.id === L.cat.id), disabled: liveBusy, onclick: () => { if (c.id !== L.cat.id) liveLookup({ cat: c.id }); } }, c.name)))));
-    for (const qn of L.asked || []) kids.push(h("div", { class: "f" }, h("span", { class: "fl" }, qn.aspect === "Model" ? "Which one is it?" : qn.aspect),
-      h("div", { class: "chips wrapc", role: "group", "aria-label": qn.aspect }, qn.options.map(o => {
-        const on = L.labels && L.labels[qn.aspect] === o.v;
-        return h("button", { class: "chip", type: "button", "aria-pressed": String(on), disabled: liveBusy, onclick: () => liveLookup({ pick: { aspect: qn.aspect, opt: on ? null : o } }) },
-          o.v, h("span", { class: "cnt mono" }, Number(o.n).toLocaleString("en-US")));
-      }))));
+    if (aisles.length > 1 && L.cat) kids.push(h("div", { class: "chips", role: "group", "aria-label": "eBay category" }, aisles.map(c =>
+      h("button", { class: "chip", type: "button", "aria-pressed": String(c.id === L.cat.id), disabled: liveBusy, onclick: () => { if (c.id !== L.cat.id) liveLookup({ cat: c.id }); } }, c.name))));
+    for (const qn of L.asked || []) kids.push(h("div", { class: "chips", role: "group", "aria-label": qn.aspect }, qn.options.map(o => {
+      const on = L.labels && L.labels[qn.aspect] === o.v;
+      return h("button", { class: "chip", type: "button", "aria-pressed": String(on), disabled: liveBusy, onclick: () => liveLookup({ pick: { aspect: qn.aspect, opt: on ? null : o } }) },
+        o.v, h("span", { class: "cnt mono" }, Number(o.n).toLocaleString("en-US")));
+    })));
 
-    const have = ["used", "new", "refurb", "parts"].filter(g => L.groups[g]);
     if (!have.length) {
       kids.push(note("info", "warn", h("strong", null, "Nothing listed that matches. "), "Try fewer words, or just the brand and model."));
-      liveSec.replaceChildren(...kids); return;
+      liveBody.replaceChildren(...kids); return;
     }
-    const tab = have.includes(liveTab) ? liveTab : liveGroup(L);
     const shown = [...have.filter(g => g === "used" || g === "new"), ...have.filter(g => g !== "used" && g !== "new").sort((a, b) => L.groups[b].n - L.groups[a].n)].slice(0, 3);
-    kids.push(h("div", { class: "kpis" }, shown.map(g => h("button", { class: "kpi pick", type: "button", "aria-pressed": String(g === tab), onclick: () => { liveTab = g; drawLive(); } },
-      h("span", { class: "fl" }, LIVE[g]), h("b", null, money(Math.round(L.groups[g].mid))),
-      h("small", null, money(Math.round(L.groups[g].low)) + "–" + money(Math.round(L.groups[g].high))),
-      h("small", null, Number(L.counts[g] || L.groups[g].n).toLocaleString("en-US") + " listed")))));
-    const st = L.groups[tab];
-    if (!cur.price && st) kids.push(h("div", { class: "row" }, h("button", { class: "chip", type: "button", onclick: () => { set("price", Math.round(st.mid)); if (openKey === "price") toggle("price", true); paint(); drawLive(); } },
-      "Use " + money(Math.round(st.mid)), h("span", { class: "cnt" }, "middle of " + LIVE[tab].toLowerCase() + " listings"))));
-    const every = L.listings[tab] || [], rows = liveAll ? every : every.slice(0, 5);
-    if (rows.length) kids.push(h("div", { class: "f" }, h("span", { class: "fl" }, LIVE[tab] + " right now, cheapest to dearest"),
-      h("div", null, rows.map(x => h("a", { class: "lv", href: httpsOnly(x.url) || "https://www.ebay.com/", target: "_blank", rel: "noopener" },
-        httpsOnly(x.img) ? h("img", { src: httpsOnly(x.img), alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : h("span", { class: "noimg" }),
-        h("span", { class: "t" }, h("span", null, x.title), h("small", null, [x.cond, x.ship ? "incl. " + money(x.ship) + " shipping" : "free shipping"].filter(Boolean).join(" · "))),
-        h("span", { class: "p" }, money(x.total)))),
-        every.length > rows.length ? h("button", { class: "btn sm", type: "button", style: "margin-top:8px", onclick: () => { liveAll = true; drawLive(); } }, "Show all " + every.length) : null)));
-    const t = new Date(L.at), when = isNaN(t) ? "" : day(L.at) + ", " + t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    kids.push(h("div", { class: "seg" }, shown.map(g => h("button", { type: "button", "aria-pressed": String(g === tab), onclick: () => { liveTab = g; liveAll = false; drawLive(); } },
+      h("small", null, LIVE[g] + " · " + Number(L.counts[g] || L.groups[g].n).toLocaleString("en-US")), h("b", null, money(Math.round(L.groups[g].mid))),
+      h("small", null, money(Math.round(L.groups[g].low)) + "–" + money(Math.round(L.groups[g].high)))))));
+    const every = L.listings[tab] || [], rows = liveAll ? every : every.slice(0, 3);
+    if (rows.length) kids.push(h("div", null, rows.map(x => h("a", { class: "lv", href: httpsOnly(x.url) || "https://www.ebay.com/", target: "_blank", rel: "noopener" },
+      httpsOnly(x.img) ? h("img", { src: httpsOnly(x.img), alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : h("span", { class: "noimg" }),
+      h("span", { class: "t" }, h("span", null, x.title), h("small", null, [x.cond, x.ship ? "incl. " + money(x.ship) + " shipping" : "free shipping"].filter(Boolean).join(" · "))),
+      h("span", { class: "p" }, money(x.total)))),
+      every.length > rows.length ? h("button", { class: "btn sm", type: "button", style: "margin-top:6px", onclick: () => { liveAll = true; drawLive(); } }, "Show all " + every.length) : null));
     const words = encodeURIComponent([L.labels && L.labels.Model, ...Object.entries(L.labels || {}).filter(([a]) => a !== "Model").map(([, v]) => v)].filter(Boolean).join(" ") || L.q);
-    kids.push(h("p", { class: "small muted" }, Number(L.total).toLocaleString("en-US") + " Buy It Now listings" + (L.cat && L.cat.name ? " in " + L.cat.name : "") + (when ? ". Checked " + when : "") +
-      ". These are asking prices with shipping, not sold prices. ", h("a", { href: SITES.ebay.find(words), target: "_blank", rel: "noopener" }, "See what sold on eBay")));
-    liveSec.replaceChildren(...kids);
+    kids.push(h("p", { class: "fh" }, "Asking prices with shipping, not sold." + (at ? " Checked " + at + "." : "") + " ",
+      h("a", { href: SITES.ebay.find(words), target: "_blank", rel: "noopener" }, "What sold")));
+    liveBody.replaceChildren(...kids);
   }
 
   /* ---- post it ---- */
@@ -2733,6 +2760,8 @@ function renderSheet() {
     return card;
   }
   function drawPub() {
+    if (postedOn(cur).length > upOn) liveSec.open = false;
+    upOn = postedOn(cur).length;
     pub.replaceChildren();
     const live = postedOn(cur), all = recommend(cur);
     // Shoes: the four sites in a fixed order (StockX takes new pairs only). Everything else: the best three for that kind of item.
@@ -2889,6 +2918,7 @@ counter is the dollar amount you countered at, or 0 if you didn't counter.`;
   const quickDone = kicks && cur.photos.length >= 1 && !!cur.condition && !!cur.price;
   if (kicks) drawQuick();
   if (kicks && !quickDone) body.append(quickSec);
+  liveSec.addEventListener("toggle", () => drawLive()); // shows the price as it is now
   if (liveOn) { body.append(liveSec); drawLive(); if (liveAuto) { const q = liveAuto === true ? null : liveAuto; liveAuto = false; liveLookup(q ? { q } : {}); } }
   liveAuto = false;
   body.append(pub, offersSec, soldSec);
