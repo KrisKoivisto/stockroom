@@ -60,4 +60,13 @@ assert.equal(r.status, 200); assert.equal(r.body.owner, true);                  
 r = await appleSignIn(store, { id: "abc123", name: "Sam", owner: false }, "kris-apple", { ...fns, now: T });
 assert.equal(r.status, 409);                                                              // a friend can't take Kris's Apple ID
 assert.equal(claimOpen(null), false); assert.equal(claimOpen({ until: "2000-01-01T00:00:00Z" }), false);
+// Public sign-up (App Store): an unknown Apple ID gets its own new stash, the same one next time, and never the owner's
+const signUp = { ...fns, now: T, signUp: true, newId: () => "aaaaaaaaaaaa" };
+r = await appleSignIn(store, null, "new-person", signUp);
+assert.equal(r.status, 200); assert.equal(r.body.owner, false); assert.equal(r.created, "aaaaaaaaaaaa");
+assert.equal(mem.get("user/aaaaaaaaaaaa").public, true);
+r = await appleSignIn(store, null, "new-person", signUp);
+assert.equal(r.status, 200); assert.equal(r.created, undefined);
+r = await appleSignIn(store, null, "kris-apple", signUp);
+assert.equal(r.body.owner, true);
 console.log("apple + cors + sign-in flow: all good");

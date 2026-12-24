@@ -195,10 +195,17 @@
 
   /* ---------- sample (Claude photo ID) ---------- */
   const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(blob); });
-  const CODE = { not_configured: "sampling_disabled", refusal: "refused", rate_limited: "rate_limited", invalid_json: "invalid_json", cancelled: "cancelled" };
+  const CODE = { declined: "declined", not_configured: "sampling_disabled", refusal: "refused", rate_limited: "rate_limited", invalid_json: "invalid_json", cancelled: "cancelled" };
   const sample = {
     limits: async () => ({ images: { maxCount: 4 } }),
     async json(prompt, opts = {}) {
+      // Apple guideline 5.1.2: say that an outside AI gets the photos, and ask, before the first send.
+      let agreed = false;
+      try { agreed = localStorage.getItem("my_garage_ai_ok") === "1"; } catch { /* private mode */ }
+      if (!agreed) {
+        if (!confirm("To write your listing, My Garage sends your photos and item details to Claude, an AI made by Anthropic. Send them?")) throw err("declined");
+        try { localStorage.setItem("my_garage_ai_ok", "1"); } catch { /* private mode */ }
+      }
       const images = [];
       for (const b of (opts.images || []).slice(0, 4)) images.push({ media_type: /^image\/(png|webp|gif)$/.test(b.type) ? b.type : "image/jpeg", data: await b64(b) });
       try {

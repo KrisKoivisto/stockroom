@@ -3,7 +3,7 @@
 // POST   /api/asset            -> body is the image bytes, content-type set; returns { id }
 // DELETE /api/asset?id=...     -> removes it
 import { getStore } from "@netlify/blobs";
-import { json, whoIs } from "../lib/my-garage.mjs";
+import { json, whoIs, users, month } from "../lib/my-garage.mjs";
 import { withCors } from "../lib/my-garage.mjs";
 
 export const config = { path: ["/_blob/:id", "/api/asset"] };
@@ -29,6 +29,14 @@ export default withCors(async (req, context) => {
     if (!/^image\/(jpeg|png|webp|gif|heic|heif|avif)$/.test(type)) return json({ error: "Images only." }, 415);
     const buf = await req.arrayBuffer();
     if (!buf.byteLength || buf.byteLength > MAX) return json({ error: "Photo is empty or over 6 MB." }, 413);
+    if (!user.owner) { // App Store sign-ups: 150 photos a month, so storage can't be run up
+      const rec = await users().get("user/" + user.id, { type: "json" });
+      if (rec && rec.public) {
+        const tally = "up/" + user.id + "/" + month(), n = ((await users().get(tally, { type: "json" })) || {}).n || 0;
+        if (n >= 150) return json({ error: "That's this month's photo limit. It resets on the 1st." }, 429);
+        await users().setJSON(tally, { n: n + 1 });
+      }
+    }
     const id = crypto.randomUUID().replace(/-/g, "");
     await s.set(id, buf, { metadata: { type, owner: user.id, at: new Date().toISOString() } });
     return json({ id, url: "/_blob/" + id });

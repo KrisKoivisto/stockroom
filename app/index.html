@@ -558,6 +558,7 @@ details.sec>summary h3{font-family:var(--font-d);font-weight:400;text-transform:
 .sticker,.sticker.big{border-radius:10px!important}
 .fl{font:800 .7rem var(--font-b)!important;letter-spacing:.05em!important;text-transform:uppercase;color:var(--muted)!important}
 #toast{border-radius:12px!important;font:700 .85rem var(--font-b)!important}
+body.locked #dash,body.locked #stash-check,body.locked #q,body.locked #add-hand,body.locked #chips,body.locked #list,body.locked .gear{display:none!important}
 /* Post it: one row per site, same size every time. */
 .pub{border:1px solid var(--line)!important;padding:12px!important;gap:8px!important}
 .pub .phead .caps{font-size:1.05rem}
@@ -1068,6 +1069,7 @@ const sampleMsg = e => ({
   refused: "Claude wouldn't write this one. Fill it in by hand.",
   invalid_json: "Claude's answer came back garbled. Try again.",
   cancelled: "Stopped.",
+  declined: "Nothing was sent. Fill it in by hand.",
   ...(e && e.reason === "month_cap" ? { rate_limited: "That's this month's Claude write-ups used up. They reset on the 1st. You can still fill it in by hand." } : {}),
 }[e && e.code] || "Claude couldn't be reached. Try again.");
 
@@ -1282,6 +1284,9 @@ function renderShelf() {
   sn.hidden = !(S.dead || (S.slow && !S.loaded));
   sn.textContent = S.dead || "Can't reach your inventory yet. It shows up when the connection is back.";
   $("#unlock").hidden = !S.nokey;
+  $("#add-hand").lastChild.textContent = checkOn() ? "Add by hand" : "Add an item";
+  if (S.nokey && appleNative()) $("#unlock-link").placeholder = "Have an invite link? Paste it";
+  document.body.classList.toggle("locked", !!S.nokey); // signed out: only the way in shows
   $("#apple-in").hidden = !(S.nokey && appleNative());
 
   const q = S.q.toLowerCase();
@@ -3085,7 +3090,7 @@ $("#apple-in").addEventListener("click", async () => {
     try { localStorage.setItem("my_garage_key", d.key); localStorage.removeItem("my_garage_cache_v1"); } catch { /* private mode */ }
     location.reload();
   } catch (e) {
-    if (!e.cancelled) { sn.hidden = false; sn.textContent = e.code === "no_account" ? "No stash is tied to that Apple ID yet. Paste your install link below once, then tap Link Apple ID in Settings." : e.message; }
+    if (!e.cancelled) { sn.hidden = false; sn.textContent = e.message; }
   } finally { btn.disabled = false; }
 });
 function appleSec() {
@@ -3145,7 +3150,7 @@ function friendsSec() {
 function mySec() {
   const me = S.me || {};
   return h("div", { class: "sec", id: "mine" }, h("h3", { class: "caps" }, "My Garage"),
-    h("p", { class: "small muted" }, "Signed in as " + (me.name || "you") + ". Your stash is private. Kris set this up and can remove it, but your items stay yours."),
+    h("p", { class: "small muted" }, "Your stash is private to you. Delete My Garage erases your items, photos, eBay connection and account."),
     h("div", { class: "row" }, confirmBtn("Delete My Garage", "Erase everything for good?", async () => {
       try { await appApi("/api/me", "DELETE"); } catch (e) { toast(e.message); return; }
       try { localStorage.removeItem("my_garage_key"); localStorage.removeItem("my_garage_cache_v1"); } catch { /* fine */ }
@@ -3290,7 +3295,7 @@ route(); renderShelf();
 (async () => {
   const c = window.claude;
   if (ownerHint) { document.body.classList.remove("friend"); route(); }
-  if (!c || !c.use) { S.loaded = true; S.nokey = !!window.MY_GARAGE_APP; S.dead = window.MY_GARAGE_APP ? (appleNative() ? "Sign in with Apple, or unlock once: paste your install link below. Already unlocked on another device? Gear, then Copy link." : "Open your install link once on this device and it stays unlocked, or paste it below. Already unlocked on another device? Gear, then Copy link." + appleWhy()) : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
+  if (!c || !c.use) { S.loaded = true; S.nokey = !!window.MY_GARAGE_APP; S.dead = window.MY_GARAGE_APP ? (appleNative() ? "Snap it, price it, sell it. Sign in with Apple to start your stash. Have an invite link? Paste it below." : "Open your install link once on this device and it stays unlocked, or paste it below. Already unlocked on another device? Gear, then Copy link." + appleWhy()) : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
   const use = n => c.use(n).catch(() => null);
   const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
   SHEET.mcp = mcp;
