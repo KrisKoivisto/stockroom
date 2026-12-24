@@ -4,6 +4,13 @@
    Inside Claude this file is never loaded. */
 (() => {
   if (window.claude && window.claude.use) return;
+  // One address: my-garage.kriskoivisto.com. Anything opened on the old netlify.app one moves over, taking its key along.
+  if (location.hostname === "garage-kk.netlify.app") {
+    let k = new URLSearchParams(location.search).get("k") || "";
+    try { k = k || localStorage.getItem("my_garage_key") || ""; } catch { /* private mode */ }
+    location.replace("https://my-garage.kriskoivisto.com" + location.pathname + (k ? "?k=" + encodeURIComponent(k) : "") + location.hash);
+    return;
+  }
   window.MY_GARAGE_APP = true;
 
   // Renamed to My Garage on Dec 7, 2026: settings saved under the old names move over once, then the old ones go.

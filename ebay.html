@@ -6,6 +6,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
 <meta name="color-scheme" content="light dark">
+<script>if (location.hostname === "garage-kk.netlify.app") location.replace("https://my-garage.kriskoivisto.com" + location.pathname + location.search + location.hash);</script>
 <style>
 :root{--bg:#1E1D1D;--ink:#141313;--raise:#262424;--line:#2f2d2d;--paper:#F3F1EC;--cement:#AEACAE;--muted:#8c8a8c;--volt:#CEFF00;--volt-ink:#141313;--vt:#CEFF00;--bad:#FF4D55;color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--bg:#F3F1EC;--ink:#FFFFFF;--raise:#E9E6DF;--line:#D9D5CD;--paper:#1E1D1D;--cement:#4A4846;--muted:#6B6866;--vt:#4B6A00;--bad:#D8323B;color-scheme:light}}
@@ -117,7 +118,7 @@ async function addPhoto(blob, n, of) {
   $("#phs").textContent = imgs.length + " photo" + (imgs.length === 1 ? "" : "s") + " on eBay";
 }
 async function pullPhotos() {
-  const urls = (Array.isArray(P.photos) ? P.photos : []).filter(u => typeof u === "string" && u.startsWith(location.origin + "/_blob/")).slice(0, 12);
+  const urls = (Array.isArray(P.photos) ? P.photos : []).filter(u => typeof u === "string" && (u.startsWith(location.origin + "/_blob/") || u.startsWith("https://garage-kk.netlify.app/_blob/"))).slice(0, 12);
   let bad = 0;
   for (let i = 0; i < urls.length; i++) {
     try { const r = await fetch(urls[i]); if (!r.ok) throw 0; await addPhoto(await r.blob(), i + 1, urls.length); }
