@@ -4,7 +4,7 @@
   prep     text, screenshots, categories, age rating, price (free), United States, review contact and notes, newest build
   submit   send version 1.0 to App Review
 This repo is public and so are its run logs: never print a name, phone number or email."""
-import os, sys, json, glob, hashlib, time, urllib.request
+import os, sys, json, glob, hashlib, time, urllib.request, io, contextlib, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asc
 
@@ -64,6 +64,16 @@ def send(method, path, kind, attrs=None, rels=None, rid=None, extra=None):
 def ref(t, i):
     return {'type': t, 'id': i}
 
+def quietly(fn):
+    """These logs are public, and Apple's error text can quote the value it refused (a phone number). Print only codes and field names."""
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        r = fn()
+    if r is None:
+        for code, field in re.findall(r'"code"\s*:\s*"([A-Z_.]+)"|"pointer"\s*:\s*"([^"]+)"', err.getvalue()):
+            print('   apple:', code or field)
+    return r
+
 def upload(set_id, path):
     raw = open(path, 'rb').read()
     b = asc.call('POST', 'appScreenshots', {'data': {'type': 'appScreenshots', 'attributes': {'fileName': os.path.basename(path), 'fileSize': len(raw)},
@@ -121,8 +131,8 @@ def prep():
         print('  screenshots', disp, len(ids))
     attrs = contact(aid); attrs.update({'demoAccountRequired': False, 'notes': L['reviewNotes']})
     d = get('appStoreVersions/%s/appStoreReviewDetail' % vid).get('data')
-    if d: send('PATCH', 'appStoreReviewDetails/' + d['id'], 'appStoreReviewDetails', attrs, rid=d['id'])
-    else: send('POST', 'appStoreReviewDetails', 'appStoreReviewDetails', attrs, {'appStoreVersion': ref('appStoreVersions', vid)})
+    if d: quietly(lambda: send('PATCH', 'appStoreReviewDetails/' + d['id'], 'appStoreReviewDetails', attrs, rid=d['id']))
+    else: quietly(lambda: send('POST', 'appStoreReviewDetails', 'appStoreReviewDetails', attrs, {'appStoreVersion': ref('appStoreVersions', vid)}))
     prices = [x['attributes'].get('customerPrice') for x in get('appPriceSchedules/%s/manualPrices?include=appPricePoint&limit=10' % aid).get('included', []) if x['type'] == 'appPricePoints']
     print('  price now:', prices)
     if not prices or any(float(p) != 0 for p in prices):
