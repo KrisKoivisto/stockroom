@@ -111,10 +111,11 @@ def prep():
         send('PATCH', 'appInfos/' + i['id'], 'appInfos', rels={'primaryCategory': ref('appCategories', 'SHOPPING'), 'secondaryCategory': ref('appCategories', 'UTILITIES')}, rid=i['id'])
         d = get('appInfos/%s/ageRatingDeclaration' % i['id']).get('data')
         if d:
-            off = ['advertising', 'ageAssurance', 'gambling', 'healthOrWellnessTopics', 'lootBox', 'messagingAndChat', 'parentalControls', 'unrestrictedWebAccess', 'userGeneratedContent']
+            off = ['advertising', 'ageAssurance', 'gambling', 'healthOrWellnessTopics', 'lootBox', 'messagingAndChat', 'parentalControls', 'socialMedia', 'unrestrictedWebAccess', 'userGeneratedContent']
             none = ['alcoholTobaccoOrDrugUseOrReferences', 'contests', 'gamblingSimulated', 'gunsOrOtherWeapons', 'medicalOrTreatmentInformation', 'profanityOrCrudeHumor',
                     'sexualContentGraphicAndNudity', 'sexualContentOrNudity', 'horrorOrFearThemes', 'matureOrSuggestiveThemes', 'violenceCartoonOrFantasy',
                     'violenceRealisticProlongedGraphicOrSadistic', 'violenceRealistic']
+            # The Facebook screen only reaches sign-in and the listing form (FacebookPostPlugin.swift), so no social feed and no open web.
             attrs = {k: False for k in off}; attrs.update({k: 'NONE' for k in none})
             send('PATCH', 'ageRatingDeclarations/' + d['id'], 'ageRatingDeclarations', attrs, rid=d['id'])
     send('PATCH', 'appStoreVersions/' + vid, 'appStoreVersions', {'copyright': L['copyright'], 'releaseType': 'AFTER_APPROVAL'}, rid=vid)

@@ -17,7 +17,7 @@ public class FacebookPostPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func open(_ call: CAPPluginCall) {
         guard let raw = call.getString("url"), let url = URL(string: raw), url.scheme == "https",
-              url.host?.hasSuffix("facebook.com") == true, let setup = call.getString("setup") else {
+              FacebookPostController.isFacebook(url), let setup = call.getString("setup") else {
             call.reject("Nothing to open.", "bad_call")
             return
         }
@@ -46,6 +46,22 @@ final class FacebookPostController: UIViewController, WKNavigationDelegate, WKUI
     private var web: WKWebView!
     private var timer: Timer?
     private var filled: [String] = []
+    private var watcher: NSKeyValueObservation?
+    private var bounces = 0
+
+    // This screen is for signing in and listing, not for browsing Facebook or the web (the app's age rating says so).
+    private static let allowed = ["/login", "/checkpoint", "/two_step_verification", "/two_factor", "/twofactor", "/recover",
+                                  "/auth_platform", "/authentication", "/cookie", "/consent", "/privacy", "/confirmemail",
+                                  "/device-based", "/marketplace/create", "/marketplace/you"]
+
+    static func isFacebook(_ url: URL?) -> Bool {
+        guard let host = url?.host?.lowercased() else { return false }
+        return host == "facebook.com" || host.hasSuffix(".facebook.com")
+    }
+
+    private static func isAllowed(_ url: URL) -> Bool {
+        return isFacebook(url) && allowed.contains { url.path.hasPrefix($0) }
+    }
 
     init(url: URL, setup: String, parts: [(String, String)], done: @escaping ([String]) -> Void) {
         self.url = url
@@ -85,9 +101,25 @@ final class FacebookPostController: UIViewController, WKNavigationDelegate, WKUI
         }))
         navigationItem.rightBarButtonItems = [copy, again]
 
+        // Facebook changes pages without a normal page load, so watch the address itself.
+        watcher = web.observe(\.url, options: [.new]) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.keepOnListing() }
+        }
         web.load(URLRequest(url: url))
         // Facebook builds its page in stages and after sign-in, so keep looking for the empty boxes.
         timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.tick() }
+    }
+
+    /// Anywhere else on Facebook (the feed after sign-in, a profile) goes straight back to the listing form.
+    private func keepOnListing() {
+        guard timer != nil, let now = web.url, now.scheme == "https", !FacebookPostController.isAllowed(now) else { return }
+        bounces += 1
+        if bounces <= 6 { web.load(URLRequest(url: url)); return }
+        web.stopLoading()
+        let alert = UIAlertController(title: "Facebook didn't open the listing form",
+                                      message: "Check that Marketplace works in your Facebook account, then try again.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak self] _ in self?.close() })
+        if presentedViewController == nil { present(alert, animated: true) }
     }
 
     private func tick() {
@@ -95,18 +127,19 @@ final class FacebookPostController: UIViewController, WKNavigationDelegate, WKUI
             guard let self = self else { return }
             guard let text = result as? String, !text.isEmpty, let data = text.data(using: .utf8),
                   let got = try? JSONDecoder().decode([String].self, from: data) else {
-                if self.web.url?.host?.hasSuffix("facebook.com") == true && !self.web.isLoading {
+                if FacebookPostController.isFacebook(self.web.url) && !self.web.isLoading {
                     self.web.evaluateJavaScript(self.setup, completionHandler: nil)
                 }
                 return
             }
-            if got.count > self.filled.count { self.filled = got }
+            if got.count > self.filled.count { self.filled = got; self.bounces = 0 }
             self.navigationItem.prompt = self.filled.isEmpty ? nil : "Filled: " + self.filled.joined(separator: ", ")
         }
     }
 
     @objc private func restart() {
         filled = []
+        bounces = 0
         navigationItem.prompt = nil
         web.load(URLRequest(url: url))
     }
@@ -114,6 +147,7 @@ final class FacebookPostController: UIViewController, WKNavigationDelegate, WKUI
     @objc private func close() {
         timer?.invalidate()
         timer = nil
+        watcher = nil
         let result = filled
         dismiss(animated: true) { [done] in done(result) }
     }
@@ -121,13 +155,16 @@ final class FacebookPostController: UIViewController, WKNavigationDelegate, WKUI
     // Keep everything on this screen: no jumping out to the Facebook app.
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        let scheme = navigationAction.request.url?.scheme ?? ""
-        decisionHandler(["https", "http", "about", "data", "blob"].contains(scheme) ? .allow : .cancel)
+        let target = navigationAction.request.url
+        guard ["https", "http", "about", "data", "blob"].contains(target?.scheme ?? "") else { decisionHandler(.cancel); return }
+        // Frames inside Facebook's page (its security checks) load as they are; the page itself stays on Facebook.
+        let wholePage = navigationAction.targetFrame?.isMainFrame ?? true
+        decisionHandler(!wholePage || FacebookPostController.isFacebook(target) ? .allow : .cancel)
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if navigationAction.targetFrame == nil { webView.load(navigationAction.request) }
+        if navigationAction.targetFrame == nil && FacebookPostController.isFacebook(navigationAction.request.url) { webView.load(navigationAction.request) }
         return nil
     }
 }
