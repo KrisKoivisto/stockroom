@@ -4,7 +4,7 @@
   prep     text, screenshots, categories, age rating, price (free), United States, review contact and notes, newest build
   submit   send version 1.0 to App Review
 This repo is public and so are its run logs: never print a name, phone number or email."""
-import os, sys, json, glob, hashlib, time, urllib.request, io, contextlib, re
+import os, sys, json, glob, hashlib, time, urllib.request, urllib.error, io, contextlib, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asc
 
@@ -158,7 +158,17 @@ def submit():
     aid = app_id(); vid = version(aid)
     open_ = [r for r in get('apps/%s/reviewSubmissions?limit=10' % aid).get('data', []) if r['attributes'].get('state') == 'READY_FOR_REVIEW']
     rs = open_[0]['id'] if open_ else send('POST', 'reviewSubmissions', 'reviewSubmissions', {'platform': 'IOS'}, {'app': ref('apps', aid)})['data']['id']
-    send('POST', 'reviewSubmissionItems', 'reviewSubmissionItems', rels={'reviewSubmission': ref('reviewSubmissions', rs), 'appStoreVersion': ref('appStoreVersions', vid)})
+    # Asked by hand, to list every reason Apple gives (codes and titles only; asc.call cuts its message short).
+    body = {'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': {'data': ref('reviewSubmissions', rs)}, 'appStoreVersion': {'data': ref('appStoreVersions', vid)}}}}
+    rq = urllib.request.Request(asc.API + 'reviewSubmissionItems', data=json.dumps(body).encode(), method='POST',
+                                headers={'Authorization': 'Bearer ' + asc.token(), 'Content-Type': 'application/json'})
+    try:
+        urllib.request.urlopen(rq, timeout=60).read(); print('  version added')
+    except urllib.error.HTTPError as e:
+        why = [(x.get('code'), x.get('title')) for err in json.loads(e.read()).get('errors', [])
+               for group in ((err.get('meta') or {}).get('associatedErrors') or {'': [err]}).values() for x in group]
+        for code, title in why: print('  missing:', code, '|', title)
+        if not all('ALREADY' in (c or '') for c, _ in why): sys.exit('Not submitted: %d thing(s) missing, listed above.' % len(why))
     r = send('PATCH', 'reviewSubmissions/' + rs, 'reviewSubmissions', {'submitted': True}, rid=rs)
     if r is None: sys.exit('Not submitted. Apple said why just above.')
     print('submitted:', r['data']['attributes'].get('state'))
