@@ -321,7 +321,7 @@
       x.setAttribute("aria-label", "Hide this");
       x.addEventListener("click", () => done(true));
       box = el("div", { id: "getapp" }, css,
-        el("img", { src: "icon-192.png?v=5", alt: "" }),
+        el("img", { src: "icon-192.png?v=6", alt: "" }),
         el("div", { className: "ga-t" }, el("b", null, "Get the app"), el("span", null, "Own icon. Full screen.")),
         go, x, steps);
       box.setAttribute("role", "region");
