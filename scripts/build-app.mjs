@@ -27,10 +27,10 @@ const head = `<!doctype html>
 <style>html{background:#1E1D1D}@media (prefers-color-scheme:light){html{background:#F3F1EC}}</style>
 <meta name="darkreader-lock">
 <meta name="robots" content="noindex">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
-<link rel="icon" href="favicon.ico?v=4" sizes="48x48">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=4">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=5">
+<link rel="icon" href="favicon.ico?v=5" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=5">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=5">
 `;
 const body = src.slice(0, at).replace('<link rel="artifact-thumbnail" href="thumb.png">\n', "").replace('<meta name="claude:viewport-fit-sides" content="cover">\n', "")
   + "<script>\n" + runtime + "\n</script>\n" + src.slice(at);
