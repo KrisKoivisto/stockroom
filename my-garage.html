@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="797a514d5437">
+<meta name="my-garage-build" content="f5df91fde0ed">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,10 +15,10 @@
 <style>html{background:#1E1D1D}@media (prefers-color-scheme:light){html{background:#F3F1EC}}</style>
 <meta name="darkreader-lock">
 <meta name="robots" content="noindex">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7">
-<link rel="icon" href="favicon.ico?v=7" sizes="48x48">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=7">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=7">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=8">
+<link rel="icon" href="favicon.ico?v=8" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=8">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=8">
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>My Garage</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&family=Manrope:wght@400;600;700;800&display=swap">
@@ -621,7 +621,7 @@ body.locked #dash,body.locked #stash-check,body.locked #q,body.locked #add-hand,
 </svg>
 
 <header class="top"><div class="wrap">
-  <h1 class="brand"><span class="kicker">/// Snap it. Price it. Flip it.</span><span class="word">My <b>Garage</b></span></h1>
+  <h1 class="brand"><span class="kicker">/// One-tap selling. AI assistance.</span><span class="word">My <b>Garage</b></span></h1>
   <a id="gear" class="gear" href="#sites" aria-label="Settings"><svg class="ic" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
   <nav id="nav" aria-label="Sections" hidden>
     <a href="#shelf" data-v="shelf"><b>Stash</b><small>what you're flipping</small></a>
@@ -1029,7 +1029,7 @@ body.locked #dash,body.locked #stash-check,body.locked #q,body.locked #add-hand,
       x.setAttribute("aria-label", "Hide this");
       x.addEventListener("click", () => done(true));
       box = el("div", { id: "getapp" }, css,
-        el("img", { src: "icon-192.png?v=7", alt: "" }),
+        el("img", { src: "icon-192.png?v=8", alt: "" }),
         el("div", { className: "ga-t" }, el("b", null, "Get the app"), el("span", null, "Own icon. Full screen.")),
         go, x, steps);
       box.setAttribute("role", "region");
@@ -3723,7 +3723,7 @@ route(); renderShelf();
 (async () => {
   const c = window.claude;
   if (ownerHint) { document.body.classList.remove("friend"); route(); }
-  if (!c || !c.use) { S.loaded = true; S.nokey = !!window.MY_GARAGE_APP; S.dead = window.MY_GARAGE_APP ? (appleNative() ? "Snap it, price it, sell it. Sign in with Apple to start your stash. Have an invite link? Paste it below." : "Open your install link once on this device and it stays unlocked, or paste it below. Already unlocked on another device? Gear, then Copy link." + appleWhy()) : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
+  if (!c || !c.use) { S.loaded = true; S.nokey = !!window.MY_GARAGE_APP; S.dead = window.MY_GARAGE_APP ? (appleNative() ? "One-tap selling with AI assistance. Sign in with Apple to start your stash. Have an invite link? Paste it below." : "Open your install link once on this device and it stays unlocked, or paste it below. Already unlocked on another device? Gear, then Copy link." + appleWhy()) : "Open this page inside Claude to load and save your inventory."; renderShelf(); return; }
   const use = n => c.use(n).catch(() => null);
   const [db, assets, sample, downloads, mcp] = await Promise.all([use("db"), use("assets"), use("sample"), use("downloads"), use("mcp")]);
   SHEET.mcp = mcp;
