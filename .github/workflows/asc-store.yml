@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: 'status (read only), prep, or submit'
+        description: 'status (read only), prep, submit, or pull'
         type: string
         default: 'status'
 permissions:

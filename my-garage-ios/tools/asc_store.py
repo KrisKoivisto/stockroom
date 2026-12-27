@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """My Garage in App Store Connect (Dec 22, 2026). Run by .github/workflows/asc-store.yml with STAGE:
   status   read only: the record, versions, what's filled in, builds, review state
+  pull     takes a waiting submission back out of Apple's queue
   prep     text, screenshots, categories, age rating, price (free), United States, review contact and notes, newest build
   submit   send version 1.0 to App Review
 This repo is public and so are its run logs: never print a name, phone number or email."""
@@ -173,6 +174,14 @@ def submit():
     if r is None: sys.exit('Not submitted. Apple said why just above.')
     print('submitted:', r['data']['attributes'].get('state'))
 
+def pull():  # take the version back out of Apple's queue, so a new build can go in
+    aid = app_id()
+    for r in get('apps/%s/reviewSubmissions?limit=10' % aid).get('data', []):
+        if r['attributes'].get('state') == 'WAITING_FOR_REVIEW':
+            x = send('PATCH', 'reviewSubmissions/' + r['id'], 'reviewSubmissions', {'canceled': True}, rid=r['id'])
+            print('pulled:', x and x['data']['attributes'].get('state')); return
+    sys.exit('Nothing is waiting for review, so nothing was pulled.')
+
 if __name__ == '__main__':
     stage = os.environ.get('STAGE') or 'status'
-    {'status': status, 'prep': prep, 'submit': submit}[stage]()
+    {'status': status, 'prep': prep, 'submit': submit, 'pull': pull}[stage]()
