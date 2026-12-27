@@ -108,7 +108,7 @@ def prep():
     send('PATCH', 'apps/' + aid, 'apps', {'contentRightsDeclaration': 'USES_THIRD_PARTY_CONTENT'}, rid=aid)
     for i in get('apps/%s/appInfos' % aid).get('data', []):
         for l in get('appInfos/%s/appInfoLocalizations' % i['id']).get('data', []):
-            send('PATCH', 'appInfoLocalizations/' + l['id'], 'appInfoLocalizations', {'privacyPolicyUrl': L['privacyPolicyUrl']}, rid=l['id'])
+            send('PATCH', 'appInfoLocalizations/' + l['id'], 'appInfoLocalizations', {'privacyPolicyUrl': L['privacyPolicyUrl'], 'subtitle': L['subtitle']}, rid=l['id'])
         send('PATCH', 'appInfos/' + i['id'], 'appInfos', rels={'primaryCategory': ref('appCategories', 'SHOPPING'), 'secondaryCategory': ref('appCategories', 'UTILITIES')}, rid=i['id'])
         d = get('appInfos/%s/ageRatingDeclaration' % i['id']).get('data')
         if d:
