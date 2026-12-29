@@ -10,10 +10,10 @@ on:
         required: false
         default: '1.0'
       prune_certs:
-        description: Revoke the Apple Development certificates old cloud builds left behind (keeps Kris's Mac one)
+        description: Not used any more. Builds share one certificate now (tools/devcert.py)
         type: boolean
         required: false
-        default: true
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -73,9 +73,8 @@ jobs:
           P=ios/App/App/public
           grep -q 'MY_GARAGE_BASE' "$P/index.html" && grep -q 'MY_GARAGE_BASE' "$P/check/index.html" && test -f "$P/check/app.js" || { echo "::error::The screens did not land in the app"; exit 1; }
           if grep -q '"url"' ios/App/App/capacitor.config.json; then echo "::error::The app still opens the website (server url in capacitor.config.json)"; exit 1; fi
-      - name: Clear old cloud-build certificates (Apple caps them; each run makes one)
-        if: ${{ inputs.prune_certs }}
-        run: python3 tools/asc.py prune 349E0F07A3F2B42C5877E923F99299E1
+      - name: Signing certificate (one shared by every app, used again each build, so nothing gets revoked)
+        run: python3 tools/devcert.py
       - name: Archive
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
