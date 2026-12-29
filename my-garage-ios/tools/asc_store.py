@@ -3,7 +3,8 @@
   status   read only: the record, versions, what's filled in, builds, review state
   pull     takes a waiting submission back out of Apple's queue
   prep     text, screenshots, categories, age rating, price (free), United States, review contact and notes, newest build
-  submit   send version 1.0 to App Review
+  submit   send that version to App Review
+The version number is "version" in store/listing.json. Build it first: my-garage-ios.yml with the same version.
 This repo is public and so are its run logs: never print a name, phone number or email."""
 import os, sys, json, glob, hashlib, time, urllib.request, urllib.error, io, contextlib, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -85,9 +86,19 @@ def upload(set_id, path):
     asc.call('PATCH', 'appScreenshots/' + b['id'], {'data': {'type': 'appScreenshots', 'id': b['id'], 'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(raw).hexdigest()}}})
     return b['id']
 
-def version(aid):
-    v = [x for x in get('apps/%s/appStoreVersions?filter[platform]=IOS&limit=5' % aid).get('data', []) if x['attributes'].get('versionString') == '1.0']
-    return v[0]['id']
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'store')
+
+def listing():
+    return json.load(open(os.path.join(HERE, 'listing.json')))
+
+def version(aid, make=False):
+    """The store version named in store/listing.json. prep makes it when it isn't there yet; nothing falls back to an older one."""
+    want = listing()['version']
+    for x in get('apps/%s/appStoreVersions?filter[platform]=IOS&limit=20' % aid).get('data', []):
+        if x['attributes'].get('versionString') == want: return x['id']
+    if not make: sys.exit('Version %s is not in App Store Connect yet. Run prep first.' % want)
+    print('  new version', want)
+    return send('POST', 'appStoreVersions', 'appStoreVersions', {'platform': 'IOS', 'versionString': want, 'releaseType': 'AFTER_APPROVAL'}, {'app': ref('apps', aid)})['data']['id']
 
 def contact(aid):
     """The App Review contact already on another app in this account. Never printed."""
@@ -102,11 +113,16 @@ def contact(aid):
     return {}
 
 def prep():
-    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'store')
-    L = json.load(open(os.path.join(here, 'listing.json')))
-    aid = app_id(); vid = version(aid)
+    here = HERE; L = listing()
+    aid = app_id()
+    # Only a build made as this version can go with it, so check that before touching the store page.
+    b = get('builds?filter[app]=%s&filter[processingState]=VALID&filter[expired]=false&filter[preReleaseVersion.version]=%s&sort=-uploadedDate&limit=1' % (aid, L['version'])).get('data')
+    if not b: sys.exit('No finished TestFlight build of version %s yet, so nothing was changed.' % L['version'])
+    b = b[0]
+    vid = version(aid, make=True)
     send('PATCH', 'apps/' + aid, 'apps', {'contentRightsDeclaration': 'USES_THIRD_PARTY_CONTENT'}, rid=aid)
     for i in get('apps/%s/appInfos' % aid).get('data', []):
+        if (i['attributes'].get('state') or i['attributes'].get('appStoreState')) in ('READY_FOR_DISTRIBUTION', 'READY_FOR_SALE'): continue  # the live page, locked
         for l in get('appInfos/%s/appInfoLocalizations' % i['id']).get('data', []):
             send('PATCH', 'appInfoLocalizations/' + l['id'], 'appInfoLocalizations', {'privacyPolicyUrl': L['privacyPolicyUrl'], 'subtitle': L['subtitle']}, rid=l['id'])
         send('PATCH', 'appInfos/' + i['id'], 'appInfos', rels={'primaryCategory': ref('appCategories', 'SHOPPING'), 'secondaryCategory': ref('appCategories', 'UTILITIES')}, rid=i['id'])
@@ -121,7 +137,7 @@ def prep():
             send('PATCH', 'ageRatingDeclarations/' + d['id'], 'ageRatingDeclarations', attrs, rid=d['id'])
     send('PATCH', 'appStoreVersions/' + vid, 'appStoreVersions', {'copyright': L['copyright'], 'releaseType': 'AFTER_APPROVAL'}, rid=vid)
     loc = get('appStoreVersions/%s/appStoreVersionLocalizations' % vid)['data'][0]; lid = loc['id']
-    send('PATCH', 'appStoreVersionLocalizations/' + lid, 'appStoreVersionLocalizations', {k: L[k] for k in ('description', 'keywords', 'supportUrl', 'promotionalText')}, rid=lid)
+    send('PATCH', 'appStoreVersionLocalizations/' + lid, 'appStoreVersionLocalizations', {k: L[k] for k in ('description', 'keywords', 'supportUrl', 'promotionalText') + (('whatsNew',) if L['version'] != '1.0' else ())}, rid=lid)
     sets = {t['attributes']['screenshotDisplayType']: t['id'] for t in get('appStoreVersionLocalizations/%s/appScreenshotSets' % lid).get('data', [])}
     for disp, folder in (('APP_IPHONE_67', 'iphone'), ('APP_IPAD_PRO_3GEN_129', 'ipad')):
         sid = sets.get(disp) or send('POST', 'appScreenshotSets', 'appScreenshotSets', {'screenshotDisplayType': disp},
@@ -150,7 +166,6 @@ def prep():
         old, asc.API = asc.API, asc.API.replace('/v1/', '/v2/')
         try: print('  United States only:', 'ok' if asc.call('POST', 'appAvailabilities', body, soft=True) is not None else 'FAILED')
         finally: asc.API = old
-    b = get('builds?filter[app]=%s&filter[processingState]=VALID&filter[expired]=false&sort=-uploadedDate&limit=1' % aid)['data'][0]
     print('  newest valid build', b['attributes'].get('version'))
     send_build = asc.call('PATCH', 'appStoreVersions/%s/relationships/build' % vid, {'data': ref('builds', b['id'])}, soft=True)
     print('  build attached', 'ok' if send_build is not None else 'FAILED')
