@@ -1,0 +1,87 @@
+name: Signing check (no upload)
+on:
+  push:
+    branches: [claude/shared-cert-check]
+permissions:
+  contents: read
+concurrency:
+  group: my-garage-ios
+  cancel-in-progress: false
+env:
+  BUNDLE_ID: com.kriskoivisto.garage
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+        working-directory: my-garage-ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode (27 when the runner has it; Apple requires the iOS 27 SDK from April 2027)
+        run: |
+          shopt -s nullglob
+          XC=""; ANY=""
+          for x in /Applications/Xcode_26*.app /Applications/Xcode_27*.app; do
+            ANY="$x"; case "$x" in *[Bb]eta*) ;; *) XC="$x";; esac
+          done
+          [ -z "$XC" ] && XC="$ANY"
+          if [ -z "$XC" ]; then echo "::error::No Xcode 26 or 27 on this runner"; ls -d /Applications/Xcode*.app; exit 1; fi
+          case "$XC" in *Xcode_26*) echo "::warning::Still on $XC. Apple wants the iOS 27 SDK (Xcode 27) for uploads from April 2027.";; esac
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+      - name: Check the App Store Connect key is set up
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY" ]; then
+            echo "::error::Add the ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY repository secrets first (Settings, Secrets and variables, Actions)."; exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_KEY" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+          echo "ASC_KEY_ID=$ASC_KEY_ID" >> "$GITHUB_ENV"
+          echo "ASC_ISSUER_ID=$ASC_ISSUER_ID" >> "$GITHUB_ENV"
+      - name: Find the team and check the app record
+        run: |
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || python3 -m pip install --quiet pyjwt cryptography
+          TEAM_ID=$(python3 tools/asc.py team "$BUNDLE_ID" "My Garage")
+          echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
+          if ! python3 tools/asc.py app "$BUNDLE_ID"; then
+            echo "::error::No App Store Connect app uses $BUNDLE_ID. The record should be My Garage: Sell Your Stuff, Apple ID 6843531454."; exit 1
+          fi
+      - name: Turn on Sign in with Apple for the app id
+        run: python3 tools/asc.py cap "$BUNDLE_ID" APPLE_ID_AUTH
+      - name: Put the screens inside the app
+        run: |
+          node ../scripts/bundle-ios.mjs
+          P=ios/App/App/public
+          grep -q 'MY_GARAGE_BASE' "$P/index.html" && grep -q 'MY_GARAGE_BASE' "$P/check/index.html" && test -f "$P/check/app.js" || { echo "::error::The screens did not land in the app"; exit 1; }
+          if grep -q '"url"' ios/App/App/capacitor.config.json; then echo "::error::The app still opens the website (server url in capacitor.config.json)"; exit 1; fi
+      - name: Before
+        run: python3 tools/devcert.py --list
+      - name: Shared certificate
+        run: python3 tools/devcert.py
+      - name: Shared certificate again (must reuse)
+        run: security delete-keychain "$RUNNER_TEMP/devcert.keychain-db"; python3 tools/devcert.py | tee /tmp/two; grep -q '^Used' /tmp/two
+      - name: Archive
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="1.0" CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            archive 2>&1 | tail -40
+          test -d "$RUNNER_TEMP/App.xcarchive"
+      - name: What signed it, and what Apple has now
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/App.xcarchive/Products/Applications/*.app)
+          codesign -d --extract-certificates=/tmp/c "$APP" 2>/dev/null; openssl x509 -inform DER -in /tmp/c0 -noout -serial -enddate
+          python3 tools/devcert.py --list
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
