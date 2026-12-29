@@ -1,76 +1,56 @@
-// App Store screenshots from the real screens with made-up sample items (drawn here, nobody's real photos).
+// App Store posters: a big headline over real My Garage screens (Kris, Dec 29, 2026: the plain screenshots and the share preview were weak).
+// The first iPad poster is also the picture people see when the App Store link is texted, so it has to work small.
 // Run: node scripts/build-app.mjs && node my-garage-ios/tools/store_shots.cjs   -> my-garage-ios/store/{iphone,ipad}/*.jpg
-const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path");
-const root = path.resolve(__dirname, "../.."), out = path.join(root, "my-garage-ios/store");
-
-const art = {
-  sneaker: `<path d="M70 470c0-70 20-150 62-190l74 34c34 16 70 12 96-16l40 34 62 44c30 20 66 34 112 40 74 10 122 34 128 86l-6 30H84z" fill="#f4f2ec"/><path d="M78 502h562l-10 34c-6 18-22 26-44 26H130c-32 0-52-20-52-60z" fill="#c9312f"/><path d="M132 280c40 60 112 92 190 76l20 24c-90 40-196 30-272-10 8-38 28-68 62-90z" fill="#1e1d1d"/><path d="M290 340l60 64M326 318l60 66M366 344l54 56" stroke="#1e1d1d" stroke-width="16" stroke-linecap="round"/><path d="M400 456c60-6 120-26 160-60" stroke="#c9312f" stroke-width="26" fill="none" stroke-linecap="round"/>`,
-  headset: `<path d="M150 260c10-110 390-110 400 0" fill="none" stroke="#d9d6cf" stroke-width="34" stroke-linecap="round"/><rect x="100" y="260" width="500" height="250" rx="90" fill="#f4f2ec"/><rect x="134" y="296" width="432" height="176" rx="66" fill="#26272b"/><circle cx="236" cy="384" r="34" fill="#4c5058"/><circle cx="464" cy="384" r="34" fill="#4c5058"/><path d="M322 472c10-42 46-42 56 0" fill="#f4f2ec"/>`,
-  controller: `<path d="M190 250h320c90 0 140 130 140 250 0 70-62 92-106 44l-66-72H222l-66 72c-44 48-106 26-106-44 0-120 50-250 140-250z" fill="#2c2d33"/><path d="M190 326h36v-36h42v36h36v42h-36v36h-42v-36h-36z" fill="#f4f2ec"/><circle cx="486" cy="312" r="24" fill="#ceff00"/><circle cx="534" cy="356" r="24" fill="#ff4d55"/><circle cx="438" cy="356" r="24" fill="#4da3ff"/><circle cx="486" cy="400" r="24" fill="#f4f2ec"/><circle cx="290" cy="440" r="38" fill="#55575f"/><circle cx="412" cy="440" r="38" fill="#55575f"/>`,
-  mixer: `<path d="M170 560h380v-44c0-30-24-46-60-46H240c-44 0-70 18-70 46z" fill="#b53530"/><path d="M430 470V300h80c20 70 20 120 0 170z" fill="#c9403a"/><path d="M160 210c0-60 60-90 190-90 150 0 220 40 220 110 0 60-44 90-120 90H200c-30 0-40-40-40-110z" fill="#d8473f"/><path d="M250 320h50l8 40h-66z" fill="#c8c6c0"/><path d="M190 380h220c0 70-42 110-110 110s-110-40-110-110z" fill="#e8e6e0"/>`,
-  scooter: `<path d="M168 130h120" stroke="#1e1d1d" stroke-width="30" stroke-linecap="round"/><path d="M228 130l96 370" stroke="#3a8bd8" stroke-width="30" stroke-linecap="round"/><path d="M310 500h210l54 24" stroke="#3a8bd8" stroke-width="34" stroke-linecap="round" fill="none"/><circle cx="330" cy="546" r="54" fill="#1e1d1d"/><circle cx="330" cy="546" r="20" fill="#ceff00"/><circle cx="584" cy="546" r="54" fill="#1e1d1d"/><circle cx="584" cy="546" r="20" fill="#ceff00"/>`,
-  camera: `<rect x="90" y="230" width="520" height="300" rx="34" fill="#2c2d33"/><rect x="90" y="300" width="520" height="150" fill="#8a6a45"/><path d="M250 230l26-60h150l26 60z" fill="#2c2d33"/><circle cx="360" cy="380" r="128" fill="#c8c6c0"/><circle cx="360" cy="380" r="96" fill="#1e1d1d"/><circle cx="360" cy="380" r="52" fill="#2d4f7a"/><circle cx="338" cy="358" r="16" fill="#fff" opacity=".7"/><rect x="130" y="196" width="78" height="34" rx="8" fill="#c8c6c0"/>`,
-};
-const bg = { sneaker: ["#dfe3e8", "#b9c0c9"], headset: ["#cfd9ff", "#94a3d8"], controller: ["#f0e3cf", "#d4bf9c"], mixer: ["#e9ede4", "#c2cbb6"], scooter: ["#ffe2c4", "#f0b98a"], camera: ["#d9e6e2", "#a9c2bb"] };
-const svg = k => `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="0 0 700 700"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg[k][0]}"/><stop offset="1" stop-color="${bg[k][1]}"/></linearGradient></defs><rect width="700" height="700" fill="url(#g)"/><ellipse cx="350" cy="592" rx="270" ry="30" fill="#000" opacity=".16"/>${art[k]}</svg>`;
-
-const day = n => new Date(Date.now() - n * 86400000).toISOString();
-const item = (id, k, title, x) => ({ path: "items/" + id, data: { title, category: "", size: "", condition: "Good", brand: "", model: "", color: "", price: 0, cost: 0, floor: 0, status: "ready", photos: [k], description: "Used and in good shape. Works as it should, with light wear from normal use. From a smoke free home.", ask: [], picks: [], pick: "", facts: [], posts: {}, sold: null, createdAt: day(6), updatedAt: day(1), ...x } });
-const docs = [
-  item("a1", "sneaker", "Retro High Top Sneakers, Red and White, Size 10", { category: "Sneakers", size: "10", price: 140, cost: 85, floor: 115, brand: "Court", color: "White" }),
-  item("a2", "headset", "VR Headset 128GB with Box", { category: "Electronics", price: 180, cost: 120, posts: { ebay: { on: true, at: day(3), url: "" } }, msgs: [{ id: "m1", site: "ebay", who: "Buyer", amount: 160, text: "Would you take 160?", state: "open", at: day(1) }] }),
-  item("a3", "controller", "Wireless Game Controller, Black", { category: "Video games", price: 38, cost: 15, posts: { fb: { on: true, at: day(40), url: "" } }, createdAt: day(45) }),
-  item("a4", "mixer", "Stand Mixer, Red, 5 Quart", { category: "Kitchen", price: 150, cost: 60 }),
-  item("a5", "scooter", "Kids Kick Scooter, Blue", { category: "Toys", price: 25, cost: 0, description: "" }),
-  item("a6", "camera", "35mm Film Camera with Lens", { category: "Electronics", price: 95, cost: 40 }),
-];
+const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), X = require("./store_screens.cjs");
+const out = path.resolve(__dirname, "../store"), pics = path.join(out, "photos");
+const photo = k => "data:image/jpeg;base64," + fs.readFileSync(path.join(pics, k + ".jpg")).toString("base64");
+const url = b => "data:image/png;base64," + b.toString("base64");
 
 (async () => {
-  const b = await chromium.launch(), photos = {};
-  { const p = await b.newPage({ viewport: { width: 700, height: 700 } });
-    for (const k of Object.keys(art)) { await p.setContent(`<body style="margin:0">${svg(k)}</body>`); photos[k] = await p.screenshot({ type: "jpeg", quality: 90 }); }
-    await p.close(); }
-  const send = (r, body) => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify(body)); };
-  const srv = http.createServer((q, r) => {
-    const u = q.url.split("?")[0];
-    if (u.startsWith("/_blob/")) { r.setHeader("content-type", "image/jpeg"); return r.end(photos[u.split("/").pop()]); }
-    if (u === "/api/ebay/status") return send(r, { connected: true, owner: false });
-    if (u === "/api/ebay/suggest") return send(r, { categories: [{ id: "1", name: "Stand Mixers", path: "Home & Garden > Kitchen" }] });
-    if (u === "/api/ebay/details") return send(r, { aspects: [{ name: "Brand", required: true, values: [] }, { name: "Type", required: true, mode: "SELECTION_ONLY", values: ["Stand Mixer", "Hand Mixer"] }, { name: "Color", required: false, values: [] }], conditions: [{ id: 3000, name: "Used" }] });
-    if (u === "/api/ebay/image") return send(r, { imageUrl: "https://i.ebayimg.com/x.jpg" });
-    if (u === "/api/me") return send(r, { id: "u1", name: "App Store user", owner: false, apple: true });
-    if (u === "/api/data") return send(r, { rev: 1, docs: [{ path: "config/app", data: { sites: { ebay: true, fb: true, offerup: true } } }, ...docs] });
-    if (u === "/api/ai") return send(r, { ready: true });
-    if (u.startsWith("/api/")) return send(r, {});
-    let f = path.join(root, u === "/" ? "my-garage.html" : u);
-    if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
-    r.setHeader("content-type", f.endsWith(".html") ? "text/html" : f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css" : "application/octet-stream");
-    r.end(fs.readFileSync(f));
-  }).listen(0);
-  const base = "http://localhost:" + srv.address().port;
-
-  const sizes = { iphone: { viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, ipad: { viewport: { width: 1032, height: 1376 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } };
-  for (const [name, size] of Object.entries(sizes)) {
-    fs.mkdirSync(path.join(out, name), { recursive: true });
-    const open = async (scheme, key = true) => {
-      const c = await b.newContext({ ...size, colorScheme: scheme });
-      await c.addInitScript(k => {
-        window.MY_GARAGE_BUNDLED = true;
-        window.Capacitor = { isNativePlatform: () => true, Plugins: { AppleSignIn: { authorize: async () => ({}) } }, registerPlugin: () => ({}) };
-        if (k) localStorage.setItem("my_garage_key", "k".repeat(32));
-      }, key);
-      const p = await c.newPage(); p.on("pageerror", e => console.log("page error:", e.message));
-      await p.goto(base + "/"); await p.waitForTimeout(2500); return p;
-    };
-    const shot = async (p, file) => { await p.screenshot({ path: path.join(out, name, file.replace(".png", ".jpg")), type: "jpeg", quality: 90 }); console.log(name, file); };
-    let p = await open("dark"); await shot(p, "1-stash.png");
-    await p.locator("#add-hand").click(); await p.waitForTimeout(900); await p.getByPlaceholder("Name, model number or a link").fill("Stand mixer, red, 5 quart"); await p.evaluate(() => document.activeElement.blur()); await shot(p, "2-add.png");
-    await p.goto(base + "/"); await p.waitForTimeout(2000);
-    await p.locator(".card.row", { hasText: "Stand Mixer" }).locator(".copen").first().click(); await p.waitForTimeout(1500); await shot(p, "3-item.png");
-    await p.evaluate(() => document.querySelector("#it-publish").scrollIntoView({ block: "start" })); await p.evaluate(() => { const s = document.querySelector("#it-publish"); let n = s; while (n && n.scrollHeight <= n.clientHeight) n = n.parentElement; (n || document.scrollingElement).scrollBy(0, -90); }); await p.waitForTimeout(500); await shot(p, "4-post.png");
-    await p.close();
-    p = await open("light"); await shot(p, "5-light.png"); await p.close();
-    if (process.env.LOCKED) { p = await open("dark", false); await shot(p, "0-locked.png"); await p.close(); }
-  }
-  await b.close(); srv.close();
+  const b = await chromium.launch(), srv = X.serve(), base = "http://localhost:" + srv.address().port, S = {};
+  // 1. The real screens, up close
+  const item = async (name, w = 390) => { const p = await X.open(b, base, "dark", w, 900, 4);
+    await p.locator(".card.row", { hasText: name }).locator(".copen").first().click(); await p.waitForTimeout(1200);
+    await p.addStyleTag({ content: "#sheet{position:absolute!important;height:auto!important;overflow:visible!important}#sheet>:first-child{position:static!important}main,#shelf,header{visibility:hidden}#sheet{visibility:visible}" }); return p; };
+  await Promise.all([
+    (async () => { const p = await item("Ukulele", 440); S.post = url(await p.locator("#it-publish .plist").screenshot()); await p.close(); })(),
+    (async () => { const p = await item("Lounge Chair", 480); S.sell = url(await p.locator("#it-publish .plist").screenshot()); await p.close(); })(),
+    (async () => { const p = await item("Lounge Chair", 364); S.price = url(await p.locator("#it-live").screenshot()); await p.close(); })(),
+    (async () => { const p = await item("Sneakers"); await p.evaluate(() => { document.querySelector("#it-inspection").open = true; }); await p.waitForTimeout(300);
+      await p.locator("#it-inspect .irow", { hasText: "Description" }).first().click(); await p.waitForTimeout(500);
+      S.words = url(await p.locator("#it-inspect .fld textarea, #it-inspect textarea").first().screenshot()); S.title = await p.evaluate(() => 1); await p.close(); })(),
+    (async () => { const p = await X.open(b, base, "dark", 390, 900, 4); const box = await p.locator(".kpis").first().boundingBox(), last = await p.locator(".card.row", { hasText: "Ukulele" }).boundingBox();
+      S.list = url(await p.screenshot({ fullPage: true, clip: { x: 0, y: box.y - 8, width: 390, height: last.y + last.height - box.y + 20 } })); await p.close(); })(),
+  ]);
+  srv.close();
+  // 2. The posters
+  const slides = [
+    ["ink", "One-tap<br><b>selling</b>", "AI writes it. You post it.", `<div class="hero"><img class="ph" src="${photo("chair")}"><span class="tag">$280</span></div><img class="ui lift" src="${S.sell}">`],
+    ["volt", "AI writes<br>the listing", "Take a photo. Get the words and the price.", `<div class="hero"><img class="ph" src="${photo("shoe")}"><span class="tag dk">$65</span></div><div class="ui card"><small>Title</small><h3>Running Sneakers, Blue, Size 10</h3><small>Description</small><img src="${S.words}"></div>`],
+    ["ink", "Know what<br><b>it's worth</b>", "Live eBay prices. You make the call.", `<img class="ui" src="${S.price}">`],
+    ["paper", "Post it<br>everywhere", "eBay, Facebook, OfferUp. One place.", `<div class="trio"><img src="${photo("uke")}"><img src="${photo("boombox")}"><img src="${photo("lamp")}"></div><img class="ui lift" src="${S.post}">`],
+    ["ink", "See what<br><b>you made</b>", "Every item, every offer, every dollar.", `<img class="ui flat" src="${S.list}">`],
+  ];
+  const css = `*{box-sizing:border-box}body{margin:0;width:var(--w);height:var(--h);overflow:hidden;font-family:Manrope;display:flex;flex-direction:column;align-items:center;padding:calc(var(--u)*7.5) calc(var(--u)*6) 0}
+  .ink{background:radial-gradient(120% 60% at 50% 30%,#3b3a3a,#1E1D1D 75%);color:#F3F1EC}.ink b{color:#CEFF00}.volt{background:#CEFF00;color:#141313}.paper{background:#F3F1EC;color:#1E1D1D}
+  h1{font:400 calc(var(--u)*var(--hs))/.98 Anton;text-transform:uppercase;white-space:nowrap;margin:0;align-self:stretch;letter-spacing:-.005em}h1 b{font-weight:400}
+  p{font-weight:700;font-size:calc(var(--u)*var(--ps));line-height:1.25;margin:calc(var(--u)*2.4) 0 calc(var(--u)*5);align-self:stretch;opacity:.86}
+  .v{position:relative;width:var(--vw);display:flex;flex-direction:column;align-items:center}
+  .hero{position:relative;width:100%}.ph{width:100%;height:var(--ph);object-fit:cover;display:block;border-radius:calc(var(--u)*5)}
+  .tag{position:absolute;left:calc(var(--u)*4);top:calc(var(--u)*4);background:#CEFF00;color:#141313;font:400 calc(var(--u)*11)/1 Anton;padding:calc(var(--u)*1.6) calc(var(--u)*3.2) calc(var(--u)*2);border-radius:calc(var(--u)*3)}.tag.dk{background:#141313;color:#CEFF00}
+  .ui{width:100%;display:block;border-radius:calc(var(--u)*4)}.lift{margin-top:calc(var(--u)*-9);width:92%;position:relative;background:#141313;padding:calc(var(--u)*2.6);border-radius:calc(var(--u)*5);box-shadow:0 calc(var(--u)*2) calc(var(--u)*7) #0008}
+  .card{background:#141313;color:#F3F1EC;margin-top:calc(var(--u)*-9);width:92%;position:relative;padding:calc(var(--u)*4.5);border-radius:calc(var(--u)*5);box-shadow:0 calc(var(--u)*2) calc(var(--u)*7) #0005}.card small{font:700 calc(var(--u)*2.6)/1 "JetBrains Mono";color:#CEFF00;text-transform:uppercase;letter-spacing:.08em}.card h3{font:400 calc(var(--u)*6.4)/1.1 Anton;text-transform:uppercase;margin:calc(var(--u)*1.4) 0 calc(var(--u)*3.6)}.card img{width:100%;display:block;margin-top:calc(var(--u)*1.8)}
+  .trio{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr;gap:calc(var(--u)*2);width:100%;height:var(--ph)}.trio img{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:calc(var(--u)*4)}.trio img:first-child{grid-row:1/3}
+  .iphone{--w:1320px;--h:2868px;--u:13.2px;--hs:18.4;--ps:4.3;--vw:100%;--ph:1390px}.ipad{--w:2064px;--h:2752px;--u:15.6px;--hs:21;--ps:4.4;--vw:100%;--ph:1360px}.ipad.b{padding-inline:calc(var(--u)*8)}.s3{--vw:100%}.iphone .s3 .ui{border-radius:calc(var(--u)*5)}.s2 .ph{height:calc(var(--ph)*.86)}.s1 .ph{object-position:50% 40%}`;
+  const only = process.argv[2];
+  await Promise.all([["iphone", 1320, 2868], ["ipad", 2064, 2752]].map(async ([d, w, h]) => {
+    const p = await b.newPage({ viewport: { width: w, height: h } });
+    for (const [i, [tone, head, sub, body]] of slides.entries()) {
+      await p.setContent(`<!doctype html><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@700&family=Manrope:wght@700&display=block"><style>${css}</style><body class="${d} b ${tone}"><h1>${head}</h1><p>${sub}</p><div class="v s${i + 1}">${body}</div>`, { waitUntil: "networkidle" });
+      await p.evaluate(() => document.fonts.ready);
+      if (!(await p.evaluate(() => document.fonts.check("40px Anton") && document.fonts.check("700 40px Manrope")))) throw new Error("fonts didn't load");
+      await p.screenshot({ path: path.join(out, d, `${i + 1}.jpg`), type: "jpeg", quality: 90 });
+    }
+  }));
+  await b.close(); console.log("ten posters written");
 })();
