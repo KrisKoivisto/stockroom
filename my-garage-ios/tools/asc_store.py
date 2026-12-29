@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """My Garage in App Store Connect (Dec 22, 2026). Run by .github/workflows/asc-store.yml with STAGE:
   status   read only: the record, versions, what's filled in, builds, review state
+  promo    changes the hook line on the live page, no review needed
   pull     takes a waiting submission back out of Apple's queue
   prep     text, screenshots, categories, age rating, price (free), United States, review contact and notes, newest build
   submit   send that version to App Review
@@ -197,6 +198,16 @@ def pull():  # take the version back out of Apple's queue, so a new build can go
             print('pulled:', x and x['data']['attributes'].get('state')); return
     sys.exit('Nothing is waiting for review, so nothing was pulled.')
 
+def promo():  # the one line of store copy Apple lets us change on the live page with no review
+    aid = app_id()
+    for v in get('apps/%s/appStoreVersions?filter[platform]=IOS&limit=20' % aid).get('data', []):
+        if v['attributes'].get('appStoreState') == 'READY_FOR_SALE':
+            for l in get('appStoreVersions/%s/appStoreVersionLocalizations' % v['id'])['data']:
+                r = send('PATCH', 'appStoreVersionLocalizations/' + l['id'], 'appStoreVersionLocalizations', {'promotionalText': listing()['promotionalText']}, rid=l['id'])
+                if r is None: sys.exit('Apple did not take it.')
+            print('live hook line updated on', v['attributes'].get('versionString')); return
+    sys.exit('No live version found.')
+
 if __name__ == '__main__':
     stage = os.environ.get('STAGE') or 'status'
-    {'status': status, 'prep': prep, 'submit': submit, 'pull': pull}[stage]()
+    {'status': status, 'prep': prep, 'submit': submit, 'pull': pull, 'promo': promo}[stage]()

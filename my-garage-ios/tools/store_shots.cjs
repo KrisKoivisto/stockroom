@@ -25,11 +25,11 @@ const url = b => "data:image/png;base64," + b.toString("base64");
   srv.close();
   // 2. The posters
   const slides = [
-    ["ink", "One-tap<br><b>selling</b>", "AI writes it. You post it.", `<div class="hero"><img class="ph" src="${photo("chair")}"><span class="tag">$280</span></div><img class="ui lift" src="${S.sell}">`],
-    ["volt", "AI writes<br>the listing", "Take a photo. Get the words and the price.", `<div class="hero"><img class="ph" src="${photo("shoe")}"><span class="tag dk">$65</span></div><div class="ui card"><small>Title</small><h3>Running Sneakers, Blue, Size 10</h3><small>Description</small><img src="${S.words}"></div>`],
-    ["ink", "Know what<br><b>it's worth</b>", "Live eBay prices. You make the call.", `<img class="ui" src="${S.price}">`],
-    ["paper", "Post it<br>everywhere", "eBay, Facebook, OfferUp. One place.", `<div class="trio"><img src="${photo("uke")}"><img src="${photo("boombox")}"><img src="${photo("lamp")}"></div><img class="ui lift" src="${S.post}">`],
-    ["ink", "See what<br><b>you made</b>", "Every item, every offer, every dollar.", `<img class="ui flat" src="${S.list}">`],
+    ["ink", "One-tap<br><b>selling</b>", "That old chair in the garage? $280.", `<div class="hero"><img class="ph" src="${photo("chair")}"><span class="tag">$280</span></div><img class="ui lift" src="${S.sell}">`],
+    ["volt", "AI writes<br>the listing", "One photo in. A finished listing out.", `<div class="hero"><img class="ph" src="${photo("shoe")}"><span class="tag dk">$65</span></div><div class="ui card"><small>Title</small><h3>Running Sneakers, Blue, Size 10</h3><small>Description</small><img src="${S.words}"></div>`],
+    ["ink", "Know what<br><b>it's worth</b>", "See what it goes for. Name your price.", `<div class="hero"><img class="ph" src="${photo("chair-b")}"></div><img class="ui lift2" src="${S.price}">`],
+    ["paper", "Post it<br>everywhere", "eBay. Facebook. OfferUp. One place.", `<div class="trio"><img src="${photo("uke")}"><img src="${photo("boombox")}"><img src="${photo("lamp")}"></div><img class="ui lift" src="${S.post}">`],
+    ["ink", "See what<br><b>you made</b>", "$260 sold. $180 of it is yours.", `<img class="ui flat" src="${S.list}">`],
   ];
   const css = `*{box-sizing:border-box}body{margin:0;width:var(--w);height:var(--h);overflow:hidden;font-family:Manrope;display:flex;flex-direction:column;align-items:center;padding:calc(var(--u)*7.5) calc(var(--u)*6) 0}
   .ink{background:radial-gradient(120% 60% at 50% 30%,#3b3a3a,#1E1D1D 75%);color:#F3F1EC}.ink b{color:#CEFF00}.volt{background:#CEFF00;color:#141313}.paper{background:#F3F1EC;color:#1E1D1D}
@@ -41,7 +41,7 @@ const url = b => "data:image/png;base64," + b.toString("base64");
   .ui{width:100%;display:block;border-radius:calc(var(--u)*4)}.lift{margin-top:calc(var(--u)*-9);width:92%;position:relative;background:#141313;padding:calc(var(--u)*2.6);border-radius:calc(var(--u)*5);box-shadow:0 calc(var(--u)*2) calc(var(--u)*7) #0008}
   .card{background:#141313;color:#F3F1EC;margin-top:calc(var(--u)*-9);width:92%;position:relative;padding:calc(var(--u)*4.5);border-radius:calc(var(--u)*5);box-shadow:0 calc(var(--u)*2) calc(var(--u)*7) #0005}.card small{font:700 calc(var(--u)*2.6)/1 "JetBrains Mono";color:#CEFF00;text-transform:uppercase;letter-spacing:.08em}.card h3{font:400 calc(var(--u)*6.4)/1.1 Anton;text-transform:uppercase;margin:calc(var(--u)*1.4) 0 calc(var(--u)*3.6)}.card img{width:100%;display:block;margin-top:calc(var(--u)*1.8)}
   .trio{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr;gap:calc(var(--u)*2);width:100%;height:var(--ph)}.trio img{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:calc(var(--u)*4)}.trio img:first-child{grid-row:1/3}
-  .iphone{--w:1320px;--h:2868px;--u:13.2px;--hs:18.4;--ps:4.3;--vw:100%;--ph:1390px}.ipad{--w:2064px;--h:2752px;--u:15.6px;--hs:21;--ps:4.4;--vw:100%;--ph:1360px}.ipad.b{padding-inline:calc(var(--u)*8)}.s3{--vw:100%}.iphone .s3 .ui{border-radius:calc(var(--u)*5)}.s2 .ph{height:calc(var(--ph)*.86)}.s1 .ph{object-position:50% 40%}`;
+  .iphone{--w:1320px;--h:2868px;--u:13.2px;--hs:18.4;--ps:4.3;--vw:100%;--ph:1560px}.ipad{--w:2064px;--h:2752px;--u:15.6px;--hs:21;--ps:4.4;--vw:100%;--ph:1360px}.ipad.b{padding-inline:calc(var(--u)*8)}.s3{--vw:100%}.iphone .s3 .ui{border-radius:calc(var(--u)*5)}.s2 .ph{height:calc(var(--ph)*.86)}.s1 .ph{object-position:50% 40%}.lift2{position:relative;box-shadow:0 calc(var(--u)*2) calc(var(--u)*7) #0008}.s3 .ph{height:660px;object-position:50% 22%}.iphone .lift2{margin-top:-170px;width:96%}.ipad .s3 .hero{display:none}.iphone .s2 .ph{height:1290px}`;
   const only = process.argv[2];
   await Promise.all([["iphone", 1320, 2868], ["ipad", 2064, 2752]].map(async ([d, w, h]) => {
     const p = await b.newPage({ viewport: { width: w, height: h } });
