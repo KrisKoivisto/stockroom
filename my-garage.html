@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="26127553f8ba">
+<meta name="my-garage-build" content="dea70d8f8c5d">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -54,7 +54,8 @@
   color-scheme:light}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--bg) var(--asphalt-soft);color:var(--ink);font-family:var(--font-b);font-size:15px;line-height:1.45;padding-bottom:88px;-webkit-font-smoothing:antialiased}
+html{background:var(--bg) var(--asphalt-soft)} /* on html, so the texture fills the screen when the list is short */
+body{background:none;color:var(--ink);font-family:var(--font-b);font-size:15px;line-height:1.45;padding-bottom:88px;-webkit-font-smoothing:antialiased}
 h1,h2,h3{margin:0;text-wrap:balance;line-height:1.1}
 h1,h2{font-family:var(--font-d);font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
 h1{font-size:1.15rem;display:flex;align-items:center;gap:9px}
