@@ -57,13 +57,14 @@ jobs:
           xcodebuild -project $P -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build 2>&1 | tail -12
           echo "BUILT=$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" >> "$GITHUB_ENV"
-      - name: Sign in with Apple, then the real facebook.com
+      - name: The real facebook.com in the app's Facebook screen
         run: |
           T=my-garage-ios/tools/phone-test; PIC=my-garage-ios/store/photos/chair-c.jpg; B=com.kriskoivisto.garage
           go() { python3 $T/drive.py "$BUILT/public/index.html" "$1" $PIC; codesign -f -s - --preserve-metadata=entitlements "$BUILT" >/dev/null 2>&1; xcrun simctl terminate "$PHONE" $B 2>/dev/null || true; xcrun simctl uninstall "$PHONE" $B || true; xcrun simctl install "$PHONE" "$BUILT"; xcrun simctl launch "$PHONE" $B; }
-          go apple; sleep 4; xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/shots/1-before.png"; sleep 12; xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/shots/2-apple.png"
-          go facebook; sleep 22; xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/shots/3-facebook-real.png"
-          xcrun simctl spawn "$PHONE" launchctl list | grep -q $B || { echo "::error::the app is not running"; exit 1; }
+          go facebook; sleep 60; go facebook # the first launch on a cold simulator is slow, so open it once to warm up
+          sleep 20; xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/shots/2-facebook-real.png"
+          sleep 25; xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/shots/3-facebook-real-later.png"
+          xcrun simctl spawn "$PHONE" launchctl list > "$RUNNER_TEMP/apps.txt"; grep -q $B "$RUNNER_TEMP/apps.txt" || { echo "::error::the app is not running"; exit 1; }
       - name: The Facebook screen against a stand-in form
         run: |
           cd "$RUNNER_TEMP"; B=com.kriskoivisto.garage
@@ -83,6 +84,7 @@ jobs:
           import json
           L = open('fb.log').read().splitlines(); st = [json.loads(x[6:]) for x in L if x.startswith('STATE ')]
           assert st, 'the form never changed'
+          assert 'GET www.facebook.com /marketplace/' not in L, 'signed out, it opened the public Marketplace page'
           e = st[-1]; n = [x for x in e['photos'] if not x.startswith('drawn')]
           assert e['title'] == 'Blue Running Sneakers Size 10', e['title']
           assert e['price'] == '65', e['price']
@@ -92,6 +94,13 @@ jobs:
           assert e['published'] == 0, 'the app tapped Publish'
           print('PASS: title, price, description and', len(n), 'photos filled; Publish never tapped')
           PY
+      - name: Sign in with Apple
+        if: always() && env.BUILT != ''
+        run: | # last, because Apple's sheet stays on the screen over whatever opens next
+          T=my-garage-ios/tools/phone-test; PIC=my-garage-ios/store/photos/chair-c.jpg; B=com.kriskoivisto.garage
+          go() { python3 $T/drive.py "$BUILT/public/index.html" "$1" $PIC; codesign -f -s - --preserve-metadata=entitlements "$BUILT" >/dev/null 2>&1; xcrun simctl terminate "$PHONE" $B 2>/dev/null || true; xcrun simctl uninstall "$PHONE" $B || true; xcrun simctl install "$PHONE" "$BUILT"; xcrun simctl launch "$PHONE" $B; }
+          go apple; sleep 25; xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/shots/6-apple.png"
+          xcrun simctl spawn "$PHONE" launchctl list > "$RUNNER_TEMP/apps.txt"; grep -q $B "$RUNNER_TEMP/apps.txt" || { echo "::error::the app is not running"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

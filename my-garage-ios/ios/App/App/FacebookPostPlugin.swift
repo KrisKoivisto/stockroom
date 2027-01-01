@@ -48,6 +48,7 @@ final class FacebookPostController: UIViewController, WKNavigationDelegate, WKUI
     private var filled: [String] = []
     private var watcher: NSKeyValueObservation?
     private var bounces = 0
+    private var opening = false
 
     // This screen is for signing in and listing, not for browsing Facebook or the web (the app's age rating says so).
     private static let allowed = ["/login", "/checkpoint", "/two_step_verification", "/two_factor", "/twofactor", "/recover",
@@ -105,16 +106,36 @@ final class FacebookPostController: UIViewController, WKNavigationDelegate, WKUI
         watcher = web.observe(\.url, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async { self?.keepOnListing() }
         }
-        web.load(URLRequest(url: url))
+        openListing()
         // Facebook builds its page in stages and after sign-in, so keep looking for the empty boxes.
         timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.tick() }
     }
 
+    /// Signed out, Facebook answers the listing address with its public Marketplace page and never asks for a sign-in,
+    /// so someone who isn't signed in goes to the sign-in page first, and Facebook sends them on to the form from there.
+    private func openListing() {
+        guard !opening else { return }
+        opening = true
+        web.configuration.websiteDataStore.httpCookieStore.getAllCookies { [weak self] cookies in
+            guard let self = self else { return }
+            self.opening = false
+            let signedIn = cookies.contains { $0.name == "c_user" && $0.domain.hasSuffix("facebook.com") }
+            // Still not on the form after three tries: the saved sign-in is probably stale, so sign in again.
+            self.web.load(URLRequest(url: signedIn && self.bounces <= 3 ? self.url : self.signIn))
+        }
+    }
+
+    private var signIn: URL {
+        var page = URLComponents(string: "https://www.facebook.com/login/")!
+        page.queryItems = [URLQueryItem(name: "next", value: url.absoluteString)]
+        return page.url!
+    }
+
     /// Anywhere else on Facebook (the feed after sign-in, a profile) goes straight back to the listing form.
     private func keepOnListing() {
-        guard timer != nil, let now = web.url, now.scheme == "https", !FacebookPostController.isAllowed(now) else { return }
+        guard timer != nil, !opening, let now = web.url, now.scheme == "https", !FacebookPostController.isAllowed(now) else { return }
         bounces += 1
-        if bounces <= 6 { web.load(URLRequest(url: url)); return }
+        if bounces <= 6 { openListing(); return }
         web.stopLoading()
         let alert = UIAlertController(title: "Facebook didn't open the listing form",
                                       message: "Check that Marketplace works in your Facebook account, then try again.", preferredStyle: .alert)
@@ -141,7 +162,7 @@ final class FacebookPostController: UIViewController, WKNavigationDelegate, WKUI
         filled = []
         bounces = 0
         navigationItem.prompt = nil
-        web.load(URLRequest(url: url))
+        openListing()
     }
 
     @objc private func close() {
