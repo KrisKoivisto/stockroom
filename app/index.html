@@ -709,7 +709,9 @@ const BASE = window.MY_GARAGE_BASE || "", ORIGIN = BASE || location.origin, BLOB
 /* ---------- selling sites. Fees checked Nov 29, 2026. ---------- */
 const FEES_CHECKED = "Nov 29, 2026";
 /* how: "api" = official account connection possible, "fill" = My Garage Autofill fills the sell form, "app" = phone app only */
-const isKicks = it => !!it && (/sneaker|shoe/i.test(str(it.category)) || !!it.soleIndex);
+/* boots, heels and sandals are often filed under "Shoes", but they don't belong on StockX or GOAT */
+const NOT_KICKS = /\b(boots?|booties|heels?|pumps|sandals?|wedges|mules|loafers?|slippers?|ballet flats?|flats)\b/i;
+const isKicks = it => !!it && ((/sneaker|shoe/i.test(str(it.category)) && (/sneaker/i.test(str(it.title)) || !NOT_KICKS.test(str(it.title)))) || !!it.soleIndex);
 const SITES = {
   ebay: { name: "eBay", short: "eBay", color: "var(--s1)", open: "https://www.ebay.com/sl/sell", how: "api", mine: "https://www.ebay.com/sh/lst/active", orders: "https://www.ebay.com/sh/ord",
     find: q => "https://www.ebay.com/sch/i.html?_nkw=" + q + "&LH_Sold=1&LH_Complete=1", findLabel: "eBay sold",
@@ -1884,6 +1886,8 @@ function kindOf(it) {
   if (isKicks(it)) return /\b(gs|ps|td|youth|kids?|toddler|infant|grade school)\b|\d(\.5)?y\b/.test(size + " " + t) ? "kidkicks" : "kicks";
   if (/\b(iphone|ipad|macbook|laptop|tablet|pixel|galaxy|apple watch|smartwatch|airpods|chromebook|surface|kindle|phone)\b/.test(t)) return "mobile";
   if (/\b(monitor|tv|television|desk|chair|table|couch|sofa|dresser|shelf|bike|treadmill|printer|subwoofer|soundbar|fridge|grill|mattress|stroller)\b/.test(t)) return "bulky";
+  if (/\b(toys?|dolls?|dollhouse|lego|puzzle|plush|stuffed animal|train set|playset|play kitchen|onesies?|baby|toddler|infant|kids?|girls|boys)\b/.test(t)) return "kids";
+  if (!/\bmen'?s\b/.test(t) && /\b(purse|handbags?|tote|clutch|crossbody|shoulder bag|wallet|dress|gown|blouse|skirt|leggings|romper|jumpsuit|cardigan|maternity|heels?|pumps|boots?|booties|sandals?|wedges|mules|flats|necklace|earrings?|bracelet|jewelry|scarf|women'?s|ladies)\b/.test(t)) return "closet";
   if (/\b(jacket|hoodie|sweatshirt|shirt|tee|pants|jeans|shorts|dress|bag|backpack|hat|cap|coat|sweater|jersey|apparel|clothing|streetwear)\b/.test(t)) return "clothes";
   if (/electronic|console|gaming|controller|camera|headphone|earbud|speaker|keyboard|drone|massage|router|graphics card|nintendo|playstation|xbox/.test(t)) return "tech";
   return "other";
@@ -1900,6 +1904,10 @@ const RANK = {
   tech: { ebay: [9, "Most buyers for used electronics"], fb: [7, "Local cash, no fees"], mercari: [6.5, "Good for small gear that ships easy"], offerup: [5.5, "Local pickup, no fees"], craigslist: [4, "Local and free"] },
   clothes: { grailed: [8, "Menswear and streetwear buyers"], depop: [8, "Younger streetwear buyers"], poshmark: [8, "Biggest closet crowd. 20% fee"], ebay: [7.5, "Most buyers"], vinted: [6.5, "No seller fees"],
     mercari: [5.5, "Casual buyers, quick to list"], fb: [4, "Local cash, no fees"] },
+  closet: { poshmark: [9, "Biggest closet crowd. 20% fee"], mercari: [7.5, "Casual buyers, quick to list"], ebay: [7.5, "Most buyers"], depop: [6.5, "Younger buyers, no selling fee"], vinted: [6.5, "No seller fees"],
+    fb: [5, "Local cash, no fees"], offerup: [3.5, "Local pickup, no fees"] },
+  kids: { fb: [8.5, "Local parents, cash, no fees"], mercari: [8, "Lots of parents shopping here"], ebay: [7.5, "Most buyers"], offerup: [6, "Local pickup, no fees"], poshmark: [6, "Good for kids' clothes. 20% fee"],
+    craigslist: [4, "Local and free"] },
   other: { ebay: [8.5, "Most buyers"], fb: [7.5, "Local cash, no fees"], mercari: [6.5, "Casual buyers, quick to list"], offerup: [6, "Local pickup, no fees"], poshmark: [4.5, "20% fee"], craigslist: [4.5, "Local and free"] },
 };
 function trendHits(it) {
