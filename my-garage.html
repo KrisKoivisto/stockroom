@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Built by scripts/build-app.mjs from app/index.html. Edit that, not this. -->
-<meta name="my-garage-build" content="dea70d8f8c5d">
+<meta name="my-garage-build" content="a832594585f4">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1883,7 +1883,8 @@ async function fbPost(it) {
       const data = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = no; fr.readAsDataURL(b); });
       d.photos.push({ name: "my-garage-" + (i + 1) + "." + (type.split("/")[1] || "jpg").replace("jpeg", "jpg"), type, data });
     }
-    await plug.open({ url: SITES.fb.open, setup: "(" + fbFiller.toString() + ")(" + JSON.stringify(d) + ");", title: d.title, price: d.price, description: d.description });
+    const r = await plug.open({ url: SITES.fb.open, setup: "(" + fbFiller.toString() + ")(" + JSON.stringify(d) + ");", title: d.title, price: d.price, description: d.description });
+    patchItem(it.id, { fbFill: { got: (r && r.filled) || [], at: nowISO() } }); // what Facebook's form took, so a miss shows up
     rowWait = { id: it.id, k: "fb" }; askPosted();
   } catch { fbSheet(it); }
   fbBusy = false;
@@ -2190,6 +2191,7 @@ async function addItem(useAI) {
       link, photos: ids, cost, price: null, floor: null, comps: [], posts: {}, sold: null, spot: "", notes, createdAt: t, updatedAt: t };
     if (!item.title) item.title = name.slice(0, 80);
     if (!item.search) item.search = name;
+    if (item.suggest && item.suggest.price) item.price = item.suggest.price; // start at AI's price so Post works right away; one tap changes it
     if (seed && seed.prices && !isKicks(item)) {
       // From CHECK: keep the search and the numbers that were on screen there.
       const L = liveFrom(seed.prices, seed.q, seed.picked, seed.labels, (Array.isArray(seed.prices.questions) ? seed.prices.questions : []).slice(0, 8)), g = liveGroupOf(L, item.condition);
