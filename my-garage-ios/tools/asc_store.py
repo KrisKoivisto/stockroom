@@ -5,6 +5,7 @@
   pull     takes a waiting submission back out of Apple's queue
   prep     text, screenshots, categories, age rating, price (free), United States, review contact and notes, newest build
   submit   send that version to App Review
+submit and promo are locked: they refuse to run without store/approved/<version>.json (see approved()).
 The version number is "version" in store/listing.json. Build it first: my-garage-ios.yml with the same version.
 This repo is public and so are its run logs: never print a name, phone number or email."""
 import os, sys, json, glob, hashlib, time, urllib.request, urllib.error, io, contextlib, re
@@ -92,6 +93,29 @@ HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'store')
 def listing():
     return json.load(open(os.path.join(HERE, 'listing.json')))
 
+SEEN = ('version', 'whatsNew', 'subtitle', 'promotionalText', 'description')  # the words customers read
+
+def fingerprint():
+    """One code for everything customers would see: the words above and every store picture."""
+    h = hashlib.sha256(json.dumps([listing().get(k) for k in SEEN]).encode())
+    for f in sorted(glob.glob(os.path.join(HERE, 'iphone', '*.jpg')) + glob.glob(os.path.join(HERE, 'ipad', '*.jpg'))):
+        h.update(os.path.basename(f).encode()); h.update(open(f, 'rb').read())
+    return h.hexdigest()[:16]
+
+def approved():
+    """Kris's lock (Dec 31, 2026). Nothing goes to the App Store until he has seen a picture of it and said yes.
+    store/approved/<version>.json holds: picture (a file beside it, the one he saw), yes (his own words), date, and seen
+    (the code this prints). Change a word or a picture after his yes and the code no longer matches, so it asks again.
+    Never write that file without his actual words."""
+    want = listing()['version']; d = os.path.join(HERE, 'approved'); f = os.path.join(d, want + '.json')
+    if not os.path.exists(f): sys.exit('LOCKED: Kris has not approved %s. Show him the picture first. Code for this version: %s' % (want, fingerprint()))
+    a = json.load(open(f))
+    for k in ('picture', 'yes', 'date', 'seen'):
+        if not str(a.get(k) or '').strip(): sys.exit('LOCKED: approved/%s.json has no "%s".' % (want, k))
+    if not os.path.isfile(os.path.join(d, os.path.basename(a['picture']))): sys.exit('LOCKED: the picture he saw is not in store/approved/.')
+    if a['seen'] != fingerprint(): sys.exit('LOCKED: the words or pictures changed since his yes. Show him again. Code now: %s' % fingerprint())
+    print('approved by Kris', a['date'])
+
 def version(aid, make=False):
     """The store version named in store/listing.json. prep makes it when it isn't there yet; nothing falls back to an older one."""
     want = listing()['version']
@@ -172,6 +196,7 @@ def prep():
     print('  build attached', 'ok' if send_build is not None else 'FAILED')
 
 def submit():
+    approved()
     aid = app_id(); vid = version(aid)
     open_ = [r for r in get('apps/%s/reviewSubmissions?limit=10' % aid).get('data', []) if r['attributes'].get('state') == 'READY_FOR_REVIEW']
     rs = open_[0]['id'] if open_ else send('POST', 'reviewSubmissions', 'reviewSubmissions', {'platform': 'IOS'}, {'app': ref('apps', aid)})['data']['id']
@@ -199,6 +224,7 @@ def pull():  # take the version back out of Apple's queue, so a new build can go
     sys.exit('Nothing is waiting for review, so nothing was pulled.')
 
 def promo():  # the one line of store copy Apple lets us change on the live page with no review
+    approved()
     aid = app_id()
     for v in get('apps/%s/appStoreVersions?filter[platform]=IOS&limit=20' % aid).get('data', []):
         if v['attributes'].get('appStoreState') == 'READY_FOR_SALE':
