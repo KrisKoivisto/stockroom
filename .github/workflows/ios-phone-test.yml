@@ -84,6 +84,7 @@ jobs:
           import json
           L = open('fb.log').read().splitlines(); st = [json.loads(x[6:]) for x in L if x.startswith('STATE ')]
           assert st, 'the form never changed'
+          assert 'GET www.facebook.com /marketplace/' not in L, 'signed out, it opened the public Marketplace page'
           e = st[-1]; n = [x for x in e['photos'] if not x.startswith('drawn')]
           assert e['title'] == 'Blue Running Sneakers Size 10', e['title']
           assert e['price'] == '65', e['price']
