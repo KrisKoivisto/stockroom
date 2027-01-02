@@ -28,7 +28,7 @@ const url = b => "data:image/png;base64," + b.toString("base64");
   const slides = [
     ["ink", "One-tap<br><b>selling</b>", "That purse in your closet? $45.", `<div class="hero"><img class="ph only-iphone" src="${photo("purse-tall")}"><img class="ph only-ipad" src="${photo("purse-wide")}"><span class="tag">$45</span></div><img class="ui lift" src="${S.sell}">`],
     ["volt", "AI writes<br>the listing", "One photo in. A finished listing out.", `<div class="hero"><img class="ph only-iphone" src="${photo("jordan1")}"><div class="duo only-ipad"><img src="${photo("jordan1-side")}"><img src="${photo("jordan1")}"></div><span class="tag dk">$115</span></div><div class="ui card"><small>Title</small><h3>Jordan 1 Mid, White and Obsidian, Men's 11</h3><small>Description</small><img src="${S.words}"></div>`],
-    ["ink", "Know what<br><b>it's worth</b>", "See what it goes for. Name your price.", `<div class="hero"><img class="ph" src="${photo("chair-b")}"></div><img class="ui lift2" src="${S.price}">`],
+    ["ink", "Know current<br><b>market value</b>", "See what it goes for. Name your price.", `<div class="hero"><img class="ph" src="${photo("chair-b")}"></div><img class="ui lift2" src="${S.price}">`],
     ["paper", "Post it<br>everywhere", "Poshmark. Mercari. Facebook. 11 more.", `<div class="trio"><img class="only-ipad" src="${photo("rack-tall")}"><img src="${photo("concord")}"><img class="only-ipad" src="${photo("bag")}"><img class="only-iphone" src="${photo("rack-tall")}"><img class="only-iphone" src="${photo("train")}"></div><div class="ui lift logos">${S.logos.map(x => `<img src="${x}">`).join("")}</div>`],
     ["ink", "See what<br><b>you made</b>", "$260 sold. $180 of it is yours.", `<img class="ui flat" src="${S.list}">`],
   ];
@@ -51,6 +51,8 @@ const url = b => "data:image/png;base64," + b.toString("base64");
       await p.setContent(`<!doctype html><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@700&family=Manrope:wght@700&display=block"><style>${css}</style><body class="${d} b ${tone}"><h1>${head}</h1><p>${sub}</p><div class="v s${i + 1}">${body}</div>`, { waitUntil: "networkidle" });
       await p.evaluate(() => document.fonts.ready);
       if (!(await p.evaluate(() => document.fonts.check("40px Anton") && document.fonts.check("700 40px Manrope")))) throw new Error("fonts didn't load");
+      // a long headline shrinks to the picture's width instead of running off the edge
+      await p.evaluate(() => { const el = document.querySelector("h1"), r = document.createRange(); r.selectNodeContents(el); const over = r.getBoundingClientRect().width / el.clientWidth; if (over > 1) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) / over * .995 + "px"; if (el.scrollWidth > el.clientWidth + 1) throw new Error("headline too wide"); });
       await p.screenshot({ path: path.join(out, d, `${i + 1}.jpg`), type: "jpeg", quality: 90 });
     }
   }));
